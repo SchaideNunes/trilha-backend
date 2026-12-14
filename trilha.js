@@ -44,9 +44,26 @@ const MODULES=[
 ];
 window.TRILHA=MODULES;
 const KEY='trilha-backend-v1:';
+/* Progresso: com o server.py rodando, fica no arquivo progress.json (sobrevive a troca de porta/navegador).
+   Sem o servidor (outra hospedagem, file://), cai no localStorage como antes. */
+const API='/api/progress';
+let mem=null,srv=false,timer=null,dirty={};
+const readLocal=()=>{const o={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith(KEY))o[k.slice(KEY.length)]=JSON.parse(localStorage.getItem(k))}}catch(e){}return o};
+try{
+  if(/^https?:$/.test(location.protocol)){
+    const x=new XMLHttpRequest();x.open('GET',API,false);x.send();
+    if(x.status===200){const d=JSON.parse(x.responseText);if(d&&typeof d==='object'&&!Array.isArray(d)){mem=d;srv=true}}
+  }
+}catch(e){}
+const flush=()=>{timer=null;const body=JSON.stringify(dirty);dirty={};try{fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body,keepalive:true}).catch(()=>{})}catch(e){}};
+if(srv&&!Object.keys(mem).length){const old=readLocal();if(Object.keys(old).length){mem=old;dirty=Object.assign({},old);timer=setTimeout(flush,50)}}
+addEventListener('pagehide',()=>{if(srv&&timer){clearTimeout(timer);flush()}});
 const store={
-  get(k){try{return JSON.parse(localStorage.getItem(KEY+k)||'null')}catch(e){return null}},
-  set(k,v){try{localStorage.setItem(KEY+k,JSON.stringify(v))}catch(e){}}
+  get(k){if(srv)return Object.prototype.hasOwnProperty.call(mem,k)?mem[k]:null;try{return JSON.parse(localStorage.getItem(KEY+k)||'null')}catch(e){return null}},
+  set(k,v){
+    if(srv){mem[k]=v;dirty[k]=v;clearTimeout(timer);timer=setTimeout(flush,250)}
+    try{localStorage.setItem(KEY+k,JSON.stringify(v))}catch(e){}
+  }
 };
 window.TRILHA_STORE=store;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
