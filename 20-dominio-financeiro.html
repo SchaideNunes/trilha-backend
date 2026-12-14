@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Domínio financeiro</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="trilha.css">
+</head>
+<body data-mod="20">
+
+<header class="hero">
+  <nav class="line" data-current="20"><a href="index.html">← Trilha</a></nav>
+  <div class="in">
+    <h1>Domínio financeiro: PIX, Open Finance e cartões</h1>
+    <p class="lede">Saber Spring não basta. Em banco, a entrevista testa se você entende o que acontece com o dinheiro: por que saldo não é uma coluna que se edita, o que o Banco Central faz no meio de um PIX, o que é consentimento no Open Finance e por que uma compra no cartão passa por quatro empresas.</p>
+    <div class="facts">
+      <div><b>~10 h</b><span>de estudo estimado</span></div>
+      <div><b>16</b><span>perguntas de entrevista</span></div>
+      <div><b>319,7 mi</b><span>PIX num só dia (recorde de 06/11/2026)</span></div>
+    </div>
+    <figure class="pic">
+      <div class="diagram"><div class="scroll">
+        <svg viewBox="0 0 900 320" role="img" aria-label="Caminho de um PIX: pagador, banco do pagador, consulta ao DICT, liquidação no SPI do Banco Central, banco do recebedor e recebedor">
+          <defs><marker id="a20-1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="s-arrow"/></marker></defs>
+          <rect x="375" y="30" width="150" height="64" rx="12" class="s-mist"/>
+          <text x="450" y="58" text-anchor="middle" class="s-tb">DICT</text>
+          <text x="450" y="80" text-anchor="middle" class="s-tm">chave → conta</text>
+          <path d="M265 170V62H371" class="s-line" marker-end="url(#a20-1)"/>
+          <text x="250" y="123" text-anchor="end" class="s-t">consulta a chave</text>
+          <circle cx="265" cy="118" r="11" class="s-hot"/><text x="265" y="123" text-anchor="middle" class="s-tb s-ton">2</text>
+
+          <rect x="20" y="170" width="120" height="80" rx="12" class="s-box"/>
+          <text x="80" y="205" text-anchor="middle" class="s-tb">Pagador</text>
+          <text x="80" y="226" text-anchor="middle" class="s-tm">app do banco</text>
+          <rect x="190" y="170" width="150" height="80" rx="12" class="s-box"/>
+          <text x="265" y="205" text-anchor="middle" class="s-tb">Banco A</text>
+          <text x="265" y="226" text-anchor="middle" class="s-tm">PSP do pagador</text>
+          <rect x="375" y="160" width="150" height="100" rx="12" class="s-hot"/>
+          <text x="450" y="192" text-anchor="middle" class="s-tb s-ton">SPI · BCB</text>
+          <text x="450" y="218" text-anchor="middle" class="s-t s-ton">Conta PI A  −</text>
+          <text x="450" y="240" text-anchor="middle" class="s-t s-ton">Conta PI B  +</text>
+          <rect x="560" y="170" width="150" height="80" rx="12" class="s-box"/>
+          <text x="635" y="205" text-anchor="middle" class="s-tb">Banco B</text>
+          <text x="635" y="226" text-anchor="middle" class="s-tm">PSP do recebedor</text>
+          <rect x="760" y="170" width="120" height="80" rx="12" class="s-box"/>
+          <text x="820" y="205" text-anchor="middle" class="s-tb">Recebedor</text>
+          <text x="820" y="226" text-anchor="middle" class="s-tm">loja ou pessoa</text>
+
+          <path d="M140 210H186" class="s-line" marker-end="url(#a20-1)"/>
+          <path d="M340 210H371" class="s-line" marker-end="url(#a20-1)"/>
+          <path d="M525 210H556" class="s-line" marker-end="url(#a20-1)"/>
+          <path d="M710 210H756" class="s-line" marker-end="url(#a20-1)"/>
+          <circle cx="163" cy="188" r="11" class="s-hot"/><text x="163" y="193" text-anchor="middle" class="s-tb s-ton">1</text>
+          <circle cx="357" cy="146" r="11" class="s-hot"/><text x="357" y="151" text-anchor="middle" class="s-tb s-ton">3</text>
+          <circle cx="542" cy="188" r="11" class="s-hot"/><text x="542" y="193" text-anchor="middle" class="s-tb s-ton">4</text>
+          <circle cx="733" cy="188" r="11" class="s-hot"/><text x="733" y="193" text-anchor="middle" class="s-tb s-ton">5</text>
+
+          <text x="80" y="285" text-anchor="middle" class="s-t">confirma com senha</text>
+          <text x="265" y="285" text-anchor="middle" class="s-t">envia a ordem</text>
+          <text x="265" y="303" text-anchor="middle" class="s-tm">mensagem ISO 20022</text>
+          <text x="450" y="285" text-anchor="middle" class="s-t">liquida em tempo real</text>
+          <text x="450" y="303" text-anchor="middle" class="s-tm">24 h, todos os dias</text>
+          <text x="635" y="285" text-anchor="middle" class="s-t">credita o cliente</text>
+          <text x="820" y="285" text-anchor="middle" class="s-t">recebe na hora</text>
+        </svg>
+      </div></div>
+      <figcaption>O caminho de um PIX entre bancos diferentes. O DICT diz para qual conta a chave aponta; o SPI, operado pelo Banco Central, move o dinheiro entre as Contas PI dos bancos; cada banco atualiza o razão do próprio cliente.</figcaption>
+    </figure>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Seções"><div class="in scroll">
+  <a href="#porque">Por que importa</a>
+  <a href="#sfn">Quem manda</a>
+  <a href="#razao">Razão e saldo</a>
+  <a href="#pix">PIX</a>
+  <a href="#openfinance">Open Finance</a>
+  <a href="#cartoes">Cartões</a>
+  <a href="#conciliacao">Conciliação</a>
+  <a href="#pld">PLD e antifraude</a>
+  <a href="#dinheiro">Dinheiro em código</a>
+  <a href="#exemplos">Exemplos práticos</a>
+  <a href="#armadilhas">Armadilhas</a>
+  <a href="#checklist">Checklist</a>
+  <a href="#perguntas">Perguntas</a>
+  <a href="#aulas">Aulas de universidades</a>
+  <a href="#fontes">Fontes</a>
+</div></nav>
+
+<main>
+<section class="sec" id="porque"><div class="in">
+  <h2>Dev de banco entende o dinheiro, não só o código</h2>
+  <div class="split">
+    <div>
+      <p>Vagas de bancos e fintechs pedem "vivência no ecossistema de pagamentos e PIX", "Open Finance" e "padrões do setor financeiro". Ninguém espera que um júnior saiba o regulamento de cor. Esperam que ele use as palavras certas, saiba onde ficam os riscos (duplicar, perder ou atrasar dinheiro) e desenhe sistemas que sobrevivem a auditoria.</p>
+      <p>A boa notícia: o vocabulário é pequeno e se repete. Razão, lançamento, liquidação, conciliação, idempotência e consentimento cobrem boa parte das conversas técnicas de um time de pagamentos.</p>
+      <div class="box analogy"><span class="tag">Analogia</span><p>O SPI é a câmara central de uma feira em que cada barraca (banco) tem um cofre guardado com o organizador (Banco Central). Quando um cliente da barraca A paga um cliente da barraca B, o organizador move as moedas de um cofre para o outro na hora. Depois, cada barraca anota na própria caderneta quem pagou e quem recebeu.</p></div>
+    </div>
+    <div>
+      <div class="box tip"><span class="tag">Na entrevista</span><p>Quando perguntarem sobre transferência, fale de três coisas: <b>atomicidade</b> (débito e crédito juntos), <b>idempotência</b> (a mesma ordem nunca é processada duas vezes) e <b>conciliação</b> (no fim do dia, o seu registro bate com o da contraparte). Isso mostra que você pensa como alguém de pagamentos.</p></div>
+      <div class="box note"><span class="tag">Anote no caderno</span><ul>
+        <li>Saldo é derivado dos lançamentos, nunca a fonte da verdade.</li>
+        <li>Estorno é um lançamento novo, nunca um DELETE.</li>
+        <li>Dinheiro em Java é <code>BigDecimal</code> ou centavos em <code>long</code>, nunca <code>double</code>.</li>
+        <li>No PIX, o SPI liquida entre bancos; o razão do cliente é do banco.</li>
+      </ul></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec" id="sfn"><div class="in">
+  <h2>Quem manda e quem opera: o mapa do sistema financeiro para devs</h2>
+  <p class="kicker">Você não precisa decorar o organograma. Precisa saber de onde vêm as regras que viram requisito no seu backlog.</p>
+  <dl class="terms">
+    <dt>CMN</dt><dd>Conselho Monetário Nacional. Órgão que define as normas gerais do sistema. Aparece em resoluções conjuntas com o BCB, como a que criou o Open Finance.</dd>
+    <dt>BCB</dt><dd>Banco Central do Brasil. Regula e supervisiona as instituições, e também opera infraestruturas como o STR e o SPI. É o dono das regras do PIX.</dd>
+    <dt>SPB</dt><dd>Sistema de Pagamentos Brasileiro: o conjunto de sistemas que transferem e liquidam dinheiro entre instituições.</dd>
+    <dt>STR</dt><dd>Sistema de Transferência de Reservas, operado pelo BCB, por onde passam as transferências entre as reservas dos bancos, como a TED.</dd>
+    <dt>SPI</dt><dd>Sistema de Pagamentos Instantâneos. O regulamento o define como uma infraestrutura centralizada de liquidação bruta em tempo real, disponível 24 horas por dia, todos os dias do ano.</dd>
+    <dt>IF e IP</dt><dd>Instituição financeira (banco, financeira) e instituição de pagamento (carteiras, contas de pagamento). As duas podem participar do PIX, com regras diferentes.</dd>
+    <dt>Coaf</dt><dd>Conselho de Controle de Atividades Financeiras. Recebe dos bancos as comunicações de operações suspeitas de lavagem de dinheiro.</dd>
+  </dl>
+  <div class="layers">
+    <div class="dim"><b>Normas</b><span>CMN e BCB publicam resoluções e regulamentos (ex.: Regulamento do Pix).</span></div>
+    <div><b>Infraestrutura</b><span>BCB opera STR e SPI; outras entidades operam compensação, cartões e boletos.</span></div>
+    <div class="hot"><b>Seu código</b><span>Razão do cliente, APIs, antifraude, conciliação e extrato dentro do banco.</span></div>
+  </div>
+</div></section>
+
+<section class="sec" id="razao"><div class="in">
+  <h2>Saldo é consequência: o razão e as partidas dobradas</h2>
+  <div class="split">
+    <div>
+      <p>Um sistema bancário bem feito não guarda o saldo como uma coluna que qualquer um faz <code>UPDATE</code>. Ele guarda um <b>razão</b> (ledger): uma lista de <b>lançamentos imutáveis</b>, cada um com valor, sentido, data e origem. O saldo é a soma desses lançamentos. Muitos sistemas guardam também um saldo materializado para ler rápido, mas ele é sempre recalculável a partir do razão.</p>
+      <p>Nas <b>partidas dobradas</b>, todo movimento tem dois lados: o que sai de uma conta entra em outra, e a soma dos lados dá zero. Numa transferência interna, a conta do Ana é debitada e a do Bruno é creditada no mesmo instante, dentro da mesma transação.</p>
+      <div class="box analogy"><span class="tag">Analogia</span><p>É o caderno do fiado da mercearia. O dono nunca apaga uma linha: se cobrou errado, escreve uma linha nova de correção. Para saber quanto você deve, soma as linhas. Por isso o caderno serve de prova numa discussão.</p></div>
+    </div>
+    <div>
+      <div class="tbl"><table>
+        <thead><tr><th>Lançamento</th><th>Conta</th><th>Sentido</th><th>Valor</th></tr></thead>
+        <tbody>
+          <tr><td>L1 · transferência 9001</td><td>Ana</td><td class="n">Débito</td><td style="white-space:nowrap">R$ 200,00</td></tr>
+          <tr><td>L2 · transferência 9001</td><td>Bruno</td><td class="y">Crédito</td><td style="white-space:nowrap">R$ 200,00</td></tr>
+          <tr><td>L3 · estorno da 9001</td><td>Bruno</td><td class="n">Débito</td><td style="white-space:nowrap">R$ 200,00</td></tr>
+          <tr><td>L4 · estorno da 9001</td><td>Ana</td><td class="y">Crédito</td><td style="white-space:nowrap">R$ 200,00</td></tr>
+        </tbody>
+      </table></div>
+      <p class="small">Exemplo ilustrativo. O estorno não apaga L1 e L2: cria L3 e L4. O histórico conta toda a verdade, e o saldo final de cada um volta ao original.</p>
+      <div class="box note"><span class="tag">Anote no caderno</span><ul>
+        <li>Na contabilidade do banco, o dinheiro do cliente é uma obrigação (passivo), por isso débito e crédito parecem "invertidos" no balanço. Para o sistema da conta, pense do ponto de vista do cliente.</li>
+        <li>Saldo materializado precisa de lock ou de controle otimista para não sofrer lost update.</li>
+      </ul></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec" id="pix"><div class="in">
+  <h2>PIX por dentro: participantes, DICT, SPI e as funcionalidades</h2>
+  <p class="kicker">Lançado em novembro de 2020, o PIX tem mais de 1 bilhão de chaves cadastradas e 154 milhões de pessoas físicas usuárias em outubro de 2026, segundo o governo federal.</p>
+  <h3>As peças</h3>
+  <dl class="terms">
+    <dt>Participante direto</dt><dd>Instituição que tem Conta PI no Banco Central e conexão direta com o SPI.</dd>
+    <dt>Participante indireto</dt><dd>Oferece PIX aos clientes sem conexão direta ao SPI: liquida por meio de um participante direto.</dd>
+    <dt>Conta PI</dt><dd>Conta de Pagamentos Instantâneos, mantida no Banco Central pelo participante direto. É de onde sai e para onde vai o dinheiro na liquidação.</dd>
+    <dt>DICT</dt><dd>Diretório de Identificadores de Contas Transacionais. Mapeia a chave (CPF/CNPJ, celular, e-mail ou chave aleatória) para os dados da conta. É consultado antes de enviar o pagamento.</dd>
+    <dt>EndToEndId</dt><dd>Identificador único de cada PIX, que acompanha a transação de ponta a ponta. É a chave natural para idempotência e conciliação.</dd>
+    <dt>QR estático</dt><dd>Reutilizável, com ou sem valor fixo. Bom para a vendinha que imprime um QR no balcão.</dd>
+    <dt>QR dinâmico</dt><dd>Gerado para uma cobrança específica, aponta para uma URL com os dados (valor, vencimento, identificação). Permite conciliar automaticamente quem pagou o quê.</dd>
+  </dl>
+  <h3>Linha do tempo das funcionalidades</h3>
+  <ol class="tl">
+    <li><div class="v">2020<small>16 de novembro</small></div><div><h4>Lançamento</h4><p>Pagamentos instantâneos 24×7 entre qualquer instituição participante.</p></div></li>
+    <li><div class="v">2024<small>28 de outubro</small></div><div><h4>Agendamento recorrente</h4><p>Data prevista pelo BCB para a oferta obrigatória do agendamento recorrente no Pix Agendado.</p></div></li>
+    <li><div class="v">2025<small>16 de junho</small></div><div><h4>Pix Automático</h4><p>Débito recorrente: o pagador autoriza uma vez, define regras como valor máximo, e as cobranças são pagas conforme essas regras.</p></div></li>
+    <li class="hot"><div class="v">2026<small>fevereiro</small></div><div><h4>MED 2.0</h4><p>O Mecanismo Especial de Devolução passa a rastrear o dinheiro além da primeira conta recebedora, para recuperar valores de golpes que são espalhados por várias contas.</p></div></li>
+    <li><div class="v">2027<small>agenda do BCB</small></div><div><h4>Cobrança Híbrida e outras</h4><p>O Fórum Pix de novembro de 2026 prevê vigência da Cobrança Híbrida em 1º de fevereiro de 2027 e do autoatendimento do MED em 1º de março de 2027.</p></div></li>
+  </ol>
+  <div class="box warn"><span class="tag">Cuidado com detalhes de regra</span><p>Limites por horário, prazos do MED e tentativas do Pix Automático são definidos em resoluções e instruções normativas que mudam com frequência. Na entrevista, mostre que sabe que existem e onde procurar; no trabalho, confira sempre a versão vigente no site do BCB.</p></div>
+</div></section>
+
+<section class="sec" id="openfinance"><div class="in">
+  <h2>Open Finance: dados e pagamentos com o consentimento do cliente</h2>
+  <div class="split">
+    <div>
+      <p>O Open Finance Brasil, criado por resolução conjunta do CMN e do BCB, permite que o cliente autorize uma instituição a acessar seus dados em outra, ou a iniciar pagamentos em seu nome. A palavra-chave é <b>consentimento</b>: a norma o define como manifestação livre, informada, prévia e inequívoca, feita por meio eletrônico, para finalidades determinadas.</p>
+      <ol class="tl">
+        <li><div class="v">Fase 1<small>fev 2021</small></div><div><p>Dados das próprias instituições: canais de atendimento, produtos e serviços.</p></div></li>
+        <li><div class="v">Fase 2<small>2021</small></div><div><p>Dados cadastrais e transacionais de clientes: contas, cartão de crédito e operações de crédito.</p></div></li>
+        <li class="hot"><div class="v">Fase 3<small>a partir de ago 2021</small></div><div><p>Serviços: iniciação de pagamento PIX e encaminhamento de proposta de crédito.</p></div></li>
+        <li><div class="v">Fase 4<small>2021 em diante</small></div><div><p>Outros produtos: câmbio, investimentos, seguros, previdência.</p></div></li>
+      </ol>
+    </div>
+    <div>
+      <h3 style="margin-top:0">Segurança nas APIs</h3>
+      <dl class="terms">
+        <dt>FAPI</dt><dd>Financial-grade API: um perfil de OAuth 2.0 e OpenID Connect muito restrito, adaptado pelo Open Finance Brasil.</dd>
+        <dt>mTLS</dt><dd>As duas pontas apresentam certificado na conexão. O banco sabe exatamente qual instituição está chamando.</dd>
+        <dt>JWS</dt><dd>Mensagens assinadas, garantindo autenticidade e não repúdio.</dd>
+        <dt>DCR</dt><dd>Registro dinâmico do cliente OAuth junto à instituição transmissora.</dd>
+      </dl>
+    </div>
+  </div>
+  <div class="flow">
+    <div class="node"><b>App do ITP</b><small>Cliente escolhe pagar via Open Finance</small></div>
+    <div class="arr"><span>→</span></div>
+    <div class="node"><b>Banco do cliente</b><small>Redireciona e autentica o cliente</small></div>
+    <div class="arr"><span>→</span></div>
+    <div class="node hot"><b>Consentimento</b><small>Cliente aprova valor, conta e finalidade</small></div>
+    <div class="arr"><span>→</span></div>
+    <div class="node"><b>Token</b><small>Vinculado ao certificado (mTLS)</small></div>
+    <div class="arr"><span>→</span></div>
+    <div class="node"><b>API de pagamento</b><small>Banco executa o PIX</small></div>
+  </div>
+  <p class="small">ITP: iniciador de transação de pagamento, a instituição que inicia o pagamento a pedido do cliente.</p>
+</div></section>
+
+<section class="sec" id="cartoes"><div class="in">
+  <h2>Cartões: quatro empresas numa compra</h2>
+  <dl class="terms">
+    <dt>Portador</dt><dd>Quem tem o cartão.</dd>
+    <dt>Estabelecimento</dt><dd>A loja que vende.</dd>
+    <dt>Adquirente</dt><dd>Credenciadora: dá a maquininha ou o gateway à loja, captura a venda e paga o lojista.</dd>
+    <dt>Subadquirente</dt><dd>Intermediário entre loja e adquirente (facilitador de pagamento), comum em e-commerce e pequenos negócios.</dd>
+    <dt>Bandeira</dt><dd>Dona do arranjo e da rede que leva as mensagens entre adquirente e emissor, e define as regras.</dd>
+    <dt>Emissor</dt><dd>O banco que emitiu o cartão: aprova ou nega a compra, cobra a fatura do portador.</dd>
+  </dl>
+  <figure class="diagram"><div class="scroll">
+    <svg viewBox="0 0 900 250" role="img" aria-label="Fluxo de autorização de cartão: portador, estabelecimento, adquirente, bandeira e emissor, com resposta voltando">
+      <defs><marker id="a20-2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="s-arrow"/></marker><marker id="a20-3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="s-garrow"/></marker></defs>
+      <rect x="20" y="80" width="140" height="70" rx="12" class="s-box"/><text x="90" y="112" text-anchor="middle" class="s-tb">Portador</text><text x="90" y="134" text-anchor="middle" class="s-tm">aproxima o cartão</text>
+      <rect x="200" y="80" width="140" height="70" rx="12" class="s-box"/><text x="270" y="112" text-anchor="middle" class="s-tb">Loja</text><text x="270" y="134" text-anchor="middle" class="s-tm">maquininha</text>
+      <rect x="380" y="80" width="140" height="70" rx="12" class="s-box"/><text x="450" y="112" text-anchor="middle" class="s-tb">Adquirente</text><text x="450" y="134" text-anchor="middle" class="s-tm">captura e paga</text>
+      <rect x="560" y="80" width="140" height="70" rx="12" class="s-mist"/><text x="630" y="112" text-anchor="middle" class="s-tb">Bandeira</text><text x="630" y="134" text-anchor="middle" class="s-tm">rede e regras</text>
+      <rect x="740" y="80" width="140" height="70" rx="12" class="s-hot"/><text x="810" y="112" text-anchor="middle" class="s-tb s-ton">Emissor</text><text x="810" y="134" text-anchor="middle" class="s-t s-ton">aprova ou nega</text>
+      <path d="M160 100H196" class="s-line" marker-end="url(#a20-2)"/>
+      <path d="M340 100H376" class="s-line" marker-end="url(#a20-2)"/>
+      <path d="M520 100H556" class="s-line" marker-end="url(#a20-2)"/>
+      <path d="M700 100H736" class="s-line" marker-end="url(#a20-2)"/>
+      <path d="M736 132H704" class="s-gline" marker-end="url(#a20-3)"/>
+      <path d="M556 132H524" class="s-gline" marker-end="url(#a20-3)"/>
+      <path d="M376 132H344" class="s-gline" marker-end="url(#a20-3)"/>
+      <text x="450" y="40" text-anchor="middle" class="s-t">Autorização: ida e volta em segundos</text>
+      <text x="450" y="195" text-anchor="middle" class="s-t">Depois: captura, liquidação ao lojista e, se houver contestação, chargeback</text>
+      <text x="450" y="220" text-anchor="middle" class="s-tm">As mensagens de autorização entre os participantes seguem tradicionalmente o padrão ISO 8583</text>
+    </svg>
+  </div><figcaption>Modelo de quatro partes. A seta preta é o pedido de autorização; a verde é a resposta.</figcaption></figure>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Etapa</th><th>O que acontece</th><th>Impacto no sistema</th></tr></thead>
+    <tbody>
+      <tr><th>Autorização</th><td>Emissor verifica limite, fraude e status do cartão, e responde aprovado ou negado.</td><td>Precisa ser rápida; uma pré-autorização reserva limite sem cobrar.</td></tr>
+      <tr><th>Captura</th><td>A loja confirma a venda que foi autorizada.</td><td>Venda autorizada e não capturada expira e o limite volta.</td></tr>
+      <tr><th>Liquidação</th><td>O dinheiro anda: emissor paga a bandeira, que paga a adquirente, que paga a loja.</td><td>Acontece dias depois; gera arquivos para conciliação.</td></tr>
+      <tr><th>Chargeback</th><td>O portador contesta e o valor pode ser revertido da loja.</td><td>Evento assíncrono que chega muito depois da venda; precisa de estado e de lançamentos próprios.</td></tr>
+    </tbody>
+  </table></div>
+</div></section>
+
+<section class="sec" id="conciliacao"><div class="in">
+  <h2>Conciliação e "exatamente uma vez": dinheiro não pode duplicar nem sumir</h2>
+  <div class="split">
+    <div>
+      <p>Redes falham, mensagens são reenviadas e consumidores reiniciam no meio do trabalho. Em sistema distribuído, entrega "exatamente uma vez" é difícil; o que se faz na prática é <b>entrega pelo menos uma vez + processamento idempotente</b>. O efeito final é o mesmo: cada PIX credita uma vez só.</p>
+      <ul>
+        <li><b>Idempotência:</b> use um identificador natural (o EndToEndId no PIX, o NSU no cartão, uma idempotency key na API) com restrição de unicidade no banco de dados.</li>
+        <li><b>Atomicidade:</b> o lançamento e o registro de "já processei" entram na mesma transação.</li>
+        <li><b>Outbox:</b> o evento que avisa outros sistemas é gravado na mesma transação e publicado depois.</li>
+        <li><b>Conciliação:</b> todo dia, compare o seu razão com o que a contraparte diz (relatórios do SPI, arquivos da adquirente). Diferença vira investigação, nunca ajuste silencioso.</li>
+      </ul>
+    </div>
+    <div class="layers">
+      <div class="hot"><b>Bateu</b><span>Mesmo id, mesmo valor dos dois lados.</span></div>
+      <div><b>Só no nosso lado</b><span>Registramos algo que a contraparte não tem: possível falha de envio.</span></div>
+      <div><b>Só do lado deles</b><span>Recebemos e não lançamos: risco de cliente sem crédito.</span></div>
+      <div class="dim"><b>Valor divergente</b><span>Mesmo id, valores diferentes: tarifa, arredondamento ou erro.</span></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec" id="pld"><div class="in">
+  <h2>KYC, PLD e antifraude vistos do backend</h2>
+  <div class="split">
+    <div>
+      <dl class="terms">
+        <dt>KYC</dt><dd>Know Your Customer, "conheça seu cliente": identificar e qualificar o cliente na abertura e manter os dados atualizados.</dd>
+        <dt>PLD/FT</dt><dd>Prevenção à lavagem de dinheiro e ao financiamento do terrorismo. A base legal é a Lei 9.613/1998; no BCB, a Circular 3.978/2020 define política, procedimentos e controles internos com abordagem baseada em risco.</dd>
+        <dt>Antifraude</dt><dd>Regras e modelos que avaliam cada transação (valor, horário, dispositivo, histórico, recebedor) e decidem aprovar, negar ou pedir verificação extra.</dd>
+      </dl>
+    </div>
+    <div>
+      <div class="flow col">
+        <div class="node"><b>PIX solicitado</b><small>App envia a ordem</small></div>
+        <div class="arr"><span>→</span></div>
+        <div class="node hot"><b>Antifraude síncrono</b><small>Regras rápidas e score, com tempo máximo</small></div>
+        <div class="arr"><span>→</span></div>
+        <div class="node"><b>Envio ao SPI</b><small>Se aprovado</small></div>
+        <div class="arr"><span>→</span></div>
+        <div class="node dim"><b>Análise assíncrona</b><small>Monitoramento PLD, comunicação ao Coaf quando cabe</small></div>
+      </div>
+    </div>
+  </div>
+  <div class="box tip"><span class="tag">Na entrevista</span><p>Separe o que precisa ser síncrono (decidir se o PIX sai, dentro de um orçamento de milissegundos) do que pode ser assíncrono (monitorar padrões ao longo de dias). E diga o que acontece se o antifraude cair: há uma política definida de falhar fechado ou aberto por faixa de valor.</p></div>
+</div></section>
+
+<section class="sec" id="dinheiro"><div class="in">
+  <h2>Dinheiro em código: BigDecimal, escala, arredondamento e calendário</h2>
+  <div class="split">
+    <div>
+      <ul>
+        <li><b>Nunca <code>double</code>:</b> 0.1 + 0.2 em ponto flutuante não dá 0.3 exato. Use <code>BigDecimal</code> criado a partir de <code>String</code>, ou centavos em <code>long</code>.</li>
+        <li><b>Escala fixa:</b> real tem 2 casas. Juros e taxas podem ter mais casas no cálculo, mas o lançamento final é arredondado.</li>
+        <li><b>Modo de arredondamento:</b> <code>HALF_UP</code> é o "arredondamento escolar"; <code>HALF_EVEN</code> (do banqueiro) arredonda o 5 para o par e reduz viés em somas grandes. Qual usar é regra de negócio ou de contrato: pergunte.</li>
+        <li><b>Rateio:</b> dividir R$ 100,00 em 3 parcelas dá 33,33 + 33,33 + 33,34. O centavo que sobra vai para uma parcela definida, e a soma tem de bater.</li>
+        <li><b>Banco de dados:</b> <code>NUMERIC(19,2)</code> ou centavos em <code>BIGINT</code>.</li>
+      </ul>
+    </div>
+    <div>
+      <h3 style="margin-top:0">Horários e janelas</h3>
+      <p>O PIX funciona 24 horas, todos os dias. Já TED e boleto dependem de dias úteis e das janelas de funcionamento das infraestruturas. Isso afeta agendamentos (o que fazer quando cai num feriado?), extratos (a data contábil pode diferir da data/hora do evento) e jobs noturnos.</p>
+      <div class="box note"><span class="tag">Anote no caderno</span><ul>
+        <li>Guarde instantes em UTC e mostre no fuso de Brasília.</li>
+        <li>Tenha um calendário de dias úteis versionado, não uma lista no código.</li>
+        <li>Data contábil e data do evento são campos diferentes.</li>
+      </ul></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec" id="padroes"><div class="in">
+  <h2>Os padrões que aparecem nas vagas, em uma linha cada</h2>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Padrão</th><th>O que é</th><th>Onde aparece</th></tr></thead>
+    <tbody>
+      <tr><th>ISO 20022</th><td>Padrão internacional de mensagens financeiras, com mensagens estruturadas por domínio (ex.: pacs.008 para transferência de crédito).</td><td>Mensagens do SPI no PIX e migrações de sistemas de pagamento no mundo todo.</td></tr>
+      <tr><th>ISO 8583</th><td>Padrão de mensagens de transações com cartão, baseado em campos numerados.</td><td>Autorização entre adquirente, bandeira e emissor.</td></tr>
+      <tr><th>BIAN</th><td>Banking Industry Architecture Network: rede de bancos e fornecedores que publica um modelo de referência com milhares de domínios de serviço bancário.</td><td>Vagas de arquitetura citam BIAN para nomear e delimitar microsserviços.</td></tr>
+      <tr><th>FAPI</th><td>Perfil de segurança de OAuth 2.0/OIDC para APIs financeiras.</td><td>Open Finance Brasil.</td></tr>
+    </tbody>
+  </table></div>
+</div></section>
+
+<section class="sec tint" id="exemplos"><div class="in">
+  <h2>Exemplos práticos</h2>
+
+  <div class="example">
+    <h3>Exemplo 1: modelar o razão de uma conta corrente</h3>
+    <p>Objetivo: transferência interna atômica, extrato completo e saldo confiável.</p>
+    <ol class="steps">
+      <li><h4>Crie as tabelas</h4><p>Lançamentos são só inseridos. O saldo materializado tem versão para controle otimista.</p>
+        <div class="code"><div class="code-h"><span>SQL (PostgreSQL)</span><button type="button">Copiar</button></div><pre><code class="language-sql">CREATE TABLE conta (
+  id        BIGINT PRIMARY KEY,
+  saldo     NUMERIC(19,2) NOT NULL DEFAULT 0,  -- cache do razão
+  versao    BIGINT NOT NULL DEFAULT 0           -- lock otimista
+);
+
+CREATE TABLE lancamento (
+  id          BIGSERIAL PRIMARY KEY,
+  conta_id    BIGINT NOT NULL REFERENCES conta(id),
+  operacao_id VARCHAR(64) NOT NULL,             -- ex.: EndToEndId
+  sentido     CHAR(1) NOT NULL CHECK (sentido IN ('D','C')),
+  valor       NUMERIC(19,2) NOT NULL CHECK (valor &gt; 0),
+  criado_em   TIMESTAMPTZ NOT NULL DEFAULT now(),
+  UNIQUE (operacao_id, conta_id, sentido)       -- idempotência
+);</code></pre></div>
+      </li>
+      <li><h4>Transfira dentro de uma transação</h4><p>Débito, crédito e atualização dos dois saldos acontecem juntos, ou nada acontece.</p>
+        <div class="code"><div class="code-h"><span>Java</span><button type="button">Copiar</button></div><pre><code class="language-java">@Transactional
+public void transferir(String operacaoId, long origem, long destino, BigDecimal valor) {
+    Conta de = contas.findByIdForUpdate(origem);    // SELECT ... FOR UPDATE
+    Conta para = contas.findByIdForUpdate(destino);
+    if (de.getSaldo().compareTo(valor) &lt; 0) {
+        throw new SaldoInsuficienteException(origem);
+    }
+    lancamentos.save(Lancamento.debito(operacaoId, de, valor));
+    lancamentos.save(Lancamento.credito(operacaoId, para, valor));
+    de.debitar(valor);
+    para.creditar(valor);
+}</code></pre></div>
+      </li>
+      <li><h4>Evite deadlock</h4><p>Se duas transferências cruzadas (A→B e B→A) acontecem ao mesmo tempo, travar na ordem do pedido pode gerar deadlock. Trave sempre na ordem do id (menor primeiro).</p></li>
+      <li><h4>Confira o saldo contra o razão</h4><p>Um job compara <code>saldo</code> com a soma dos lançamentos. Diferença é alarme, não correção automática.</p></li>
+    </ol>
+  </div>
+
+  <div class="example">
+    <h3>Exemplo 2: creditar um PIX recebido uma única vez</h3>
+    <ol class="steps">
+      <li><h4>Use o EndToEndId como chave</h4><p>A mesma notificação pode chegar duas vezes (retry, reprocessamento da fila). A restrição <code>UNIQUE</code> do exemplo 1 garante que o segundo insert falhe.</p></li>
+      <li><h4>Trate a duplicata como sucesso</h4>
+        <div class="code"><div class="code-h"><span>Java</span><button type="button">Copiar</button></div><pre><code class="language-java">public void creditarPixRecebido(PixRecebido pix) {
+    try {
+        creditoService.creditar(pix.endToEndId(), pix.contaId(), pix.valor());
+    } catch (DataIntegrityViolationException jaProcessado) {
+        // mesma ordem chegou de novo: já creditamos, não faz nada
+        log.info("PIX {} já creditado, ignorando duplicata", pix.endToEndId());
+    }
+}</code></pre></div>
+      </li>
+      <li><h4>Não logue dado pessoal</h4><p>O EndToEndId pode ir para o log; CPF, chave PIX e nome do recebedor não, ou vão mascarados.</p></li>
+    </ol>
+  </div>
+
+  <div class="example">
+    <h3>Exemplo 3: dividir um valor sem perder centavo</h3>
+    <div class="code"><div class="code-h"><span>Java</span><button type="button">Copiar</button></div><pre><code class="language-java">static List&lt;BigDecimal&gt; ratear(BigDecimal total, int partes) {
+    BigDecimal base = total.divide(BigDecimal.valueOf(partes), 2, RoundingMode.DOWN);
+    BigDecimal resto = total.subtract(base.multiply(BigDecimal.valueOf(partes)));
+    List&lt;BigDecimal&gt; parcelas = new ArrayList&lt;&gt;();
+    for (int i = 0; i &lt; partes; i++) {
+        parcelas.add(base);
+    }
+    // o centavo que sobra vai para a última parcela (regra de negócio)
+    parcelas.set(partes - 1, base.add(resto));
+    return parcelas; // ratear(new BigDecimal("100.00"), 3) = [33.33, 33.33, 33.34]
+}</code></pre></div>
+  </div>
+
+  <div class="example">
+    <h3>Exemplo 4: conciliação diária</h3>
+    <ol class="steps">
+      <li><h4>Carregue os dois lados</h4><p>Seus lançamentos do dia e o relatório da contraparte (SPI, adquirente), normalizados no mesmo formato.</p></li>
+      <li><h4>Cruze pelo identificador</h4><p>Um <code>FULL OUTER JOIN</code> por EndToEndId ou NSU separa o que existe só de um lado.</p></li>
+      <li><h4>Classifique</h4><p>Bateu, só nosso, só deles, valor divergente. Cada categoria tem um dono e um prazo.</p></li>
+      <li><h4>Trate com lançamento, nunca com UPDATE</h4><p>Se faltou crédito, cria-se o lançamento com referência à conciliação. Fica tudo auditável.</p></li>
+    </ol>
+  </div>
+</div></section>
+
+<section class="sec" id="armadilhas"><div class="in">
+  <h2>Armadilhas que viram prejuízo ou auditoria</h2>
+  <div class="box warn"><span class="tag">double para dinheiro</span><p>Erros de centavo acumulados em milhões de transações viram diferença de conciliação que ninguém explica. Use <code>BigDecimal</code> a partir de <code>String</code>.</p></div>
+  <div class="box warn"><span class="tag">UPDATE de saldo sem razão e sem lock</span><p>Duas requisições lêem o mesmo saldo, as duas debitam, uma sobrescreve a outra (lost update). Sem lançamentos, não há como provar o que aconteceu.</p></div>
+  <div class="box warn"><span class="tag">Processar a mesma mensagem duas vezes</span><p>Consumidor sem idempotência credita o PIX de novo quando a fila reentrega. Restrição única pelo id da operação resolve na raiz.</p></div>
+  <div class="box warn"><span class="tag">Estorno com DELETE</span><p>Apagar o lançamento original destrói a trilha de auditoria. Estorno é um lançamento novo, no sentido oposto, que referencia o original.</p></div>
+  <div class="box warn"><span class="tag">Datas e fuso horário</span><p>Agendamento que cai em feriado, dia 31 em mês de 30 dias, virada de dia em UTC às 21h de Brasília: tudo isso gera pagamento no dia errado.</p></div>
+  <div class="box warn"><span class="tag">Dado pessoal no log</span><p>CPF, chave PIX e número de cartão no log ferem a LGPD e as regras de segurança de cartões. Mascare na origem.</p></div>
+</div></section>
+
+<section class="sec" id="checklist"><div class="in">
+  <h2>O que dominar antes da entrevista</h2>
+  <ul class="check">
+    <li>Explicar o caminho de um PIX: DICT, SPI, Conta PI e os dois bancos.</li>
+    <li>Diferenciar participante direto e indireto.</li>
+    <li>Explicar razão, lançamento imutável e partidas dobradas.</li>
+    <li>Modelar uma transferência atômica e sem deadlock.</li>
+    <li>Garantir idempotência com um id natural e restrição única.</li>
+    <li>Explicar conciliação e as quatro categorias de resultado.</li>
+    <li>Citar as fases do Open Finance e o que é consentimento.</li>
+    <li>Explicar FAPI e mTLS em uma frase cada.</li>
+    <li>Desenhar o modelo de quatro partes do cartão e explicar chargeback.</li>
+    <li>Usar BigDecimal com escala e modo de arredondamento corretos e fazer rateio.</li>
+    <li>Separar antifraude síncrono de monitoramento PLD assíncrono.</li>
+    <li>Dizer onde confirmar uma regra: regulamento do Pix e normativos do BCB.</li>
+  </ul>
+</div></section>
+
+<section class="sec tint" id="perguntas"><div class="in">
+  <h2>Perguntas para saber responder</h2>
+  <p class="kicker">Tente responder em voz alta antes de abrir. Marque "Sei responder" quando conseguir explicar sem olhar.</p>
+  <div class="qbar">
+    <div class="qmeter"><div class="track"><div class="fill"></div></div><p>0 de 16</p></div>
+    <button class="btn pri" id="q-random" type="button">Sortear uma pergunta</button>
+    <button class="btn" id="q-all" type="button">Abrir todas as respostas</button>
+    <button class="btn" id="q-reset" type="button">Zerar</button>
+  </div>
+  <div class="qlist">
+    <div class="q" id="q-20-1"><details><summary><span class="lvl">Júnior</span><span>O que é o PIX e quem opera a infraestrutura?</span></summary>
+      <div class="a"><p>É o arranjo de pagamentos instantâneos criado e regulado pelo Banco Central, que funciona 24 horas por dia, todos os dias. O BCB opera o SPI, que liquida os pagamentos entre as Contas PI dos participantes em tempo real, e o DICT, que guarda as chaves. Os bancos e instituições de pagamento oferecem o PIX aos clientes e atualizam as contas deles.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-20-2"><details><summary><span class="lvl">Júnior</span><span>Qual a diferença entre participante direto e indireto do PIX?</span></summary>
+      <div class="a"><p>O direto tem Conta PI no Banco Central e conexão direta com o SPI. O indireto oferece PIX aos seus clientes, mas liquida por meio de um participante direto, que lhe presta esse serviço. Para quem desenvolve, muda o desenho da integração: o indireto conversa com o banco liquidante, não com o SPI.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-20-3"><details><summary><span class="lvl">Júnior</span><span>O que é o DICT e o que é uma chave PIX?</span></summary>
+      <div class="a"><p>O DICT é o Diretório de Identificadores de Contas Transacionais, mantido pelo BCB. Ele associa uma chave (CPF/CNPJ, celular, e-mail ou chave aleatória) aos dados da conta. Antes de pagar por chave, o banco do pagador consulta o DICT para saber a conta de destino e mostrar o nome do recebedor para confirmação.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-20-4"><details><summary><span class="lvl">Júnior</span><span>Por que não usar double para valores monetários em Java?</span></summary>
+      <div class="a"><p>Porque <code>double</code> é ponto flutuante binário e não representa exatamente valores como 0,1. Somas e multiplicações acumulam erros de centavo que aparecem em extratos e conciliações. Use <code>BigDecimal</code> criado a partir de <code>String</code>, com escala e modo de arredondamento explícitos, ou guarde centavos em <code>long</code>.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-20-5"><details><summary><span class="lvl">Júnior</span><span>Qual a diferença entre emissor, adquirente e bandeira?</span></summary>
+      <div class="a"><p>O emissor é o banco que emitiu o cartão e aprova ou nega a compra. A adquirente atende a loja: fornece a maquininha ou o gateway, captura a venda e repassa o dinheiro ao lojista. A bandeira é dona do arranjo e da rede que leva as mensagens entre adquirente e emissor, e define as regras. Pode haver ainda uma subadquirente entre loja e adquirente.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-20-6"><details><summary><span class="lvl">Júnior</span><span>O que é Open Finance e o que significa consentimento ali?</span></summary>
+      <div class="a"><p>É o sistema, criado por resolução conjunta do CMN e do BCB, em que o cliente autoriza instituições a compartilhar seus dados ou a iniciar pagamentos em seu nome. Consentimento é a autorização livre, informada, prévia e inequívoca, por meio eletrônico, para finalidades determinadas. Ele tem escopo, prazo e pode ser revogado, e o backend precisa checar tudo isso a cada chamada.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-20-7"><details><summary><span class="lvl p">Pleno</span><span>Como você modelaria saldo e extrato de uma conta corrente?</span></summary>
+      <div class="a"><p>Com um razão de lançamentos imutáveis (conta, sentido, valor, id da operação, data) e o saldo como derivado: soma dos lançamentos, opcionalmente materializada numa coluna protegida por lock pessimista ou versão otimista. Toda movimentação grava o lançamento e atualiza o saldo na mesma transação. Estorno vira lançamento oposto. O extrato é uma consulta paginada por keyset nos lançamentos, e um job confere saldo contra razão.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-20-8"><details><summary><span class="lvl p">Pleno</span><span>Como garantir que um PIX recebido não seja creditado duas vezes?</span></summary>
+      <div class="a"><p>Assumindo que a mensagem pode chegar mais de uma vez, tornando o processamento idempotente. Uso o EndToEndId como chave natural com restrição única na tabela de lançamentos, e o crédito e o registro acontecem na mesma transação. Se a duplicata chega, o insert falha e eu trato como sucesso. Em cima disso, a conciliação diária pega qualquer diferença que escape.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-20-9"><details><summary><span class="lvl p">Pleno</span><span>O que é conciliação e como você implementaria uma?</span></summary>
+      <div class="a"><p>É comparar o que o seu sistema registrou com o que a contraparte informa, para achar divergências. Eu carregaria os dois lados num formato comum, cruzaria pelo identificador (EndToEndId, NSU) com um full outer join e classificaria em: bateu, só nosso, só deles e valor divergente. Cada divergência gera um caso com responsável. A correção é feita com lançamento novo, rastreável, nunca com update silencioso.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-20-10"><details><summary><span class="lvl p">Pleno</span><span>Explique as partidas dobradas e por que estorno não é DELETE.</span></summary>
+      <div class="a"><p>Todo movimento tem dois lados que se compensam: o que sai de uma conta entra em outra, e a soma dá zero. Isso torna o sistema verificável: se a soma não fecha, há erro. Estorno não é DELETE porque o histórico é prova para auditoria, cliente e regulador. O estorno é um novo par de lançamentos, no sentido oposto, que aponta para a operação original.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-20-11"><details><summary><span class="lvl p">Pleno</span><span>Como o Pix Automático funciona do ponto de vista do sistema?</span></summary>
+      <div class="a"><p>O recebedor oferece a cobrança recorrente; o pagador autoriza uma vez no app do banco e define regras, como valor máximo. O banco do pagador guarda essa autorização como um contrato com estado. Nas datas de cobrança, ele valida as regras e efetua o pagamento, com tentativas e notificações previstas no regulamento. Para o backend: autorização versionada, jobs agendados idempotentes, cancelamento pelo pagador a qualquer momento e trilha de auditoria.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-20-12"><details><summary><span class="lvl p">Pleno</span><span>O que é o MED e o que mudou com o MED 2.0?</span></summary>
+      <div class="a"><p>O Mecanismo Especial de Devolução é o conjunto de regras que permite devolver um PIX em caso de fraude ou falha operacional. No desenho original, o rastreio parava na primeira conta recebedora, e golpistas espalhavam o dinheiro por várias contas. O MED 2.0 rastreia além da primeira conta para aumentar a recuperação. Para o backend, isso significa eventos de infração e devolução vindos do DICT, bloqueios e lançamentos de devolução com referência à transação original.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-20-13"><details><summary><span class="lvl p">Pleno</span><span>O que é chargeback e que impacto ele tem no sistema?</span></summary>
+      <div class="a"><p>É a contestação de uma compra pelo portador do cartão, que pode reverter o valor da loja. Chega muito depois da venda, então a transação precisa de um ciclo de estados (autorizada, capturada, liquidada, contestada, revertida) e de lançamentos próprios, nunca de alteração da venda original. Também exige guardar evidências da venda e conciliar com os arquivos da adquirente.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-20-14"><details><summary><span class="lvl p">Pleno</span><span>Que cuidados de segurança as APIs do Open Finance exigem?</span></summary>
+      <div class="a"><p>O Open Finance Brasil usa um perfil FAPI, que é OAuth 2.0 e OpenID Connect com regras mais rígidas. As instituições se autenticam por certificados em mTLS, os tokens ficam vinculados ao certificado, mensagens podem ser assinadas com JWS e o cliente OAuth é registrado dinamicamente (DCR). No backend, toda chamada checa token, escopo e o consentimento vigente, que pode ter sido revogado.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-20-15"><details><summary><span class="lvl p">Pleno</span><span>Como encaixar antifraude num PIX sem estourar a latência?</span></summary>
+      <div class="a"><p>Dividindo em duas camadas. A síncrona roda antes do envio, com orçamento de tempo curto: regras simples, listas e um score pré-calculado em cache. Se estourar o tempo, uma política definida decide (por exemplo, aprovar valores baixos e segurar valores altos). A assíncrona analisa padrões ao longo do tempo, alimenta os scores e o monitoramento de PLD. Tudo instrumentado com métricas de latência e taxa de bloqueio.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-20-16"><details><summary><span class="lvl p">Pleno</span><span>HALF_UP ou HALF_EVEN, e como ratear centavos?</span></summary>
+      <div class="a"><p><code>HALF_UP</code> arredonda o 5 para cima; <code>HALF_EVEN</code> arredonda o 5 para o vizinho par, o que reduz viés quando se somam muitos valores. A escolha é regra de negócio ou contratual, então eu confirmo com o produto. No rateio, calculo a parte base truncada, apuro o resto e atribuo os centavos que sobram a parcelas definidas por regra, garantindo que a soma das parcelas seja exatamente o total.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+  </div>
+</div></section>
+
+<section class="sec tint" id="aulas"><div class="in">
+  <h2>Aulas de universidades para ir além</h2>
+  <p class="kicker">Material aberto de cursos universitários: notas de aula, slides e listas de exercícios. Os links levam ao site de cada instituição; nada aqui é cópia do conteúdo.</p>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Material</th><th>Instituição</th><th>Formato</th><th>O que estudar ali</th></tr></thead>
+    <tbody>
+      <tr><td><a href="https://ocw.mit.edu/courses/15-s08-fintech-shaping-the-financial-world-spring-2020/pages/class-6-payments">FinTech: Shaping the Financial World, Class 6: Payments</a></td><td>MIT Sloan (MIT OpenCourseWare 15.S08)</td><td>Slides e aula gravada · Spring 2020</td><td>Como funciona um sistema de pagamentos: participantes, adquirente, bandeiras, carteiras digitais e tendências.</td></tr>
+      <tr><td><a href="https://economics.mit.edu/sites/default/files/inline-files/14-462-Lecture-8-030320.pdf">Payment Systems: Problems and Issues in Alternative Designs (Lecture 8)</a></td><td>MIT Economics, 14.462 (Robert Townsend)</td><td>Slides em PDF · Spring 2020</td><td>Risco sistêmico, liquidação bruta em tempo real (RTGS) e papel do banco central: o contexto por trás do SPI que liquida o PIX.</td></tr>
+    </tbody>
+  </table></div>
+</div></section>
+
+<section class="sec" id="fontes"><div class="in">
+  <h2>Fontes para aprofundar</h2>
+  <ol class="src">
+    <li><a href="https://bcb.gov.br/content/estabilidadefinanceira/informesspi/InformeSPI-005-2022.pdf">Resolução BCB nº 195/2022: Regulamento do SPI e da Conta PI</a> <span>Banco Central. Definições de SPI, Conta PI, participante direto e indireto, funcionamento 24×7.</span></li>
+    <li><a href="https://www.bcb.gov.br/content/estabilidadefinanceira/pix/Forum_Pix_Plenaria/20261126-Forum_Pix.pdf">Fórum Pix, novembro de 2026</a> <span>Banco Central. Agenda evolutiva: o que entrou em 2026 e o que vem em 2027.</span></li>
+    <li><a href="https://www.bcb.gov.br/content/estabilidadefinanceira/pix/Forum_Pix_Plenaria/20252606-Forum_Pix.pdf">Fórum Pix, junho de 2025</a> <span>Banco Central. Lançamento do Pix Automático e cronogramas do MED 2.0.</span></li>
+    <li><a href="https://normativos.bcb.gov.br/Votos/BCB/2024113/Voto_do_BC_113_2024.pdf">Voto BCB 113/2024</a> <span>Banco Central. Data do Pix Automático e da oferta obrigatória do agendamento recorrente.</span></li>
+    <li><a href="https://www.bcb.gov.br/content/estabilidadefinanceira/pix/MED/MED_2-0_Circuito_Pix-Dia_1.pdf">MED 2.0, Circuito Pix</a> <span>Banco Central. Por que e como o rastreio passa da primeira conta recebedora.</span></li>
+    <li><a href="https://agenciagov.ebc.com.br/noticias/202611/pix-celebra-6-anos-como-motor-de-inclusao-e-eficiencia-financeira-em-todo-o-brasil">Pix celebra 6 anos</a> <span>Agência Gov, nov/2026. Recordes, usuários e chaves.</span></li>
+    <li><a href="https://www.bcb.gov.br/conteudo/home-ptbr/TextosApresentacoes/Apresenta%C3%A7%C3%A3o%20RCN_Open%20Banking_vpub.pdf">Implementação do Open Banking</a> <span>Banco Central. As quatro fases e seus objetivos.</span></li>
+    <li><a href="https://normativos.bcb.gov.br/Lists/Normativos/Attachments/51028/Res_Conj_0001_v10_P.pdf">Resolução Conjunta nº 1/2020</a> <span>CMN e BCB. Base do Open Finance e definição de consentimento.</span></li>
+    <li><a href="https://openfinancebrasil.atlassian.net/wiki/x/ZYBRD">Open Finance Brasil Financial-grade API Security Profile</a> <span>Estrutura do Open Finance Brasil. Perfil FAPI usado nas APIs.</span></li>
+    <li><a href="https://normativos.bcb.gov.br/Lists/Normativos/Attachments/50905/Circ_3978_v6_P.pdf">Circular nº 3.978/2020</a> <span>Banco Central. Política, procedimentos e controles de PLD/FT.</span></li>
+    <li><a href="https://bian.org/">BIAN</a> <span>Banking Industry Architecture Network. Modelo de referência de domínios de serviço bancário.</span></li>
+    <li><a href="https://forbes.com.br/forbes-money/2026/02/med-2-0-do-bc-entra-em-vigor-e-permite-bloqueio-de-pix-fraudulento-entenda-regras/">MED 2.0 entra em vigor</a> <span>Forbes Brasil, fev/2026. Início da obrigatoriedade e período de transição.</span></li>
+  </ol>
+</div></section>
+</main>
+
+<nav class="pager" data-current="20"></nav>
+<footer class="foot">Trilha Backend Java · material de estudo. Regras do sistema financeiro mudam com frequência: confira sempre a versão vigente nas fontes oficiais.</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="trilha.js"></script>
+</body>
+</html>

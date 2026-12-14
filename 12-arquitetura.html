@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arquitetura e código limpo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="trilha.css">
+</head>
+<body data-mod="12">
+
+<header class="hero">
+  <nav class="line" data-current="12"><a href="index.html">← Trilha</a></nav>
+  <div class="in">
+    <h1>Arquitetura e código limpo: código que o próximo dev consegue mudar</h1>
+    <p class="lede">Sistemas de banco vivem 10, 20 anos. A regra de tarifa muda todo trimestre, o Banco Central publica norma nova, o fornecedor de pagamentos troca de API. Arquitetura é o que deixa você mudar uma dessas coisas sem quebrar as outras.</p>
+    <div class="facts">
+      <div><b>~12 h</b><span>de estudo estimado</span></div>
+      <div><b>16</b><span>perguntas de entrevista</span></div>
+      <div><b>SOLID · DDD</b><span>e arquitetura hexagonal</span></div>
+    </div>
+    <figure class="pic">
+      <div class="diagram"><div class="scroll">
+        <svg viewBox="0 0 900 390" role="img" aria-label="Arquitetura hexagonal: adaptadores de entrada à esquerda chamam portas da aplicação; no centro o domínio; a aplicação chama portas de saída implementadas por adaptadores à direita.">
+          <defs>
+            <marker id="a12-1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="s-arrow"/></marker>
+          </defs>
+          <text x="100" y="62" text-anchor="middle" class="s-tb">Entrada (driving)</text>
+          <text x="800" y="62" text-anchor="middle" class="s-tb">Saída (driven)</text>
+          <polygon points="580,200 515,312.6 385,312.6 320,200 385,87.4 515,87.4" class="s-mist"/>
+          <polygon points="520,200 485,260.6 415,260.6 380,200 415,139.4 485,139.4" class="s-hot"/>
+          <text x="450" y="118" text-anchor="middle" class="s-tb">Casos de uso</text>
+          <text x="450" y="192" text-anchor="middle" class="s-tb s-ton">Domínio</text>
+          <text x="450" y="212" text-anchor="middle" class="s-t s-ton" style="font-size:13px">Conta, Pix,</text>
+          <text x="450" y="230" text-anchor="middle" class="s-t s-ton" style="font-size:13px">Tarifa</text>
+          <text x="450" y="292" text-anchor="middle" class="s-tm">portas = interfaces</text>
+          <rect x="10" y="92" width="180" height="56" rx="10" class="s-box"/><text x="100" y="125" text-anchor="middle" class="s-t">Controller REST</text>
+          <rect x="10" y="172" width="180" height="56" rx="10" class="s-box"/><text x="100" y="205" text-anchor="middle" class="s-t">Consumidor Kafka</text>
+          <rect x="10" y="252" width="180" height="56" rx="10" class="s-box"/><text x="100" y="285" text-anchor="middle" class="s-t">Teste JUnit</text>
+          <path d="M190 120L350 140" class="s-line" marker-end="url(#a12-1)"/><text x="200" y="110" class="s-tm">EnviarPix</text>
+          <path d="M190 200H314" class="s-line" marker-end="url(#a12-1)"/><text x="200" y="192" class="s-tm">ProcessarEvento</text>
+          <path d="M190 280L350 260" class="s-line" marker-end="url(#a12-1)"/><text x="200" y="304" class="s-tm">EnviarPix</text>
+          <rect x="710" y="92" width="180" height="56" rx="10" class="s-box"/><text x="800" y="125" text-anchor="middle" class="s-t">PostgreSQL (JPA)</text>
+          <rect x="710" y="172" width="180" height="56" rx="10" class="s-box"/><text x="800" y="205" text-anchor="middle" class="s-t">Gateway de pagamento</text>
+          <rect x="710" y="252" width="180" height="56" rx="10" class="s-box"/><text x="800" y="285" text-anchor="middle" class="s-t">Fila SQS</text>
+          <path d="M550 140L706 120" class="s-line" marker-end="url(#a12-1)"/><text x="700" y="110" text-anchor="end" class="s-tm">ContaRepositorio</text>
+          <path d="M584 200H706" class="s-line" marker-end="url(#a12-1)"/><text x="700" y="192" text-anchor="end" class="s-tm">PagamentoGateway</text>
+          <path d="M550 260L706 280" class="s-line" marker-end="url(#a12-1)"/><text x="700" y="304" text-anchor="end" class="s-tm">PublicadorEventos</text>
+          <text x="450" y="365" text-anchor="middle" class="s-t">O domínio não conhece Spring, JPA nem HTTP: os adaptadores é que dependem dele</text>
+        </svg>
+      </div></div>
+      <figcaption>Arquitetura hexagonal (portas e adaptadores), descrita por Alistair Cockburn em 2005. Trocar PostgreSQL por DynamoDB, ou REST por Kafka, muda só um adaptador.</figcaption>
+    </figure>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Seções"><div class="in scroll">
+  <a href="#porque">Por que importa</a>
+  <a href="#solid">SOLID</a>
+  <a href="#limpo">Código limpo</a>
+  <a href="#padroes">Padrões</a>
+  <a href="#arquiteturas">Arquiteturas</a>
+  <a href="#ddd">DDD</a>
+  <a href="#exemplos">Exemplos práticos</a>
+  <a href="#armadilhas">Armadilhas</a>
+  <a href="#checklist">Checklist</a>
+  <a href="#perguntas">Perguntas</a>
+  <a href="#aulas">Aulas de universidades</a>
+  <a href="#fontes">Fontes</a>
+</div></nav>
+
+<main>
+<section class="sec" id="porque"><div class="in">
+  <h2>Em banco, o custo do software está em mudar, não em escrever</h2>
+  <div class="split">
+    <div>
+      <p>Escrever o primeiro endpoint de PIX leva uma semana. Mantê-lo vivo por dez anos, com novas regras de limite noturno, devolução, agendamento e antifraude, leva o resto da carreira de várias pessoas. Por isso entrevista de pleno pergunta menos "você sabe a sintaxe?" e mais "como você organizaria isso para continuar fácil de mudar?".</p>
+      <p>Os temas se encaixam do pequeno para o grande: <b>código limpo</b> nas linhas e funções, <b>SOLID</b> e <b>padrões</b> nas classes, <b>arquitetura</b> (camadas, hexagonal, clean) nos módulos, e <b>DDD</b> para alinhar o código com a forma como o negócio fala.</p>
+      <div class="box analogy"><span class="tag">Analogia</span><p>Código é o arquivo da agência. Se cada funcionário guarda os documentos do seu jeito, todo mundo perde uma hora procurando um contrato. Com etiquetas, pastas por assunto e regras claras de onde cada coisa vai, qualquer um encontra e substitui um documento sem bagunçar o resto.</p></div>
+    </div>
+    <div>
+      <div class="box tip"><span class="tag">Na entrevista</span><p>Mostre que você pesa custo e benefício, não que decorou dogmas. "Para um CRUD de cadastro de agências eu usaria camadas simples; para o núcleo de pagamentos, com várias entradas e integrações, usaria hexagonal" vale mais do que recitar as cinco letras do SOLID.</p></div>
+      <div class="layers">
+        <div class="hot"><b>DDD estratégico</b><span>Fronteiras entre contextos e times</span></div>
+        <div><b>Arquitetura</b><span>Camadas, hexagonal, clean, monólito modular</span></div>
+        <div><b>SOLID e padrões</b><span>Como classes colaboram e dependem</span></div>
+        <div class="dim"><b>Código limpo</b><span>Nomes, funções, testes, revisão</span></div>
+      </div>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec" id="solid"><div class="in">
+  <h2>Coesão alta, acoplamento baixo, e SOLID como ferramenta para chegar lá</h2>
+  <p class="kicker">Antes das cinco letras, as duas ideias que elas servem.</p>
+  <dl class="terms">
+    <dt>Coesão</dt><dd>O quanto as partes de uma classe ou módulo tratam do mesmo assunto. Alta coesão: <code>CalculadoraDeTarifa</code> só calcula tarifa. Baixa coesão: <code>ContaUtils</code> que formata CPF, calcula juros e envia e-mail.</dd>
+    <dt>Acoplamento</dt><dd>O quanto uma parte depende dos detalhes de outra. Acoplamento alto: o service de PIX conhece as classes do SDK do fornecedor; trocar de fornecedor reescreve o service. Baixo: ele conhece só uma interface sua.</dd>
+  </dl>
+
+  <h3>As cinco letras, com o enunciado do próprio Robert Martin</h3>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Princípio</th><th>Em uma frase</th><th>Exemplo em banco</th></tr></thead>
+    <tbody>
+      <tr><th>S · Responsabilidade única</th><td>Junte o que muda pelos mesmos motivos; separe o que muda por motivos diferentes.</td><td>A regra de tarifa (muda por decisão comercial) não mora na mesma classe que gera o PDF do extrato (muda por design).</td></tr>
+      <tr><th>O · Aberto/fechado</th><td>Aberto para extensão, fechado para modificação.</td><td>Novo tipo de conta ganha uma nova classe de tarifa, sem mexer no <code>if/else</code> das antigas.</td></tr>
+      <tr><th>L · Substituição de Liskov</th><td>Quem usa uma interface não pode ser surpreendido por uma implementação.</td><td>Uma <code>ContaInvestimento</code> que lança exceção em <code>debitar()</code> quebra quem espera "qualquer Conta debita".</td></tr>
+      <tr><th>I · Segregação de interfaces</th><td>Interfaces pequenas, para ninguém depender do que não usa.</td><td><code>ConsultaSaldo</code> e <code>Movimentacao</code> separadas: o app de extrato não precisa enxergar <code>debitar()</code>.</td></tr>
+      <tr><th>D · Inversão de dependência</th><td>Dependa de abstrações; alto nível não depende de detalhe.</td><td>O caso de uso depende de <code>PagamentoGateway</code> (sua interface), e o adaptador do fornecedor implementa.</td></tr>
+    </tbody>
+  </table></div>
+  <div class="split">
+    <div>
+      <div class="box note"><span class="tag">Anote no caderno</span><ul><li>SRP não é "a classe faz uma coisa só": é "tem um motivo para mudar", ou seja, um dono no negócio.</li><li>Injeção de dependência (técnica do Spring) é diferente de inversão de dependência (princípio de design). A primeira ajuda a aplicar a segunda.</li><li>Liskov se verifica com contrato: pré-condições não ficam mais fortes, pós-condições não ficam mais fracas.</li></ul></div>
+    </div>
+    <div>
+      <div class="code"><div class="code-h"><span>Java · DIP na prática</span><button type="button">Copiar</button></div><pre><code class="language-java">// alto nível: regra de negócio, depende só da abstração
+public class EnviarPixServico {
+    private final PagamentoGateway gateway;   // interface sua
+    public EnviarPixServico(PagamentoGateway gateway) {
+        this.gateway = gateway;
+    }
+}
+
+// detalhe: implementa a abstração do alto nível
+class FornecedorXAdapter implements PagamentoGateway { ... }
+
+// ERRADO: alto nível amarrado ao detalhe
+public class EnviarPixServicoAcoplado {
+    private final FornecedorXSdkClient sdk = new FornecedorXSdkClient();
+}</code></pre></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec" id="limpo"><div class="in">
+  <h2>Código limpo é código que se lê como o negócio fala</h2>
+  <div class="split">
+    <div>
+      <dl class="terms">
+        <dt>Nomes</dt><dd>Revelam intenção e usam a linguagem do domínio: <code>limiteNoturnoDisponivel</code>, não <code>val2</code> nem <code>lnd</code>. Classe é substantivo, método é verbo.</dd>
+        <dt>Funções</dt><dd>Pequenas, num só nível de abstração, sem parâmetro booleano que muda o comportamento (<code>enviar(pix, true)</code>: true o quê?). Retorno antecipado em vez de pirâmide de <code>if</code>.</dd>
+        <dt>Números mágicos</dt><dd><code>if (qtd &gt; 4)</code> vira <code>TED_GRATIS_POR_MES</code>. Dinheiro e datas em tipos próprios.</dd>
+        <dt>Comentários</dt><dd>Explicam o porquê (uma norma, uma decisão), nunca o quê. Código que precisa de comentário para ser entendido pede um nome melhor.</dd>
+        <dt>Erros</dt><dd>Exceções com significado de negócio (<code>LimiteDiarioExcedidoException</code>), nunca <code>catch (Exception e) {}</code> engolindo falha.</dd>
+        <dt>Testes</dt><dd>Fazem parte do código limpo: são eles que permitem refatorar sem medo.</dd>
+      </dl>
+    </div>
+    <div>
+      <div class="code"><div class="code-h"><span>Java · antes e depois</span><button type="button">Copiar</button></div><pre><code class="language-java">// antes: o que é 22, 6, 1000? e o boolean?
+if (h &gt;= 22 || h &lt; 6) { if (v.compareTo(new BigDecimal("1000")) &gt; 0 &amp;&amp; !f) throw new RuntimeException("erro"); }
+
+// depois
+if (periodoNoturno(agora) &amp;&amp; excedeLimiteNoturno(valor) &amp;&amp; !cliente.ampliouLimiteNoturno()) {
+    throw new LimiteNoturnoExcedidoException(valor, LIMITE_NOTURNO);
+}</code></pre></div>
+      <div class="box tip"><span class="tag">Code review: o que olhar primeiro</span><ul><li>A mudança faz o que o card pede, e os testes provam isso?</li><li>Dinheiro em <code>BigDecimal</code>, datas com fuso, nulos tratados?</li><li>Transação, idempotência e concorrência pensadas?</li><li>Log sem dado sensível (CPF, token, número de cartão)?</li><li>Nomes e tamanho de métodos: dá para entender sem o autor?</li><li>Comentário de review é sobre o código, nunca sobre a pessoa.</li></ul></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec" id="padroes"><div class="in">
+  <h2>Padrões de projeto são soluções com nome para problemas que se repetem</h2>
+  <p class="kicker">O catálogo clássico (Gang of Four) divide 22 padrões em criacionais, estruturais e comportamentais. Estes são os que mais aparecem em código e entrevista de backend.</p>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Padrão</th><th>Tipo</th><th>Problema que resolve</th><th>Onde aparece em banco</th></tr></thead>
+    <tbody>
+      <tr><th>Strategy</th><td>Comportamental</td><td>Várias versões de um algoritmo, escolhidas em tempo de execução.</td><td>Tarifa por tipo de conta, cálculo de juros por produto.</td></tr>
+      <tr><th>Factory</th><td>Criacional</td><td>Esconder qual classe concreta é criada.</td><td><code>ProcessadorFactory.para(TipoPagamento.PIX)</code> devolve o processador de PIX, TED ou boleto.</td></tr>
+      <tr><th>Builder</th><td>Criacional</td><td>Montar objeto com muitos campos opcionais sem construtor gigante.</td><td>Filtro de extrato (período, tipo, valor mínimo), mensagens ISO 20022.</td></tr>
+      <tr><th>Adapter</th><td>Estrutural</td><td>Encaixar uma API que você não controla na interface que você quer.</td><td>SDK do fornecedor de cartões adaptado para <code>PagamentoGateway</code>.</td></tr>
+      <tr><th>Decorator</th><td>Estrutural</td><td>Somar comportamento sem alterar a classe original.</td><td>Adicionar métricas, cache ou retry em volta de um gateway.</td></tr>
+      <tr><th>Observer</th><td>Comportamental</td><td>Avisar vários interessados quando algo acontece, sem conhecê-los.</td><td>PIX concluído dispara notificação, cashback e contabilidade (eventos do Spring).</td></tr>
+      <tr><th>Template Method</th><td>Comportamental</td><td>Fluxo fixo com passos que variam.</td><td>Todo pagamento valida, reserva saldo, liquida e registra; só "liquida" muda.</td></tr>
+      <tr><th>Singleton (GoF)</th><td>Criacional</td><td>Garantir uma instância global.</td><td>Evite: estado global estático dificulta teste e concorrência. No Spring, o container já dá uma instância por bean, sem <code>static</code>.</td></tr>
+    </tbody>
+  </table></div>
+
+  <figure class="diagram"><div class="scroll">
+    <svg viewBox="0 0 900 260" role="img" aria-label="Strategy: o TarifaService usa a interface PoliticaTarifa, implementada por três classes, uma por tipo de conta.">
+      <defs>
+        <marker id="a12-2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="s-arrow"/></marker>
+        <marker id="a12-3" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" orient="auto-start-reverse"><path d="M0 0L12 6L0 12z" fill="var(--bg)" stroke="var(--ink)" stroke-width="1.4"/></marker>
+      </defs>
+      <rect x="20" y="95" width="200" height="70" rx="10" class="s-box"/>
+      <text x="120" y="126" text-anchor="middle" class="s-tb">TarifaService</text>
+      <text x="120" y="148" text-anchor="middle" class="s-tm">escolhe pela conta</text>
+      <path d="M220 130H326" class="s-line" marker-end="url(#a12-2)"/>
+      <text x="273" y="121" text-anchor="middle" class="s-tm">usa</text>
+      <rect x="330" y="90" width="250" height="80" rx="10" class="s-hot"/>
+      <text x="455" y="120" text-anchor="middle" class="s-t s-ton" style="font-size:13px">interface</text>
+      <text x="455" y="145" text-anchor="middle" class="s-tb s-ton">PoliticaTarifa</text>
+      <rect x="680" y="20" width="200" height="56" rx="10" class="s-box"/><text x="780" y="53" text-anchor="middle" class="s-t">TarifaPessoaFisica</text>
+      <rect x="680" y="102" width="200" height="56" rx="10" class="s-box"/><text x="780" y="135" text-anchor="middle" class="s-t">TarifaUniversitaria</text>
+      <rect x="680" y="184" width="200" height="56" rx="10" class="s-box s-dash"/><text x="780" y="217" text-anchor="middle" class="s-t">TarifaPJ (nova)</text>
+      <path d="M680 48L584 112" class="s-line s-dash" marker-end="url(#a12-3)"/>
+      <path d="M680 130H586" class="s-line s-dash" marker-end="url(#a12-3)"/>
+      <path d="M680 212L584 150" class="s-line s-dash" marker-end="url(#a12-3)"/>
+      <text x="455" y="215" text-anchor="middle" class="s-tm">implementam (seta de triângulo vazado)</text>
+    </svg>
+  </div><figcaption>Strategy aplicado a tarifas. A classe tracejada foi adicionada sem mudar uma linha do TarifaService: é o princípio aberto/fechado em ação.</figcaption></figure>
+  <div class="box analogy"><span class="tag">Analogia</span><p>Adapter é o adaptador de tomada que você leva em viagem: o aparelho não muda, a parede não muda, só a peça do meio. Decorator é a capinha do celular: o celular continua o mesmo e ganha proteção. Strategy é o caixa que consulta uma tabela diferente de tarifa conforme o tipo de cliente.</p></div>
+</div></section>
+
+<section class="sec" id="arquiteturas"><div class="in">
+  <h2>Camadas, hexagonal e clean: todas separam regra de detalhe, mudando a direção das setas</h2>
+  <div class="split">
+    <div>
+      <h3>Camadas tradicionais</h3>
+      <div class="layers">
+        <div><b>Apresentação</b><span>Controllers, DTOs</span></div>
+        <div class="hot"><b>Negócio</b><span>Services</span></div>
+        <div><b>Persistência</b><span>Repositories, entidades JPA</span></div>
+        <div class="dim"><b>Banco de dados</b><span>PostgreSQL</span></div>
+      </div>
+      <p>Cada camada só chama a de baixo. Simples e conhecida por todos. O ponto fraco: o negócio depende da persistência, então a regra de saldo acaba recebendo uma entidade JPA cheia de anotações e o teste precisa de banco.</p>
+    </div>
+    <div>
+      <h3>Clean Architecture</h3>
+      <figure style="margin:0">
+        <svg viewBox="0 0 340 340" role="img" aria-label="Círculos concêntricos da Clean Architecture: frameworks e drivers por fora, depois adaptadores de interface, casos de uso, e entidades no centro." style="display:block;width:100%;max-width:380px;margin:0 auto">
+          <defs><marker id="a12-4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="s-garrow"/></marker></defs>
+          <circle cx="170" cy="170" r="160" class="s-box"/>
+          <circle cx="170" cy="170" r="122" class="s-mist"/>
+          <circle cx="170" cy="170" r="84" class="s-box"/>
+          <circle cx="170" cy="170" r="46" class="s-hot"/>
+          <text x="170" y="34" text-anchor="middle" class="s-t" style="font-size:13px">Frameworks e drivers</text>
+          <text x="170" y="72" text-anchor="middle" class="s-t" style="font-size:13px">Adaptadores</text>
+          <text x="170" y="110" text-anchor="middle" class="s-t" style="font-size:13px">Casos de uso</text>
+          <text x="170" y="175" text-anchor="middle" class="s-tb s-ton">Entidades</text>
+          <path d="M170 322V222" class="s-gline" marker-end="url(#a12-4)"/>
+        </svg>
+        <figcaption class="small">A seta verde é a regra da dependência: o código só aponta para dentro.</figcaption>
+      </figure>
+    </div>
+  </div>
+  <dl class="terms">
+    <dt>Entidades</dt><dd>Regras de negócio mais gerais e estáveis: <code>Conta</code>, <code>Dinheiro</code>.</dd>
+    <dt>Casos de uso</dt><dd>Regras da aplicação, orquestrando entidades: <code>EnviarPix</code>, <code>EstornarTarifa</code>.</dd>
+    <dt>Adaptadores de interface</dt><dd>Convertem dados entre o formato dos casos de uso e o de fora: controllers, presenters, mapeadores JPA.</dd>
+    <dt>Frameworks e drivers</dt><dd>Spring, banco, filas, web. Detalhes, quase só código de cola.</dd>
+  </dl>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Critério</th><th>Camadas</th><th>Hexagonal</th><th>Clean</th></tr></thead>
+    <tbody>
+      <tr><th>Ideia central</th><td>Empilhar responsabilidades.</td><td>App no centro, portas e adaptadores em volta.</td><td>Círculos de política para detalhe.</td></tr>
+      <tr><th>Direção das dependências</th><td>De cima para baixo, até o banco.</td><td>Adaptadores dependem das portas.</td><td>Sempre para dentro.</td></tr>
+      <tr><th>Domínio conhece o framework?</th><td class="n">Em geral, sim.</td><td class="y">Não.</td><td class="y">Não.</td></tr>
+      <tr><th>Testar regra sem banco</th><td>Difícil.</td><td class="y">Fácil (adaptador falso).</td><td class="y">Fácil.</td></tr>
+      <tr><th>Custo inicial</th><td class="y">Baixo.</td><td>Médio: interfaces e mapeamentos.</td><td>Médio a alto.</td></tr>
+      <tr><th>Quando usar</th><td>CRUDs e serviços simples.</td><td>Núcleo com várias entradas e integrações.</td><td>Domínio rico e longevo.</td></tr>
+    </tbody>
+  </table></div>
+  <div class="box note"><span class="tag">Anote no caderno</span><ul><li>Hexagonal e clean dizem quase a mesma coisa: regra no centro, detalhe na borda, dependência apontando para dentro.</li><li>Porta de entrada (driving): o que o mundo pede à aplicação. Porta de saída (driven): o que a aplicação pede ao mundo.</li><li>Monólito modular: um deploy só, mas módulos por domínio com fronteiras verificadas. No Spring, o Spring Modulith verifica com <code>ApplicationModules.of(App.class).verify()</code>.</li><li>Martin Fowler recomenda começar pelo monólito e só dividir em microsserviços quando as fronteiras do domínio estiverem claras.</li></ul></div>
+</div></section>
+
+<section class="sec" id="ddd"><div class="in">
+  <h2>DDD: o código fala a língua do negócio, e cada contexto tem a sua</h2>
+  <h3>Estratégico: onde ficam as fronteiras</h3>
+  <dl class="terms">
+    <dt>Linguagem ubíqua</dt><dd>Termos combinados entre negócio e time, usados igual na conversa, no card e no código. Se o pessoal de produto diz "estorno", a classe não se chama <code>Reversal</code>.</dd>
+    <dt>Bounded context</dt><dd>Fronteira dentro da qual um modelo é consistente. A mesma palavra muda de sentido entre contextos, e tudo bem: cada um tem o seu modelo.</dd>
+    <dt>Context map</dt><dd>Como os contextos se relacionam: eventos, APIs, camada anticorrupção (ACL) que traduz o modelo de um sistema legado para o seu.</dd>
+    <dt>Subdomínios</dt><dd>Core (diferencial do banco, como antifraude e crédito), de suporte e genéricos (autenticação, e-mail). Capriche no core; compre ou simplifique o genérico.</dd>
+  </dl>
+  <div class="flow">
+    <div class="node dim"><b>Cadastro (legado)</b><small>"Cliente" é um registro com 200 colunas</small></div>
+    <div class="arr"><span>→</span><small>ACL traduz</small></div>
+    <div class="node hot"><b>Pagamentos</b><small>"Cliente" é o pagador: chaves PIX e limites</small></div>
+    <div class="arr"><span>→</span><small>evento PixConcluido</small></div>
+    <div class="node"><b>Contabilidade</b><small>Nem existe "cliente": só lançamentos a débito e crédito</small></div>
+  </div>
+  <div class="box analogy"><span class="tag">Analogia</span><p>"Conta" para o gerente é o relacionamento com o cliente; para o contador é uma linha do plano de contas; para o time de cartões é a fatura. Forçar uma classe <code>Conta</code> única que sirva aos três é como obrigar três departamentos a usar o mesmo formulário: ninguém fica satisfeito e qualquer mudança afeta todos.</p></div>
+
+  <h3>Tático: os blocos do modelo</h3>
+  <div class="split">
+    <div>
+      <dl class="terms">
+        <dt>Entidade</dt><dd>Tem identidade que atravessa o tempo: a conta 12345-6 continua a mesma com saldo diferente.</dd>
+        <dt>Value object</dt><dd>Definido pelos valores, imutável, igualdade por valor: <code>Dinheiro</code>, <code>Cpf</code>, <code>ChavePix</code>. Em Java, record é perfeito.</dd>
+        <dt>Agregado</dt><dd>Grupo de objetos tratado como unidade, carregado e salvo junto. Só a raiz pode ser referenciada de fora e garante as regras (invariantes) do grupo.</dd>
+        <dt>Repositório</dt><dd>Um por agregado, com cara de coleção: <code>contas.porId(id)</code>, <code>contas.salvar(conta)</code>.</dd>
+        <dt>Serviço de domínio</dt><dd>Regra que não pertence a uma entidade só: transferir entre duas contas.</dd>
+        <dt>Evento de domínio</dt><dd>Fato no passado que interessa a outros: <code>PixEnviado</code>, <code>ContaBloqueada</code>.</dd>
+      </dl>
+    </div>
+    <div>
+      <div class="box note"><span class="tag">Anote no caderno</span><ul><li>Fronteira de transação = fronteira do agregado. Uma transação não deveria alterar dois agregados; quando precisa, use eventos e consistência eventual.</li><li>Agregados se referenciam por id, não por objeto.</li><li>Agregado pequeno: carregar a conta não pode trazer dez anos de lançamentos.</li><li>Modelo anêmico (só getters e setters, toda regra nos services) é o que Fowler chama de estilo procedural disfarçado de orientação a objetos.</li></ul></div>
+      <div class="box tip"><span class="tag">Na entrevista</span><p>Pragmatismo conta pontos: "Numa transferência interna, as duas contas estão no mesmo banco de dados, então às vezes altero os dois agregados numa transação e documento a exceção. Entre contextos diferentes, uso evento."</p></div>
+    </div>
+  </div>
+
+  <h3>Débito técnico e refatoração segura</h3>
+  <div class="split">
+    <div>
+      <p>Débito técnico é o custo extra de mudança causado por atalhos ou por aprendizado posterior. Fowler organiza em dois eixos, prudente ou imprudente e deliberado ou inadvertido: "vamos lançar agora e pagar depois, conscientes" é prudente e deliberado; "não sabíamos o que era camada" é imprudente e inadvertido.</p>
+      <p>Refatorar é mudar a estrutura sem mudar o comportamento, em passos pequenos, com testes verdes a cada passo. Para legado sem testes, primeiro escreva testes de caracterização, que registram o comportamento atual, mesmo o estranho.</p>
+    </div>
+    <div>
+      <div class="flow" style="flex-direction:column">
+        <div class="node"><b>1. Proteja</b><small>Testes de caracterização do comportamento atual</small></div>
+        <div class="arr" style="text-align:center"><span style="display:inline-block;transform:rotate(90deg)">→</span></div>
+        <div class="node hot"><b>2. Mude em passos pequenos</b><small>Renomear, extrair método, extrair interface; commit a cada passo verde</small></div>
+        <div class="arr" style="text-align:center"><span style="display:inline-block;transform:rotate(90deg)">→</span></div>
+        <div class="node"><b>3. Estrangule o legado</b><small>Strangler Fig: o novo cresce ao lado e assume funcionalidades aos poucos</small></div>
+      </div>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec tint" id="exemplos"><div class="in">
+  <h2>Exemplos práticos</h2>
+  <p class="kicker">Valores de tarifa e nomes de fornecedor são fictícios, só para ilustrar.</p>
+
+  <div class="example">
+    <h3>Exemplo 1: tirando um switch de tarifas e aplicando Strategy</h3>
+    <p>Cada tipo de conta novo obriga a editar o mesmo método, e um erro ali muda a tarifa de todo mundo. Objetivo: novo tipo de conta sem tocar nas regras existentes.</p>
+    <ol class="steps">
+      <li><h4>Leia o código atual</h4>
+        <div class="code"><div class="code-h"><span>Java · antes</span><button type="button">Copiar</button></div><pre><code class="language-java">public BigDecimal calcularTarifa(Conta conta, Operacao op) {
+    switch (conta.getTipo()) {
+        case PF:
+            return op.getQuantidadeNoMes() &gt; 4 ? new BigDecimal("1.50") : BigDecimal.ZERO;
+        case UNIVERSITARIA:
+            return BigDecimal.ZERO;
+        case PJ:
+            return op.getValor().multiply(new BigDecimal("0.01")).max(new BigDecimal("1.00"));
+        default:
+            throw new IllegalArgumentException("tipo desconhecido");
+    }
+}</code></pre></div>
+      </li>
+      <li><h4>Proteja com testes de caracterização</h4><p>Antes de mexer, congele o comportamento atual em casos de borda.</p>
+        <div class="code"><div class="code-h"><span>Java · JUnit 5</span><button type="button">Copiar</button></div><pre><code class="language-java">@ParameterizedTest
+@CsvSource({
+    "PF,            3, 100.00, 0.00",
+    "PF,            5, 100.00, 1.50",
+    "UNIVERSITARIA, 9,  50.00, 0.00",
+    "PJ,            1,  50.00, 1.00",   // mínimo de 1,00
+    "PJ,            1, 500.00, 5.00"    // 1% do valor
+})
+void tarifaAtual(TipoConta tipo, int qtd, BigDecimal valor, BigDecimal esperado) {
+    assertThat(servico.calcularTarifa(conta(tipo), operacao(qtd, valor)))
+        .isEqualByComparingTo(esperado);
+}</code></pre></div>
+      </li>
+      <li><h4>Extraia a interface e uma classe por regra</h4>
+        <div class="code"><div class="code-h"><span>Java</span><button type="button">Copiar</button></div><pre><code class="language-java">public interface PoliticaTarifa {
+    TipoConta tipo();
+    BigDecimal calcular(Conta conta, Operacao op);
+}
+
+@Component
+class TarifaPessoaFisica implements PoliticaTarifa {
+    private static final int TEDS_GRATIS_POR_MES = 4;
+    private static final BigDecimal TARIFA = new BigDecimal("1.50");
+
+    public TipoConta tipo() { return TipoConta.PF; }
+
+    public BigDecimal calcular(Conta conta, Operacao op) {
+        return op.getQuantidadeNoMes() &gt; TEDS_GRATIS_POR_MES ? TARIFA : BigDecimal.ZERO;
+    }
+}</code></pre></div>
+      </li>
+      <li><h4>Deixe o Spring entregar todas as estratégias</h4><p>Injetando uma lista da interface, o Spring entrega todas as implementações registradas.</p>
+        <div class="code"><div class="code-h"><span>Java</span><button type="button">Copiar</button></div><pre><code class="language-java">@Service
+public class TarifaService {
+
+    private final Map&lt;TipoConta, PoliticaTarifa&gt; politicas;
+
+    public TarifaService(List&lt;PoliticaTarifa&gt; todas) {
+        this.politicas = todas.stream()
+            .collect(Collectors.toMap(PoliticaTarifa::tipo, p -&gt; p));   // tipo duplicado = erro na subida
+    }
+
+    public BigDecimal calcular(Conta conta, Operacao op) {
+        PoliticaTarifa politica = politicas.get(conta.getTipo());
+        if (politica == null) {
+            throw new TipoContaSemTarifaException(conta.getTipo());
+        }
+        return politica.calcular(conta, op);
+    }
+}</code></pre></div>
+      </li>
+      <li><h4>Rode os testes e adicione o próximo tipo</h4><p>Os testes de caracterização passam sem alteração. Uma conta "Investidor" agora é só uma nova classe <code>@Component</code>: nenhuma regra antiga é tocada.</p></li>
+    </ol>
+  </div>
+
+  <div class="example">
+    <h3>Exemplo 2: estruturando o serviço de PIX em hexagonal</h3>
+    <ol class="steps">
+      <li><h4>Organize os pacotes pela regra da dependência</h4>
+        <div class="code"><div class="code-h"><span>Estrutura de pacotes</span><button type="button">Copiar</button></div><pre><code class="language-plaintext">br.com.banco.pix
+├── dominio/                       Java puro: sem Spring, sem JPA
+│   ├── Conta.java
+│   ├── Dinheiro.java
+│   └── SaldoInsuficienteException.java
+├── aplicacao/
+│   ├── porta/entrada/EnviarPix.java           interface do caso de uso
+│   ├── porta/saida/ContaRepositorio.java      o que a aplicação precisa do banco
+│   ├── porta/saida/PagamentoGateway.java      o que precisa do liquidante
+│   └── EnviarPixServico.java                  implementa EnviarPix
+└── adaptador/
+    ├── entrada/web/PixController.java
+    ├── entrada/kafka/PixSolicitadoListener.java
+    ├── saida/persistencia/ContaEntity.java     entidade JPA fica aqui, não no domínio
+    ├── saida/persistencia/ContaJpaAdapter.java implementa ContaRepositorio
+    └── saida/gateway/FornecedorXAdapter.java   implementa PagamentoGateway</code></pre></div>
+      </li>
+      <li><h4>Escreva as portas</h4>
+        <div class="code"><div class="code-h"><span>Java</span><button type="button">Copiar</button></div><pre><code class="language-java">public interface EnviarPix {                       // porta de entrada
+    Comprovante executar(ComandoEnviarPix comando);
+}
+
+public interface ContaRepositorio {                // porta de saída
+    Optional&lt;Conta&gt; porId(ContaId id);
+    void salvar(Conta conta);
+}</code></pre></div>
+      </li>
+      <li><h4>Implemente o caso de uso só com portas</h4>
+        <div class="code"><div class="code-h"><span>Java</span><button type="button">Copiar</button></div><pre><code class="language-java">public class EnviarPixServico implements EnviarPix {
+
+    private final ContaRepositorio contas;
+    private final PagamentoGateway gateway;
+
+    public EnviarPixServico(ContaRepositorio contas, PagamentoGateway gateway) {
+        this.contas = contas;
+        this.gateway = gateway;
+    }
+
+    @Override
+    public Comprovante executar(ComandoEnviarPix cmd) {
+        Conta origem = contas.porId(cmd.origem()).orElseThrow(ContaInexistenteException::new);
+        origem.debitar(cmd.valor(), cmd.idOperacao());   // regra no domínio
+        ResultadoPagamento r = gateway.liquidar(OrdemPagamento.de(cmd));
+        contas.salvar(origem);
+        return Comprovante.de(cmd, r);
+    }
+}</code></pre></div>
+        <p class="small">A transação pode ser aplicada no adaptador de entrada ou numa classe <code>@Configuration</code> que registra este serviço como bean, mantendo a aplicação livre de anotações do Spring. É uma escolha do time; o importante é o domínio não depender de framework.</p>
+      </li>
+      <li><h4>Adaptador JPA traduz entre entidade e domínio</h4>
+        <div class="code"><div class="code-h"><span>Java</span><button type="button">Copiar</button></div><pre><code class="language-java">@Component
+class ContaJpaAdapter implements ContaRepositorio {
+
+    private final ContaJpaRepository jpa;   // Spring Data, só aqui dentro
+
+    ContaJpaAdapter(ContaJpaRepository jpa) { this.jpa = jpa; }
+
+    public Optional&lt;Conta&gt; porId(ContaId id) {
+        return jpa.findById(id.valor()).map(ContaEntity::paraDominio);
+    }
+
+    public void salvar(Conta conta) {
+        jpa.save(ContaEntity.de(conta));
+    }
+}</code></pre></div>
+      </li>
+      <li><h4>Teste o caso de uso sem banco nem Spring</h4><p>Um <code>ContaRepositorio</code> em memória e um gateway falso bastam: o teste roda em milissegundos. É o ganho concreto da arquitetura.</p></li>
+    </ol>
+  </div>
+
+  <div class="example">
+    <h3>Exemplo 3: agregado Conta com value object e evento de domínio</h3>
+    <ol class="steps">
+      <li><h4>Value object Dinheiro como record</h4>
+        <div class="code"><div class="code-h"><span>Java</span><button type="button">Copiar</button></div><pre><code class="language-java">public record Dinheiro(BigDecimal valor) {
+
+    public Dinheiro {
+        Objects.requireNonNull(valor, "valor");
+        if (valor.scale() &gt; 2) throw new IllegalArgumentException("no máximo 2 casas decimais");
+        valor = valor.setScale(2);   // escala fixa: 10.0 e 10.00 ficam iguais no equals
+    }
+
+    public static Dinheiro de(String v) { return new Dinheiro(new BigDecimal(v)); }
+    public Dinheiro mais(Dinheiro o)    { return new Dinheiro(valor.add(o.valor)); }
+    public Dinheiro menos(Dinheiro o)   { return new Dinheiro(valor.subtract(o.valor)); }
+    public boolean menorQue(Dinheiro o) { return valor.compareTo(o.valor) &lt; 0; }
+}</code></pre></div>
+      </li>
+      <li><h4>Raiz do agregado protege as invariantes</h4><p>Não existe <code>setSaldo()</code>. A única forma de mudar o saldo é por um método que aplica a regra.</p>
+        <div class="code"><div class="code-h"><span>Java</span><button type="button">Copiar</button></div><pre><code class="language-java">public class Conta {
+
+    private final ContaId id;
+    private Dinheiro saldo;
+    private final Dinheiro limiteDiario;
+    private Dinheiro enviadoHoje;
+    private final List&lt;Object&gt; eventos = new ArrayList&lt;&gt;();
+
+    public void debitar(Dinheiro valor, String idOperacao) {
+        if (saldo.menorQue(valor)) {
+            throw new SaldoInsuficienteException(id, valor);
+        }
+        if (limiteDiario.menorQue(enviadoHoje.mais(valor))) {
+            throw new LimiteDiarioExcedidoException(id);
+        }
+        saldo = saldo.menos(valor);
+        enviadoHoje = enviadoHoje.mais(valor);
+        eventos.add(new ContaDebitada(id, valor, idOperacao));   // fato para os interessados
+    }
+
+    public List&lt;Object&gt; eventosPendentes() { return List.copyOf(eventos); }
+}</code></pre></div>
+      </li>
+      <li><h4>Publique os eventos só depois do COMMIT</h4><p>Notificar o cliente de um débito que sofreu rollback seria pior que não notificar. O Spring entrega o evento ao listener apenas quando a transação confirma.</p>
+        <div class="code"><div class="code-h"><span>Java</span><button type="button">Copiar</button></div><pre><code class="language-java">@Component
+class NotificacaoListener {
+
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    void aoDebitar(ContaDebitada evento) {
+        notificador.enviarPush(evento.contaId(), "Você enviou " + evento.valor().valor());
+    }
+}
+// quem publica: ApplicationEventPublisher.publishEvent(evento), dentro da transação</code></pre></div>
+      </li>
+    </ol>
+  </div>
+
+  <div class="example">
+    <h3>Exemplo 4: Adapter para o fornecedor e Decorator para métricas</h3>
+    <ol class="steps">
+      <li><h4>Adapter: traduza a API de fora para a sua porta</h4>
+        <div class="code"><div class="code-h"><span>Java</span><button type="button">Copiar</button></div><pre><code class="language-java">class FornecedorXAdapter implements PagamentoGateway {
+
+    private final FornecedorXClient sdk;   // classe do fornecedor, só existe aqui
+
+    FornecedorXAdapter(FornecedorXClient sdk) { this.sdk = sdk; }
+
+    @Override
+    public ResultadoPagamento liquidar(OrdemPagamento ordem) {
+        long centavos = ordem.valor().valor().movePointRight(2).longValueExact();   // fornecedor usa centavos
+        XPaymentResponse r = sdk.createPayment(new XPaymentRequest(centavos, ordem.chaveDestino(), ordem.id()));
+        return "APPROVED".equals(r.status())
+            ? ResultadoPagamento.aprovado(r.id())
+            : ResultadoPagamento.recusado(r.reason());
+    }
+}</code></pre></div>
+      </li>
+      <li><h4>Decorator: some métricas sem tocar no adapter</h4>
+        <div class="code"><div class="code-h"><span>Java</span><button type="button">Copiar</button></div><pre><code class="language-java">class GatewayComMetricas implements PagamentoGateway {
+
+    private final PagamentoGateway alvo;
+    private final Timer tempo;
+
+    GatewayComMetricas(PagamentoGateway alvo, MeterRegistry registro) {
+        this.alvo = alvo;
+        this.tempo = Timer.builder("pagamento.liquidar").register(registro);
+    }
+
+    @Override
+    public ResultadoPagamento liquidar(OrdemPagamento ordem) {
+        return tempo.record(() -&gt; alvo.liquidar(ordem));   // mede e delega
+    }
+}</code></pre></div>
+      </li>
+      <li><h4>Monte a composição num só lugar</h4>
+        <div class="code"><div class="code-h"><span>Java</span><button type="button">Copiar</button></div><pre><code class="language-java">@Configuration
+class GatewayConfig {
+    @Bean
+    PagamentoGateway pagamentoGateway(FornecedorXClient sdk, MeterRegistry registro) {
+        return new GatewayComMetricas(new FornecedorXAdapter(sdk), registro);
+    }
+}</code></pre></div>
+        <p>Trocar de fornecedor amanhã é escrever um <code>FornecedorYAdapter</code> e mudar uma linha aqui. O caso de uso e os testes de domínio não mudam.</p>
+      </li>
+    </ol>
+  </div>
+</div></section>
+
+<section class="sec" id="armadilhas"><div class="in">
+  <h2>Armadilhas que derrubam produção (e projetos)</h2>
+  <div class="split">
+    <div>
+      <div class="box warn"><span class="tag">Arquitetura demais para o problema</span><p>Hexagonal, CQRS e eventos num CRUD de cadastro de agências triplicam o código sem benefício. A complexidade da arquitetura deve acompanhar a do domínio.</p></div>
+      <div class="box warn"><span class="tag">Padrão por padrão</span><p>Factory de Factory, interface com uma implementação só "porque sim". Padrão entra quando o problema aparece, não antes.</p></div>
+      <div class="box warn"><span class="tag">Modelo anêmico com regra espalhada</span><p>Se o saldo pode ser alterado por <code>setSaldo()</code> em qualquer service, a regra de limite é verificada em três lugares e esquecida no quarto. Coloque a regra na entidade.</p></div>
+    </div>
+    <div>
+      <div class="box warn"><span class="tag">DRY entre contextos</span><p>Compartilhar a classe <code>Cliente</code> entre Pagamentos e Cartões para "não duplicar" acopla dois times: qualquer campo novo vira negociação. Duplicação entre contextos costuma ser o menor dos males.</p></div>
+      <div class="box warn"><span class="tag">Reescrever tudo de uma vez</span><p>A reescrita "big bang" do legado atrasa anos e congela entregas. Prefira o Strangler Fig: migrar funcionalidade por funcionalidade.</p></div>
+      <div class="box warn"><span class="tag">Singleton com estado estático</span><p><code>static Map</code> de cache de taxas mutável e compartilhado: impossível de testar isolado e fonte de condição de corrida. Use um bean e um cache de verdade.</p></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec" id="checklist"><div class="in">
+  <h2>O que dominar antes da entrevista</h2>
+  <ul class="check">
+    <li>Explicar coesão e acoplamento com um exemplo do seu código.</li>
+    <li>Dizer as cinco letras do SOLID com um exemplo de banco para cada.</li>
+    <li>Diferenciar injeção de dependência de inversão de dependência.</li>
+    <li>Refatorar um switch para Strategy com testes de caracterização.</li>
+    <li>Explicar Adapter, Decorator, Observer e por que evitar Singleton estático.</li>
+    <li>Comparar camadas, hexagonal e clean, dizendo quando usar cada uma.</li>
+    <li>Desenhar portas e adaptadores de um serviço que você conhece.</li>
+    <li>Definir entidade, value object, agregado e evento de domínio.</li>
+    <li>Explicar bounded context e linguagem ubíqua com o exemplo de "cliente".</li>
+    <li>Defender quando um monólito modular é melhor que microsserviços.</li>
+    <li>Explicar débito técnico com o quadrante de Fowler e como negociar o pagamento.</li>
+    <li>Descrever como refatorar legado sem testes, passo a passo.</li>
+  </ul>
+</div></section>
+
+<section class="sec tint" id="perguntas"><div class="in">
+  <h2>Perguntas para saber responder</h2>
+  <p class="kicker">Tente responder em voz alta antes de abrir. Marque "Sei responder" quando conseguir explicar sem olhar.</p>
+  <div class="qbar">
+    <div class="qmeter"><div class="track"><div class="fill"></div></div><p>0 de 16</p></div>
+    <button class="btn pri" id="q-random" type="button">Sortear uma pergunta</button>
+    <button class="btn" id="q-all" type="button">Abrir todas as respostas</button>
+    <button class="btn" id="q-reset" type="button">Zerar</button>
+  </div>
+  <div class="qlist">
+    <div class="q" id="q-12-1">
+      <details><summary><span class="lvl">Júnior</span><span>O que é SOLID? Explique cada princípio em uma frase.</span></summary>
+        <div class="a"><p>São cinco princípios de design orientado a objetos reunidos por Robert Martin. S: uma classe deve ter um único motivo para mudar. O: aberta para extensão, fechada para modificação (novo comportamento por nova classe, não editando a antiga). L: uma implementação deve poder substituir a abstração sem surpreender quem usa. I: interfaces pequenas, para ninguém depender do que não usa. D: módulos de alto nível dependem de abstrações, não de detalhes. Eu daria o exemplo de tarifas: cada tipo de conta numa classe (S e O), todas atrás de uma interface (D).</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-12-2">
+      <details><summary><span class="lvl">Júnior</span><span>O que são coesão e acoplamento, e qual combinação você busca?</span></summary>
+        <div class="a"><p>Coesão é o quanto os elementos de uma classe ou módulo tratam do mesmo assunto; acoplamento é o quanto um módulo depende dos detalhes de outro. Busco coesão alta e acoplamento baixo: cada classe com um assunto, conversando com as outras por interfaces pequenas. Na prática, isso significa que mudar a forma de liquidar um PIX não exige mexer no cálculo de tarifa, e que trocar o fornecedor de pagamento muda só o adaptador.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-12-3">
+      <details><summary><span class="lvl">Júnior</span><span>O que você observa primeiro num code review?</span></summary>
+        <div class="a"><p>Se a mudança resolve o que o card pede e se há testes provando, inclusive casos de erro. Depois, riscos específicos de banco: dinheiro em BigDecimal, transação e idempotência, concorrência no mesmo saldo, dados sensíveis em log. Por fim legibilidade: nomes na linguagem do negócio, métodos pequenos, sem números mágicos nem catch vazio. Faço comentários sobre o código e não sobre a pessoa, separando o que bloqueia do que é sugestão.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-12-4">
+      <details><summary><span class="lvl">Júnior</span><span>Qual a diferença entre entidade e value object?</span></summary>
+        <div class="a"><p>Entidade tem identidade própria que se mantém ao longo do tempo, mesmo que seus atributos mudem: a conta 12345-6 continua a mesma com outro saldo. Value object é definido só pelos seus valores, é imutável e duas instâncias com os mesmos valores são iguais: <code>Dinheiro(10.00)</code> é igual a qualquer outro <code>Dinheiro(10.00)</code>. Em Java uso record para value objects, validando no construtor compacto. Eles tiram regra solta dos services (por exemplo, casas decimais do dinheiro ou formato do CPF).</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-12-5">
+      <details><summary><span class="lvl">Júnior</span><span>Explique o padrão Strategy com um exemplo.</span></summary>
+        <div class="a"><p>Strategy encapsula variações de um algoritmo atrás de uma interface comum e escolhe a implementação em tempo de execução. Exemplo: <code>PoliticaTarifa</code> com implementações para pessoa física, universitária e PJ. O <code>TarifaService</code> recebe todas pelo Spring, monta um mapa por tipo e delega. Resultado: um novo tipo de conta é uma nova classe, sem editar as regras antigas, o que aplica o princípio aberto/fechado e facilita testar cada regra isolada.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-12-6">
+      <details><summary><span class="lvl">Júnior</span><span>Por que o padrão Singleton costuma ser evitado, se os beans do Spring são singletons?</span></summary>
+        <div class="a"><p>O Singleton do GoF garante uma instância por meio de um acesso estático global, o que cria estado compartilhado escondido, dificulta substituir por um falso nos testes e pode gerar condição de corrida. O bean singleton do Spring é outra coisa: o container cria uma instância e injeta onde precisa, sem <code>static</code>, então dá para trocar nos testes. Mesmo assim, o bean precisa ser sem estado mutável, porque é compartilhado entre threads.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-12-7">
+      <details><summary><span class="lvl p">Pleno</span><span>Explique o princípio da inversão de dependência e como ele se relaciona com injeção de dependência e arquitetura hexagonal.</span></summary>
+        <div class="a"><p>DIP diz que o alto nível (regra de negócio) não depende do baixo nível (banco, SDK), e sim de abstrações definidas pelo próprio alto nível. Injeção de dependência é a técnica que entrega a implementação concreta em tempo de execução, e o Spring faz isso. A arquitetura hexagonal é o DIP aplicado no nível do sistema: a aplicação define portas (interfaces) e os adaptadores de banco, fila e HTTP as implementam. Por isso as setas de dependência apontam para dentro, e o domínio pode ser testado sem infraestrutura.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-12-8">
+      <details><summary><span class="lvl p">Pleno</span><span>Arquitetura em camadas, hexagonal ou clean: quais as diferenças e quando usar cada uma?</span></summary>
+        <div class="a"><p>Em camadas, apresentação chama negócio que chama persistência; é simples, mas o negócio costuma depender da persistência e de anotações JPA. Hexagonal coloca a aplicação no centro, com portas de entrada e saída implementadas por adaptadores. Clean organiza em círculos (entidades, casos de uso, adaptadores, frameworks) com a regra de que dependências só apontam para dentro. Hexagonal e clean têm a mesma essência. Uso camadas em CRUDs e serviços simples; hexagonal ou clean no núcleo de negócio com várias entradas e integrações, como pagamentos.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-12-9">
+      <details><summary><span class="lvl p">Pleno</span><span>O que é um agregado e por que uma transação não deveria alterar mais de um?</span></summary>
+        <div class="a"><p>Agregado é um grupo de objetos tratado como unidade de consistência, carregado e salvo junto, com uma raiz que é o único ponto de acesso de fora e que garante as invariantes (por exemplo, saldo nunca abaixo do limite). Como a raiz garante a consistência do grupo, a fronteira natural da transação é o agregado. Alterar vários na mesma transação aumenta disputa de lock e acopla modelos; o padrão é usar eventos de domínio e consistência eventual entre agregados. Em casos pragmáticos, como transferência interna no mesmo banco de dados, pode-se alterar duas contas numa transação, de forma consciente e documentada.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-12-10">
+      <details><summary><span class="lvl p">Pleno</span><span>O que é bounded context? Dê um exemplo em banco.</span></summary>
+        <div class="a"><p>É a fronteira dentro da qual um modelo e sua linguagem são consistentes. Em vez de um modelo único para a empresa inteira, cada contexto tem o seu, e as relações entre eles ficam explícitas. Em banco, "cliente" em Pagamentos é o pagador com chaves PIX e limites; em Cartões é o portador com fatura e limite de crédito; em Contabilidade nem existe, só lançamentos. Os contextos se integram por eventos ou APIs, e uma camada anticorrupção traduz modelos de sistemas legados. Costuma coincidir com a fronteira de um time e de um serviço.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-12-11">
+      <details><summary><span class="lvl p">Pleno</span><span>Dê um exemplo de violação do princípio de Liskov.</span></summary>
+        <div class="a"><p>Uma classe <code>Conta</code> com <code>debitar()</code> e uma subclasse <code>ContaInvestimento</code> que lança <code>UnsupportedOperationException</code> em <code>debitar()</code>. Todo código que recebe "uma Conta" e debita quebra ao receber essa subclasse, ou passa a precisar de <code>instanceof</code>. A subclasse fortaleceu a pré-condição. A correção é rever a abstração: separar interfaces (<code>Debitavel</code>, <code>ConsultaSaldo</code>) e só implementar o que de fato se cumpre, o que também aplica a segregação de interfaces.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-12-12">
+      <details><summary><span class="lvl p">Pleno</span><span>Qual a diferença entre Adapter, Decorator e Proxy, se os três "embrulham" um objeto?</span></summary>
+        <div class="a"><p>A intenção muda. Adapter converte uma interface em outra que o cliente espera: o SDK do fornecedor vira a sua <code>PagamentoGateway</code>. Decorator mantém a mesma interface e soma comportamento, podendo empilhar vários: métricas, depois retry, depois cache. Proxy também mantém a interface, mas controla o acesso ao objeto: carregamento preguiçoso, segurança, ou transação, como os proxies que o Spring cria para <code>@Transactional</code>. Na entrevista, falar da intenção de cada um é o que conta.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-12-13">
+      <details><summary><span class="lvl p">Pleno</span><span>Como você refatoraria um código legado crítico que não tem testes?</span></summary>
+        <div class="a"><p>Primeiro protejo: escrevo testes de caracterização que registram o comportamento atual, inclusive o estranho, porque alguém pode depender dele. Depois mudo em passos pequenos e seguros (renomear, extrair método, extrair interface), rodando os testes e fazendo commit a cada passo verde. Para mudanças grandes, uso o Strangler Fig: o código novo cresce ao lado e assume funcionalidades aos poucos, por exemplo roteando um tipo de pagamento por vez para o serviço novo. Evito a reescrita total, que congela entregas e costuma atrasar.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-12-14">
+      <details><summary><span class="lvl p">Pleno</span><span>Monólito modular ou microsserviços: como você decide?</span></summary>
+        <div class="a"><p>Começo pelo monólito modular quando o domínio ainda não está claro ou o time é pequeno: um deploy, transações locais, refatoração fácil, e módulos por domínio com fronteiras verificadas (no Spring, com Spring Modulith). Martin Fowler defende esse caminho porque traçar fronteiras de serviço cedo demais costuma errar. Separo um módulo em microsserviço quando há um motivo concreto: escalar de forma independente, ritmo de deploy de outro time, requisito de isolamento ou de tecnologia. Microsserviço cobra caro em rede, observabilidade e consistência eventual.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-12-15">
+      <details><summary><span class="lvl p">Pleno</span><span>O que é modelo de domínio anêmico? É sempre errado?</span></summary>
+        <div class="a"><p>É quando as classes de domínio são só dados com getters e setters e toda a regra fica em services. Fowler critica porque é procedural disfarçado de orientação a objetos: a regra de saldo fica espalhada e qualquer um faz <code>setSaldo()</code> sem validar. Num modelo rico, <code>conta.debitar(valor)</code> garante as invariantes. Não é sempre errado: em CRUDs sem regra relevante, um modelo anêmico é simples e suficiente. O problema é usá-lo no núcleo de negócio, onde as regras são o valor do sistema.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-12-16">
+      <details><summary><span class="lvl p">Pleno</span><span>Como você explica débito técnico para o time de produto e decide quando pagar?</span></summary>
+        <div class="a"><p>Traduzo para impacto de negócio: "cada nova regra de tarifa hoje leva cinco dias e já causou dois incidentes; com essa refatoração, leva um". Uso o quadrante de Fowler para mostrar que nem todo débito é erro: às vezes foi uma decisão prudente para lançar antes. Priorizo o débito que está no caminho das próximas entregas ou que gera risco (incidente, segurança, regulatório), e pago aos poucos junto com features que tocam aquele código, em vez de pedir um trimestre parado. Registro o débito em cards visíveis para não virar conversa de corredor.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec tint" id="aulas"><div class="in">
+  <h2>Aulas de universidades para ir além</h2>
+  <p class="kicker">Material aberto de cursos universitários: notas de aula, slides e listas de exercícios. Os links levam ao site de cada instituição; nada aqui é cópia do conteúdo.</p>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Material</th><th>Instituição</th><th>Formato</th><th>O que estudar ali</th></tr></thead>
+    <tbody>
+      <tr><td><a href="https://web.mit.edu/6.031/www/sp22/">6.031 Software Construction</a></td><td>MIT</td><td>PDF de notas · 2022</td><td>Leituras sobre especificações, tipos abstratos de dados, imutabilidade e design de código seguro contra bugs, a base de SOLID e código limpo.</td></tr>
+      <tr><td><a href="https://cmu-17-214.github.io/f2024/">17-214 Principles of Software Construction: Objects, Design, and Concurrency</a></td><td>Carnegie Mellon University</td><td>Curso com vídeos e notas · 2024</td><td>Padrões de projeto, design de APIs e testes em Java; liga direto aos padrões e à arquitetura do módulo.</td></tr>
+    </tbody>
+  </table></div>
+</div></section>
+
+<section class="sec" id="fontes"><div class="in">
+  <h2>Fontes para aprofundar</h2>
+  <ol class="src">
+    <li><a href="https://alistair.cockburn.us/hexagonal-architecture/">Hexagonal Architecture</a> <span>Alistair Cockburn, o texto original de portas e adaptadores</span></li>
+    <li><a href="https://blog.cleancoder.com/uncle-bob/2012/08/13/the-clean-architecture.html">The Clean Architecture</a> <span>Robert C. Martin, círculos e regra da dependência</span></li>
+    <li><a href="https://blog.cleancoder.com/uncle-bob/2020/10/18/Solid-Relevance.html">Solid Relevance</a> <span>Robert C. Martin, enunciado atual de cada princípio</span></li>
+    <li><a href="https://refactoring.guru/design-patterns/catalog">Catálogo de padrões de projeto</a> <span>Refactoring.Guru, os 22 padrões com exemplos em Java</span></li>
+    <li><a href="https://martinfowler.com/bliki/BoundedContext.html">Bounded Context</a> <span>Martin Fowler, contextos e linguagem ubíqua</span></li>
+    <li><a href="https://martinfowler.com/bliki/DDD_Aggregate.html">DDD Aggregate</a> <span>Martin Fowler, agregado, raiz e fronteira de transação</span></li>
+    <li><a href="https://martinfowler.com/bliki/AnemicDomainModel.html">Anemic Domain Model</a> <span>Martin Fowler, o antipadrão</span></li>
+    <li><a href="https://martinfowler.com/bliki/TechnicalDebtQuadrant.html">Technical Debt Quadrant</a> <span>Martin Fowler, os quatro tipos de débito</span></li>
+    <li><a href="https://martinfowler.com/bliki/StranglerFigApplication.html">Strangler Fig Application</a> <span>Martin Fowler, modernização gradual de legado</span></li>
+    <li><a href="https://martinfowler.com/bliki/MonolithFirst.html">Monolith First</a> <span>Martin Fowler, por que começar pelo monólito</span></li>
+    <li><a href="https://spring.io/projects/spring-modulith">Spring Modulith</a> <span>spring.io, módulos verificados dentro de um monólito</span></li>
+  </ol>
+</div></section>
+</main>
+
+<nav class="pager" data-current="12"></nav>
+<footer class="foot">Trilha Backend Java · material de estudo. Confira versões e detalhes nas fontes oficiais.</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="trilha.js"></script>
+</body>
+</html>

@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Filas e mensageria</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="trilha.css">
+</head>
+<body data-mod="06">
+
+<header class="hero">
+  <nav class="line" data-current="06"><a href="index.html">← Trilha</a></nav>
+  <div class="in">
+    <h1>Filas e eventos: SQS, SNS, Kafka e RabbitMQ</h1>
+    <p class="lede">Um PIX recebido dispara antifraude, notificação no celular e lançamento no extrato. Se tudo isso for síncrono, a lentidão de um serviço derruba o PIX inteiro. Mensageria desacopla, absorve picos e reprocessa falhas, desde que você domine entrega duplicada, ordem e idempotência.</p>
+    <div class="facts">
+      <div><b>~12 h</b><span>de estudo estimado</span></div>
+      <div><b>19</b><span>perguntas de entrevista</span></div>
+      <div><b>Júnior → Pleno</b><span>nível coberto</span></div>
+    </div>
+    <figure class="pic">
+      <div class="diagram"><div class="scroll">
+        <svg viewBox="0 0 960 458" style="min-width:840px" role="img" aria-label="Fan-out SNS para três filas SQS com DLQ, e tópico Kafka com três partições lido por dois consumer groups">
+          <defs>
+            <marker id="a06-1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="s-arrow"/></marker>
+            <marker id="a06-2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--coral)"/></marker>
+          </defs>
+          <text x="20" y="22" class="s-tb">SNS + SQS: um evento, uma fila por interessado (fan-out)</text>
+          <rect x="20" y="96" width="150" height="62" rx="10" class="s-box"/>
+          <text x="95" y="122" text-anchor="middle" class="s-tb">Serviço PIX</text>
+          <text x="95" y="144" text-anchor="middle" class="s-tm">publica 1 vez</text>
+          <path d="M170 127H216" class="s-line" marker-end="url(#a06-1)"/>
+          <rect x="220" y="86" width="160" height="82" rx="12" class="s-hot"/>
+          <text x="300" y="120" text-anchor="middle" class="s-tb s-ton">Tópico SNS</text>
+          <text x="300" y="144" text-anchor="middle" class="s-t s-ton">pix-recebido</text>
+          <path d="M380 112L436 64" class="s-line" marker-end="url(#a06-1)"/>
+          <path d="M380 127H436" class="s-line" marker-end="url(#a06-1)"/>
+          <path d="M380 142L436 190" class="s-line" marker-end="url(#a06-1)"/>
+          <rect x="440" y="40" width="190" height="46" rx="10" class="s-box"/><text x="456" y="69" class="s-t">SQS antifraude</text>
+          <rect x="440" y="104" width="190" height="46" rx="10" class="s-box"/><text x="456" y="133" class="s-t">SQS notificacao</text>
+          <rect x="440" y="168" width="190" height="46" rx="10" class="s-box"/><text x="456" y="197" class="s-t">SQS extrato</text>
+          <path d="M630 63H676" class="s-line" marker-end="url(#a06-1)"/>
+          <path d="M630 127H676" class="s-line" marker-end="url(#a06-1)"/>
+          <path d="M630 191H676" class="s-line" marker-end="url(#a06-1)"/>
+          <rect x="680" y="40" width="140" height="46" rx="10" class="s-mist"/><text x="750" y="69" text-anchor="middle" class="s-t">Antifraude</text>
+          <rect x="680" y="104" width="140" height="46" rx="10" class="s-mist"/><text x="750" y="133" text-anchor="middle" class="s-t">Notificação</text>
+          <rect x="680" y="168" width="140" height="46" rx="10" class="s-mist"/><text x="750" y="197" text-anchor="middle" class="s-t">Extrato</text>
+          <path d="M535 214V240H676" class="s-rline s-dash" marker-end="url(#a06-2)"/>
+          <rect x="680" y="224" width="200" height="34" rx="8" class="s-warn"/>
+          <text x="780" y="246" text-anchor="middle" class="s-tc">DLQ extrato (após 5 falhas)</text>
+          <text x="440" y="254" class="s-tm">falhou demais?</text>
+          <path d="M20 284H940" class="s-line" stroke-opacity=".25"/>
+          <text x="20" y="312" class="s-tb">Kafka: tópico particionado, cada consumer group lê no seu ritmo</text>
+          <rect x="20" y="360" width="150" height="62" rx="10" class="s-box"/>
+          <text x="95" y="386" text-anchor="middle" class="s-tb">Serviço PIX</text>
+          <text x="95" y="408" text-anchor="middle" class="s-tm">chave = id_conta</text>
+          <path d="M170 391H216" class="s-line" marker-end="url(#a06-1)"/>
+          <rect x="220" y="326" width="420" height="124" rx="12" class="s-mist"/>
+          <text x="236" y="346" class="s-tm">tópico pix-eventos</text>
+          <text x="236" y="377" class="s-tb">P0</text>
+          <text x="236" y="409" class="s-tb">P1</text>
+          <text x="236" y="441" class="s-tb">P2</text>
+          <g>
+            <rect x="276" y="358" width="34" height="26" rx="4" class="s-box"/><rect x="314" y="358" width="34" height="26" rx="4" class="s-box"/><rect x="352" y="358" width="34" height="26" rx="4" class="s-box"/><rect x="390" y="358" width="34" height="26" rx="4" class="s-box"/><rect x="428" y="358" width="34" height="26" rx="4" class="s-box"/><rect x="466" y="358" width="34" height="26" rx="4" class="s-hot"/>
+            <rect x="276" y="390" width="34" height="26" rx="4" class="s-box"/><rect x="314" y="390" width="34" height="26" rx="4" class="s-box"/><rect x="352" y="390" width="34" height="26" rx="4" class="s-box"/><rect x="390" y="390" width="34" height="26" rx="4" class="s-hot"/>
+            <rect x="276" y="422" width="34" height="22" rx="4" class="s-box"/><rect x="314" y="422" width="34" height="22" rx="4" class="s-box"/><rect x="352" y="422" width="34" height="22" rx="4" class="s-box"/><rect x="390" y="422" width="34" height="22" rx="4" class="s-box"/><rect x="428" y="422" width="34" height="22" rx="4" class="s-hot"/>
+          </g>
+          <text x="512" y="377" class="s-tm">offset 0 → 5</text>
+          <text x="436" y="409" class="s-tm">só cresce no fim</text>
+          <path d="M640 362L716 344" class="s-line" marker-end="url(#a06-1)"/>
+          <path d="M640 420L716 424" class="s-line" marker-end="url(#a06-1)"/>
+          <rect x="720" y="314" width="220" height="62" rx="10" class="s-box"/>
+          <text x="736" y="338" class="s-tb">Grupo antifraude</text>
+          <text x="736" y="362" class="s-tm">C1: P0 e P1 · C2: P2</text>
+          <rect x="720" y="394" width="220" height="56" rx="10" class="s-box"/>
+          <text x="736" y="417" class="s-tb">Grupo extrato</text>
+          <text x="736" y="439" class="s-tm">C1: P0, P1 e P2</text>
+        </svg>
+      </div></div>
+      <figcaption>Em cima, SNS copia o evento para cada fila SQS e cada fila tem sua DLQ. Embaixo, Kafka guarda o evento num log particionado; cada grupo de consumidores avança o próprio offset, e a mesma chave sempre cai na mesma partição.</figcaption>
+    </figure>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Seções"><div class="in scroll">
+  <a href="#porque">Por que importa</a>
+  <a href="#modelos">Modelos</a>
+  <a href="#sqs">SQS</a>
+  <a href="#sns">SNS</a>
+  <a href="#kafka">Kafka</a>
+  <a href="#rabbitmq">RabbitMQ</a>
+  <a href="#schemas">Schema Registry</a>
+  <a href="#entrega">Garantias de entrega</a>
+  <a href="#padroes">Padrões</a>
+  <a href="#escolha">Qual usar</a>
+  <a href="#exemplos">Exemplos práticos</a>
+  <a href="#armadilhas">Armadilhas</a>
+  <a href="#checklist">Checklist</a>
+  <a href="#perguntas">Perguntas</a>
+  <a href="#aulas">Aulas de universidades</a>
+  <a href="#fontes">Fontes</a>
+</div></nav>
+
+<main>
+<section class="sec" id="porque"><div class="in">
+  <h2>Mensageria separa o que precisa ser agora do que pode ser logo depois</h2>
+  <div class="split">
+    <div>
+      <p>Quando o PIX chega, o essencial é creditar a conta e responder ao SPI, o sistema de pagamentos instantâneos do Banco Central, em poucos segundos. Enviar push, atualizar o extrato consolidado, alimentar o antifraude e o data lake pode acontecer milissegundos ou segundos depois. Colocar tudo isso na mesma chamada síncrona soma latências e falhas.</p>
+      <div class="flow">
+        <div class="node bad"><b>Síncrono</b><small>PIX chama antifraude, depois notificação, depois extrato. Se o push cair, o PIX falha.</small></div>
+        <div class="arr"><span>→</span><small>vira</small></div>
+        <div class="node hot"><b>Assíncrono</b><small>PIX grava, publica um evento e responde. Cada interessado consome no seu ritmo.</small></div>
+      </div>
+      <div class="box analogy"><span class="tag">Analogia</span><p>Síncrono é ligar para cada setor do banco e esperar atenderem. Assíncrono é deixar um memorando no escaninho de cada setor: você segue trabalhando, e se um setor estiver de folga, o memorando espera lá.</p></div>
+    </div>
+    <div>
+      <p><strong>O que se ganha:</strong> desacoplamento (quem publica não conhece quem consome), absorção de picos (a fila segura o pagamento do 5º dia útil), resiliência (consumidor fora do ar não perde mensagem) e escala independente de cada consumidor.</p>
+      <p><strong>O que se paga:</strong> consistência eventual, mensagens duplicadas, ordem que precisa ser pensada, depuração mais difícil e mais infraestrutura para monitorar.</p>
+      <div class="box tip"><span class="tag">Na entrevista</span><p>A frase que separa júnior de pleno: "toda mensagem pode chegar mais de uma vez, então meu consumidor é idempotente". Depois disso, fale de DLQ com alarme, de ordem por chave e do padrão outbox para não perder evento.</p></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec" id="modelos"><div class="in">
+  <h2>Fila, pub/sub e stream resolvem problemas diferentes</h2>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Modelo</th><th>Como funciona</th><th>Depois de consumir</th><th>Exemplo AWS</th></tr></thead>
+    <tbody>
+      <tr><th>Fila (ponto a ponto)</th><td>Vários consumidores dividem o trabalho; cada mensagem vai para um só.</td><td>É apagada.</td><td>Amazon SQS</td></tr>
+      <tr><th>Pub/sub</th><td>O publicador manda para um tópico; cada assinante recebe uma cópia (push).</td><td>Não fica guardada no tópico.</td><td>Amazon SNS, EventBridge</td></tr>
+      <tr><th>Stream de eventos (log)</th><td>Eventos gravados em ordem num log durável e particionado; cada grupo lê com seu próprio cursor (offset).</td><td>Continua no log até a retenção vencer. Dá para reler.</td><td>Apache Kafka, Amazon MSK, Kinesis</td></tr>
+    </tbody>
+  </table></div>
+  <div class="box note"><span class="tag">Anote no caderno</span><ul>
+    <li>Fila = dividir trabalho. Pub/sub = avisar todo mundo. Stream = histórico ordenado que dá para reler.</li>
+    <li>Comando ("debite a conta") costuma ir para fila; evento ("PIX foi recebido") costuma ir para tópico ou stream.</li>
+    <li>EventBridge: barramento de eventos da AWS que roteia por regras de conteúdo para vários destinos, inclusive eventos de outros serviços AWS e de SaaS.</li>
+  </ul></div>
+</div></section>
+
+<section class="sec" id="sqs"><div class="in">
+  <h2>Amazon SQS: fila gerenciada que entrega pelo menos uma vez</h2>
+  <p class="kicker">O consumidor busca (pull) as mensagens, processa e apaga. Se não apagar, ela volta.</p>
+  <dl class="terms">
+    <dt>Standard</dt><dd>Throughput praticamente ilimitado, entrega <em>at-least-once</em> (pode duplicar) e ordem por melhor esforço (pode inverter).</dd>
+    <dt>FIFO</dt><dd>Nome termina em <code>.fifo</code>. Ordem garantida dentro de cada <code>MessageGroupId</code> e processamento exatamente-uma-vez por deduplicação. Limite padrão de 300 transações por segundo por ação de API e partição, ou até 3.000 mensagens por segundo com lote; o modo de alto throughput vai muito além, variando por região.</dd>
+    <dt>MessageGroupId</dt><dd>Na FIFO, define a "fila dentro da fila". Mensagens do mesmo grupo saem em ordem, uma de cada vez; grupos diferentes são processados em paralelo. Use o id da conta: ordem por conta, paralelismo entre contas.</dd>
+    <dt>MessageDeduplicationId</dt><dd>Na FIFO, mensagens com o mesmo id de deduplicação dentro de 5 minutos são aceitas mas não entregues de novo. Pode ser explícito ou gerado pelo hash do conteúdo (<em>content-based deduplication</em>).</dd>
+    <dt>Visibility timeout</dt><dd>Ao ser recebida, a mensagem fica invisível para os outros consumidores. Padrão 30 s, máximo 12 h. Se o consumidor não apagar nesse prazo, ela reaparece.</dd>
+    <dt>Long polling</dt><dd><code>WaitTimeSeconds</code> até 20 s: a chamada espera chegar mensagem em vez de voltar vazia na hora. Menos chamadas vazias, menos custo.</dd>
+    <dt>Retenção</dt><dd>Padrão 4 dias; de 1 minuto a 14 dias.</dd>
+    <dt>Tamanho e lote</dt><dd>Até 1 MiB por mensagem e 10 mensagens por lote. Para payload maior, a biblioteca estendida guarda o conteúdo no S3 e manda só a referência (padrão <em>claim check</em>).</dd>
+    <dt>Delay</dt><dd>Atraso de entrega de até 15 minutos, por fila ou por mensagem.</dd>
+    <dt>DLQ e redrive</dt><dd>Fila de mensagens mortas. A <em>redrive policy</em> diz: depois de <code>maxReceiveCount</code> recebimentos sem sucesso, mova para a DLQ. Depois de corrigir o bug, dá para reenviar da DLQ para a fila original (<em>redrive</em>).</dd>
+  </dl>
+
+  <figure class="diagram"><div class="scroll">
+    <svg viewBox="0 0 920 250" style="min-width:780px" role="img" aria-label="Linha do tempo do visibility timeout com caso de sucesso e caso de falha até a DLQ">
+      <defs>
+        <marker id="a06-3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="s-arrow"/></marker>
+        <marker id="a06-4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--coral)"/></marker>
+      </defs>
+      <text x="20" y="26" class="s-tb">Visibility timeout: a mensagem some durante o processamento, mas não é apagada</text>
+      <text x="20" y="84" class="s-tb">Deu certo</text>
+      <text x="140" y="52" class="s-tm">recebe</text>
+      <rect x="140" y="60" width="260" height="40" rx="8" class="s-mist"/><text x="270" y="85" text-anchor="middle" class="s-t">invisível por até 30 s</text>
+      <path d="M400 80H426" class="s-line" marker-end="url(#a06-3)"/>
+      <rect x="430" y="60" width="230" height="40" rx="8" class="s-hot"/><text x="545" y="85" text-anchor="middle" class="s-t s-ton">DeleteMessage: acabou</text>
+      <text x="20" y="166" class="s-tb">Falhou</text>
+      <rect x="140" y="142" width="260" height="40" rx="8" class="s-mist"/><text x="270" y="167" text-anchor="middle" class="s-t">invisível por até 30 s</text>
+      <path d="M400 162H416" class="s-line" marker-end="url(#a06-3)"/>
+      <rect x="420" y="142" width="150" height="40" rx="8" class="s-box"/><text x="495" y="167" text-anchor="middle" class="s-t">visível de novo</text>
+      <path d="M570 162H586" class="s-line" marker-end="url(#a06-3)"/>
+      <rect x="590" y="142" width="140" height="40" rx="8" class="s-box"/><text x="660" y="167" text-anchor="middle" class="s-t">tentativa 2…5</text>
+      <path d="M730 162H746" class="s-rline" marker-end="url(#a06-4)"/>
+      <rect x="750" y="142" width="160" height="40" rx="8" class="s-warn"/><text x="830" y="167" text-anchor="middle" class="s-tc">vai para a DLQ</text>
+      <text x="20" y="226" class="s-tm">Regra: o timeout precisa ser maior que o pior tempo de processamento. Senão, outro consumidor pega a mesma mensagem enquanto o primeiro ainda trabalha.</text>
+    </svg>
+  </div><figcaption>Com <code>maxReceiveCount = 5</code>, a quinta falha manda a mensagem para a DLQ, onde ela espera análise sem travar a fila principal.</figcaption></figure>
+</div></section>
+
+<section class="sec" id="sns"><div class="in">
+  <h2>Amazon SNS: publique uma vez, entregue para todos os interessados</h2>
+  <div class="split">
+    <div>
+      <p>SNS é pub/sub com push: o tópico entrega imediatamente a cada assinatura, que pode ser fila SQS, Lambda, endpoint HTTP/S, e-mail, SMS ou push mobile. Ele não guarda as mensagens para leitura posterior como uma fila.</p>
+      <p><strong>Fan-out SNS → SQS</strong> é o padrão clássico: cada sistema interessado tem a sua fila assinando o tópico. Se a notificação estiver fora do ar, a fila dela acumula; o antifraude não sente nada. Para a fila aceitar mensagens do tópico, a <em>access policy</em> da fila precisa permitir o SNS.</p>
+      <h3>Filtro de mensagens</h3>
+      <p>Cada assinatura pode ter uma <em>filter policy</em> em JSON. Sem filtro, a assinatura recebe tudo. O filtro pode olhar os atributos da mensagem (padrão) ou o corpo (<code>FilterPolicyScope = MessageBody</code>), com igualdade, prefixo, faixa numérica e negação.</p>
+    </div>
+    <div>
+      <div class="code" style="margin-top:0"><div class="code-h"><span>JSON · filtro da assinatura do antifraude</span><button type="button">Copiar</button></div><pre><code class="language-json">{
+  "tipo": ["PIX_RECEBIDO", "PIX_ENVIADO"],
+  "valor": [{ "numeric": ["&gt;=", 1000] }]
+}</code></pre></div>
+      <p class="small">O antifraude só recebe PIX a partir de R$ 1.000; os demais tipos de evento do tópico não chegam à fila dele.</p>
+      <dl class="terms">
+        <dt>SNS FIFO</dt><dd>Tópico com ordem e deduplicação, entregando para filas SQS. Une fan-out e ordem por grupo.</dd>
+        <dt>Raw delivery</dt><dd>Entrega só o corpo publicado, sem o envelope JSON do SNS. Simplifica o consumidor.</dd>
+      </dl>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec" id="kafka"><div class="in">
+  <h2>Kafka é um log distribuído, não uma fila que apaga mensagens</h2>
+  <p class="kicker">Produtores acrescentam eventos ao fim de um log particionado e replicado. Consumidores leem a partir de um offset. O evento fica lá até a retenção vencer, então dá para reprocessar o passado.</p>
+  <dl class="terms">
+    <dt>Broker</dt><dd>Servidor Kafka. Um cluster tem vários. Na AWS, o gerenciado é o Amazon MSK.</dd>
+    <dt>Tópico e partição</dt><dd>Tópico é a categoria de evento (<code>pix-eventos</code>). Ele é dividido em partições, cada uma um log ordenado e só de acréscimo. Partição é a unidade de paralelismo.</dd>
+    <dt>Offset</dt><dd>Posição sequencial de um registro dentro da partição. O consumidor confirma (<em>commit</em>) até onde processou.</dd>
+    <dt>Chave</dt><dd>Registros com a mesma chave vão para a mesma partição (hash da chave). Chave = id da conta garante que os eventos de uma conta chegam em ordem.</dd>
+    <dt>Consumer group</dt><dd>Consumidores com o mesmo <code>group.id</code> dividem as partições: cada partição é lida por um único membro do grupo. Grupos diferentes leem o mesmo tópico de forma independente.</dd>
+    <dt>Rebalance</dt><dd>Redistribuição de partições quando um consumidor entra, sai ou trava. O novo protocolo de grupos (KIP-848), estável desde o Kafka 4.0, reduz as pausas do rebalance.</dd>
+    <dt>Replicação e ISR</dt><dd>Cada partição tem um líder e réplicas seguidoras (<em>replication factor</em>, tipicamente 3). ISR são as réplicas em dia com o líder. Com <code>acks=all</code> e <code>min.insync.replicas=2</code>, uma escrita só é confirmada quando pelo menos duas réplicas têm o dado.</dd>
+    <dt>acks</dt><dd><code>0</code>: não espera nada. <code>1</code>: espera só o líder. <code>all</code>: espera as réplicas em sincronia. Desde o Kafka 3.0, o padrão do produtor é <code>acks=all</code> com idempotência ligada.</dd>
+    <dt>Retenção e compaction</dt><dd>Retenção por tempo ou tamanho apaga segmentos antigos. Com <em>log compaction</em>, o Kafka mantém pelo menos o último valor de cada chave: ótimo para "estado atual do limite de cada conta".</dd>
+    <dt>KRaft</dt><dd>Desde o Kafka 4.0 (março de 2025), o cluster gerencia os próprios metadados com o protocolo KRaft; o ZooKeeper foi removido.</dd>
+    <dt>Share groups</dt><dd>"Queues for Kafka" (KIP-932): consumo cooperativo em que vários consumidores pegam registros da mesma partição, com confirmação individual. Pronto para produção desde o Kafka 4.2. Troca: não garante ordem por partição.</dd>
+  </dl>
+
+  <h3>Partições limitam o paralelismo de um grupo</h3>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Partições do tópico</th><th>Consumidores no grupo</th><th>O que acontece</th></tr></thead>
+    <tbody>
+      <tr><td>3</td><td>1</td><td>Um consumidor lê as três partições.</td></tr>
+      <tr><td>3</td><td>3</td><td>Uma partição para cada: paralelismo máximo.</td></tr>
+      <tr><td>3</td><td>5</td><td class="n">Dois consumidores ficam ociosos. Mais instâncias não aceleram.</td></tr>
+    </tbody>
+  </table></div>
+  <div class="box analogy"><span class="tag">Analogia</span><p>Partições são guichês de caixa; consumidores do grupo são atendentes. Com três guichês, o quarto atendente fica em pé esperando. E cada cliente (chave) sempre vai ao mesmo guichê, por isso é atendido na ordem em que chegou.</p></div>
+  <div class="box note"><span class="tag">Anote no caderno</span><ul>
+    <li>Ordem no Kafka existe <strong>só dentro da partição</strong>. Não há ordem global do tópico.</li>
+    <li>Aumentar partições muda para onde cada chave vai; a ordem por chave pode quebrar durante a transição.</li>
+    <li>Fator de replicação 3 + <code>min.insync.replicas=2</code> + <code>acks=all</code> é a receita comum para não perder dados.</li>
+  </ul></div>
+</div></section>
+
+<section class="sec" id="rabbitmq"><div class="in">
+  <h2>RabbitMQ: o carteiro que separa as cartas por regra</h2>
+  <p class="kicker">Aparece em várias vagas ao lado do Kafka. No RabbitMQ o produtor não publica numa fila: publica num <em>exchange</em>, que copia a mensagem para as filas cujas regras (bindings) combinam. Depois que o consumidor confirma, a mensagem sai da fila.</p>
+  <figure class="diagram"><div class="scroll">
+    <svg viewBox="0 0 900 290" role="img" aria-label="Produtor publica no exchange do tipo topic, que roteia para três filas conforme a routing key">
+      <defs><marker id="a06r-1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="s-arrow"/></marker></defs>
+      <rect x="10" y="112" width="150" height="70" rx="12" class="s-box"/>
+      <text x="85" y="142" text-anchor="middle" class="s-tb">Serviço PIX</text>
+      <text x="85" y="164" text-anchor="middle" class="s-tm">pix.recebido.pf</text>
+      <path d="M160 147H232" class="s-line" marker-end="url(#a06r-1)"/>
+      <rect x="240" y="102" width="170" height="90" rx="14" class="s-hot"/>
+      <text x="325" y="140" text-anchor="middle" class="s-tb s-ton">Exchange</text>
+      <text x="325" y="162" text-anchor="middle" class="s-t s-ton">pix.eventos (topic)</text>
+      <path d="M410 128C470 128 470 50 548 50" class="s-line" marker-end="url(#a06r-1)"/>
+      <path d="M410 147H548" class="s-line" marker-end="url(#a06r-1)"/>
+      <path d="M410 166C470 166 470 244 548 244" class="s-line s-dash" marker-end="url(#a06r-1)"/>
+      <text x="452" y="40" text-anchor="middle" class="s-tm">pix.recebido.*</text>
+      <text x="478" y="139" text-anchor="middle" class="s-tm">pix.#</text>
+      <text x="452" y="268" text-anchor="middle" class="s-tc">pix.enviado.*</text>
+      <rect x="556" y="22" width="180" height="56" rx="10" class="s-box"/><text x="646" y="56" text-anchor="middle" class="s-t">fila antifraude.pix</text>
+      <rect x="556" y="119" width="180" height="56" rx="10" class="s-box"/><text x="646" y="153" text-anchor="middle" class="s-t">fila extrato.pix</text>
+      <rect x="556" y="216" width="180" height="56" rx="10" class="s-mist"/><text x="646" y="250" text-anchor="middle" class="s-tm">fila conciliacao.envios</text>
+      <path d="M736 50H790" class="s-line" marker-end="url(#a06r-1)"/><text x="840" y="55" text-anchor="middle" class="s-t">consumidor</text>
+      <path d="M736 147H790" class="s-line" marker-end="url(#a06r-1)"/><text x="840" y="152" text-anchor="middle" class="s-t">consumidor</text>
+    </svg>
+  </div><figcaption>A routing key <code>pix.recebido.pf</code> combina com <code>pix.recebido.*</code> e com <code>pix.#</code>, então vai para as duas filas de cima. A de baixo só recebe envios. No padrão topic, <code>*</code> vale uma palavra e <code>#</code> vale zero ou mais.</figcaption></figure>
+  <dl class="terms">
+    <dt>Exchange direct</dt><dd>Entrega nas filas cuja binding key é exatamente igual à routing key da mensagem.</dd>
+    <dt>Exchange fanout</dt><dd>Copia para todas as filas ligadas e ignora a routing key. É o fan-out, como o SNS na frente de várias filas SQS.</dd>
+    <dt>Exchange topic</dt><dd>Entrega nas filas cujo padrão de binding combina com a routing key (<code>pix.recebido.*</code>).</dd>
+    <dt>Exchange headers</dt><dd>Roteia por valores de cabeçalhos em vez da routing key; o argumento <code>x-match</code> define se basta um ou se todos precisam combinar.</dd>
+    <dt>Ack</dt><dd>O broker só remove a mensagem da fila depois da confirmação do consumidor. Se o consumidor morre antes, a mensagem é entregue de novo a outro.</dd>
+    <dt>Prefetch</dt><dd>Limita quantas mensagens sem ack um consumidor segura ao mesmo tempo. É configurado por canal e equilibra carga entre consumidores.</dd>
+    <dt>Dead letter exchange (DLX)</dt><dd>Para onde vão mensagens rejeitadas, expiradas ou que passaram do limite de entregas. Cumpre o papel da DLQ do SQS.</dd>
+    <dt>Quorum queues</dt><dd>Fila durável e replicada com o algoritmo de consenso Raft, a recomendada para alta disponibilidade. As filas clássicas espelhadas foram removidas no RabbitMQ 4.0. Desde o 4.0, o limite padrão de entregas é 20: passou disso, a mensagem é descartada ou vai para a DLX.</dd>
+  </dl>
+  <div class="split">
+    <div>
+      <div class="box analogy"><span class="tag">Analogia</span><p>Kafka é o livro-razão: tudo fica registrado e qualquer um pode reler as páginas antigas. RabbitMQ é a agência dos correios com triagem: cada carta é separada para as caixas certas e, retirada, sai da agência.</p></div>
+      <div class="box note"><span class="tag">Anote no caderno</span><ul>
+        <li>Produtor publica no <strong>exchange</strong>; consumidor lê da <strong>fila</strong>.</li>
+        <li>direct = chave exata; topic = padrão com <code>*</code> e <code>#</code>; fanout = todas.</li>
+        <li>Para produção: quorum queue + DLX + ack manual ou do container.</li>
+      </ul></div>
+    </div>
+    <div>
+      <div class="code" style="margin-top:0"><div class="code-h"><span>Java · Spring AMQP</span><button type="button">Copiar</button></div><pre><code class="language-java">@Configuration
+class RabbitConfig {
+    @Bean TopicExchange pixExchange() {
+        return new TopicExchange("pix.eventos");
+    }
+    @Bean Queue antifraude() {
+        return QueueBuilder.durable("antifraude.pix")
+            // replicada com Raft; falhas vão para a DLX
+            .quorum()
+            .deadLetterExchange("pix.dlx")
+            .build();
+    }
+    @Bean Binding antifraudeBinding() {
+        return BindingBuilder.bind(antifraude())
+            .to(pixExchange()).with("pix.recebido.*");
+    }
+}
+
+@Component
+class AntifraudeListener {
+    // No modo AUTO (padrão), o container confirma
+    // quando o método termina sem exceção
+    @RabbitListener(queues = "antifraude.pix")
+    void onPix(PixRecebido evento) {
+        analisador.avaliar(evento);
+    }
+}</code></pre></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec" id="schemas"><div class="in">
+  <h2>Contratos de evento: o Schema Registry impede que um produtor quebre os consumidores</h2>
+  <p class="kicker">Algumas vagas pedem "Kafka e schema registry". O motivo: o formato do evento é um contrato entre times, como uma API. Se o produtor renomeia um campo, todos os consumidores quebram de madrugada.</p>
+  <div class="flow">
+    <div class="node"><b>Produtor</b><small>Serializa o evento em Avro, Protobuf ou JSON Schema</small></div>
+    <div class="arr"><span>→</span><small>registra</small></div>
+    <div class="node hot"><b>Schema Registry</b><small>Guarda as versões e recusa schema incompatível</small></div>
+    <div class="arr"><span>→</span><small>id do schema</small></div>
+    <div class="node"><b>Mensagem no Kafka</b><small>Leva só o id do schema e os dados</small></div>
+    <div class="arr"><span>→</span></div>
+    <div class="node"><b>Consumidor</b><small>Busca o schema pelo id e desserializa</small></div>
+  </div>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Compatibilidade</th><th>Garante que</th><th>Quem atualiza primeiro</th></tr></thead>
+    <tbody>
+      <tr><th>BACKWARD (padrão do Confluent)</th><td>Consumidor com o schema novo lê dados gravados com o anterior.</td><td>Consumidores, depois produtores.</td></tr>
+      <tr><th>FORWARD</th><td>Consumidor com o schema anterior lê dados gravados com o novo.</td><td>Produtores, depois consumidores.</td></tr>
+      <tr><th>FULL</th><td>As duas coisas.</td><td>Em qualquer ordem.</td></tr>
+      <tr><th>NONE</th><td>Nada. Checagem desligada.</td><td>Cuidado com a ordem.</td></tr>
+    </tbody>
+  </table></div>
+  <p>Cada uma tem a variante <code>_TRANSITIVE</code>, que compara com todas as versões anteriores e não só com a última. No Avro com BACKWARD, adicionar um campo opcional com valor padrão é seguro; apagar um campo só é seguro se ele era opcional ou tinha padrão. Renomear quebra.</p>
+  <div class="box warn"><span class="tag">Armadilha</span><p>Mudar o tipo de <code>valor</code> de <code>double</code> para <code>string</code> "para corrigir o arredondamento" sem passar pelo registry. Em banco, valor monetário vai como decimal lógico do Avro ou como inteiro em centavos, decidido no primeiro dia.</p></div>
+</div></section>
+
+<section class="sec" id="entrega"><div class="in">
+  <h2>Garantias de entrega: "exatamente uma vez" tem letras miúdas</h2>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Semântica</th><th>Significa</th><th>Como acontece</th><th>Risco</th></tr></thead>
+    <tbody>
+      <tr><th>At-most-once</th><td>No máximo uma vez</td><td>Confirma antes de processar.</td><td class="n">Perde mensagem se cair no meio.</td></tr>
+      <tr><th>At-least-once</th><td>Pelo menos uma vez</td><td>Processa e só depois confirma. Padrão do SQS Standard e do uso típico de Kafka.</td><td>Duplica se cair entre processar e confirmar.</td></tr>
+      <tr><th>Exactly-once</th><td>Efeito de uma vez só</td><td>Kafka: produtor idempotente + transações + consumidor com <code>isolation.level=read_committed</code>. SQS FIFO: deduplicação em janela de 5 min.</td><td>Vale dentro do sistema de mensageria. Efeitos externos (banco, e-mail) ainda exigem idempotência.</td></tr>
+    </tbody>
+  </table></div>
+  <dl class="terms">
+    <dt>Produtor idempotente</dt><dd>O broker descarta duplicatas causadas por retentativas do próprio produtor, usando id do produtor e número de sequência por partição.</dd>
+    <dt>Transações Kafka</dt><dd>Gravam em várias partições e confirmam offsets de consumo de forma atômica. Base do padrão ler-processar-gravar do Kafka Streams.</dd>
+  </dl>
+  <div class="box tip"><span class="tag">Na entrevista</span><p>Diga: "na prática trabalho com at-least-once e consumidor idempotente. Exactly-once do Kafka resolve o caminho Kafka → Kafka; quando o efeito é gravar no PostgreSQL ou mandar push, a deduplicação é minha."</p></div>
+</div></section>
+
+<section class="sec" id="padroes"><div class="in">
+  <h2>Padrões que fazem mensageria funcionar em produção</h2>
+
+  <h3>Consumidor idempotente</h3>
+  <p>Processar a mesma mensagem duas vezes deve ter o mesmo efeito que processar uma. Três formas: tabela de eventos processados com o id do evento como chave única, gravada na mesma transação do efeito; operação naturalmente idempotente (upsert por id, "marcar como pago" em vez de "somar"); ou checar estado antes de agir (a transação 123 já foi lançada?).</p>
+
+  <h3>Transactional outbox: o fim do dual write</h3>
+  <p>O problema: o serviço grava no banco e depois publica no Kafka. Se cair entre os dois, o banco mudou e ninguém ficou sabendo. Se publicar antes e o commit falhar, avisou algo que não aconteceu. A solução: gravar o evento numa tabela <code>outbox</code> <strong>na mesma transação</strong> do dado de negócio. Um processo separado (relay) lê a outbox e publica.</p>
+  <div class="flow">
+    <div class="node"><b>1. Transação local</b><small>UPDATE contas + INSERT outbox. Commit único.</small></div>
+    <div class="arr"><span>→</span></div>
+    <div class="node hot"><b>2. Relay</b><small>Lê a outbox por polling ou por CDC no log do banco (ex.: Debezium).</small></div>
+    <div class="arr"><span>→</span></div>
+    <div class="node"><b>3. Broker</b><small>Publica em Kafka, SNS ou SQS e marca como enviado.</small></div>
+    <div class="arr"><span>→</span></div>
+    <div class="node"><b>4. Consumidores</b><small>Idempotentes, porque o relay pode publicar de novo após uma falha.</small></div>
+  </div>
+
+  <h3>Retry com backoff, jitter e DLQ</h3>
+  <p>Falha transitória (timeout, banco ocupado) merece nova tentativa com espera crescente (1 s, 2 s, 4 s...) e um pouco de aleatoriedade (<em>jitter</em>) para não sincronizar todos os consumidores. Falha permanente (JSON inválido, conta inexistente) não melhora com retry: vai direto para a DLQ. Mensagem que sempre falha é chamada de <em>poison message</em>; sem DLQ, ela trava a partição no Kafka ou gira para sempre no SQS. Toda DLQ precisa de alarme e de um processo de reprocessamento.</p>
+
+  <h3>Saga: transação distribuída sem 2PC</h3>
+  <p>Quando uma operação atravessa serviços com bancos próprios, não há um COMMIT único. A saga é uma sequência de transações locais; se um passo falha por regra de negócio, rodam <strong>transações de compensação</strong> que desfazem os anteriores (estornar o débito, liberar o limite reservado).</p>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Estilo</th><th>Como coordena</th><th>Bom para</th><th>Cuidado</th></tr></thead>
+    <tbody>
+      <tr><th>Coreografia</th><td>Cada serviço reage a eventos e publica o próximo.</td><td>Poucos passos, times independentes.</td><td>O fluxo fica espalhado; difícil ver o todo.</td></tr>
+      <tr><th>Orquestração</th><td>Um orquestrador manda comandos e trata respostas.</td><td>Fluxos longos com muitas compensações.</td><td>O orquestrador vira peça central a proteger.</td></tr>
+    </tbody>
+  </table></div>
+  <p class="small">Sagas não têm o isolamento do ACID: outros podem ver estados intermediários (ex.: débito feito, crédito pendente). Estados explícitos como "PENDENTE" ajudam.</p>
+
+  <h3>Ordenação</h3>
+  <p>Ordem custa paralelismo. Garanta só onde importa: por conta, não global. No Kafka, chave = id da conta. No SQS FIFO, <code>MessageGroupId</code> = id da conta. No consumidor, cuidado com processamento paralelo dentro da mesma partição, que desfaz a ordem que o broker garantiu.</p>
+</div></section>
+
+<section class="sec" id="escolha"><div class="in">
+  <h2>SQS, SNS, Kafka ou RabbitMQ: escolha pelo padrão de consumo</h2>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Critério</th><th>SQS</th><th>SNS</th><th>Kafka (MSK)</th><th>RabbitMQ</th></tr></thead>
+    <tbody>
+      <tr><th>Modelo</th><td>Fila, pull</td><td>Pub/sub, push</td><td>Log particionado, pull</td><td>Exchange + filas, push com prefetch</td></tr>
+      <tr><th>Consumidores por mensagem</th><td>Um</td><td>Todos os assinantes</td><td>Um por grupo; vários grupos</td><td>Um por fila; várias filas via exchange</td></tr>
+      <tr><th>Guarda após consumo</th><td>Não</td><td>Não</td><td>Sim, até a retenção</td><td>Não (exceto o tipo stream)</td></tr>
+      <tr><th>Releitura do passado</th><td class="n">Não</td><td class="n">Não</td><td class="y">Sim, voltando o offset</td><td class="n">Não, nas filas comuns</td></tr>
+      <tr><th>Ordem</th><td>FIFO por grupo</td><td>FIFO por grupo (tópico FIFO)</td><td>Por partição</td><td>Por fila, com um consumidor</td></tr>
+      <tr><th>Operação</th><td class="y">Serverless, sem cluster</td><td class="y">Serverless</td><td>Cluster para dimensionar, mesmo gerenciado</td><td>Cluster próprio ou gerenciado (ex.: Amazon MQ)</td></tr>
+      <tr><th>Use quando</th><td>Distribuir trabalho, absorver picos</td><td>Avisar vários sistemas, fan-out</td><td>Alto volume, histórico, vários leitores, stream processing</td><td>Roteamento flexível por regra, filas de trabalho</td></tr>
+    </tbody>
+  </table></div>
+</div></section>
+
+<section class="sec tint" id="exemplos"><div class="in">
+  <h2>Exemplos práticos</h2>
+  <p class="kicker">Cenário único: PIX recebido → antifraude → notificação → extrato.</p>
+
+  <div class="example">
+    <h3>Exemplo 1: fan-out SNS → SQS com filtro e DLQ</h3>
+    <p>Criar o tópico, a fila do extrato com DLQ e a assinatura com filtro, usando AWS CLI. Na empresa isso vira Terraform ou CDK (módulo de IaC).</p>
+    <ol class="steps">
+      <li><h4>Crie o tópico e a DLQ</h4>
+        <div class="code"><div class="code-h"><span>Bash · AWS CLI</span><button type="button">Copiar</button></div><pre><code class="language-bash">aws sns create-topic --name pix-recebido
+aws sqs create-queue --queue-name extrato-dlq</code></pre></div></li>
+      <li><h4>Crie a fila com redrive policy e long polling</h4><p>Após 5 recebimentos sem sucesso, a mensagem vai para a DLQ. O visibility timeout de 60 s cobre o pior caso de processamento.</p>
+        <div class="code"><div class="code-h"><span>JSON · extrato-attrs.json</span><button type="button">Copiar</button></div><pre><code class="language-json">{
+  "VisibilityTimeout": "60",
+  "ReceiveMessageWaitTimeSeconds": "20",
+  "RedrivePolicy": "{\"deadLetterTargetArn\":\"arn:aws:sqs:sa-east-1:123456789012:extrato-dlq\",\"maxReceiveCount\":\"5\"}"
+}</code></pre></div>
+        <div class="code"><div class="code-h"><span>Bash</span><button type="button">Copiar</button></div><pre><code class="language-bash">aws sqs create-queue --queue-name extrato --attributes file://extrato-attrs.json</code></pre></div></li>
+      <li><h4>Assine a fila no tópico</h4><p>A fila também precisa de uma access policy permitindo <code>sqs:SendMessage</code> a partir do ARN do tópico. Para o antifraude, a assinatura receberia o filtro mostrado na seção SNS.</p>
+        <div class="code"><div class="code-h"><span>Bash</span><button type="button">Copiar</button></div><pre><code class="language-bash">aws sns subscribe \
+  --topic-arn arn:aws:sns:sa-east-1:123456789012:pix-recebido \
+  --protocol sqs \
+  --notification-endpoint arn:aws:sqs:sa-east-1:123456789012:extrato \
+  --attributes RawMessageDelivery=true</code></pre></div></li>
+      <li><h4>Crie alarmes</h4><p>No CloudWatch: <code>ApproximateNumberOfMessagesVisible</code> da DLQ maior que 0 e <code>ApproximateAgeOfOldestMessage</code> da fila principal acima do aceitável. Fila crescendo sem parar significa consumidor lento ou parado.</p></li>
+    </ol>
+    <p class="small">Conta 123456789012 e região sa-east-1 são valores de exemplo.</p>
+  </div>
+
+  <div class="example">
+    <h3>Exemplo 2: consumidor SQS idempotente com Spring Cloud AWS</h3>
+    <p>O extrato recebe o evento e lança o crédito uma única vez, mesmo que a mensagem chegue duplicada.</p>
+    <ol class="steps">
+      <li><h4>Tabela de controle</h4>
+        <div class="code"><div class="code-h"><span>SQL</span><button type="button">Copiar</button></div><pre><code class="language-sql">CREATE TABLE eventos_processados (
+    id_evento     UUID PRIMARY KEY,
+    processado_em TIMESTAMPTZ NOT NULL DEFAULT now()
+);</code></pre></div></li>
+      <li><h4>Listener fino, serviço transacional</h4><p>Com o modo padrão de confirmação (<code>ON_SUCCESS</code>), a mensagem só é apagada se o método terminar sem exceção. Se lançar, ela volta após o visibility timeout.</p>
+        <div class="code"><div class="code-h"><span>Java</span><button type="button">Copiar</button></div><pre><code class="language-java">@Component
+class ExtratoListener {
+    private final ExtratoService extrato;
+    ExtratoListener(ExtratoService extrato) { this.extrato = extrato; }
+
+    @SqsListener("extrato")
+    void receber(PixRecebido evento) {
+        extrato.lancarCredito(evento);   // exceção aqui = mensagem volta para a fila
+    }
+}
+
+@Service
+class ExtratoService {
+    private final EventoProcessadoRepository processados;
+    private final LancamentoRepository lancamentos;
+    // construtor omitido
+
+    @Transactional
+    public void lancarCredito(PixRecebido e) {
+        // registro do id e lançamento na MESMA transação
+        if (processados.inserirSeNovo(e.idEvento()) == 0) {
+            return;   // duplicata: não faz nada, e a mensagem é confirmada
+        }
+        lancamentos.creditar(e.idConta(), e.valor(), e.idEvento());
+    }
+}
+
+// no repositório
+@Modifying
+@Query(value = "INSERT INTO eventos_processados (id_evento) VALUES (:id) ON CONFLICT DO NOTHING",
+       nativeQuery = true)
+int inserirSeNovo(@Param("id") UUID id);</code></pre></div></li>
+      <li><h4>Teste a duplicata</h4><p>Envie a mesma mensagem duas vezes (ou force uma exceção depois do commit). O segundo processamento encontra o id e retorna sem lançar de novo.</p></li>
+    </ol>
+  </div>
+
+  <div class="example">
+    <h3>Exemplo 3: Kafka com chave por conta, retry e tópico de mensagens mortas</h3>
+    <ol class="steps">
+      <li><h4>Configuração do produtor</h4><p>Os valores abaixo já são padrão no Kafka moderno; deixar explícito documenta a intenção.</p>
+        <div class="code"><div class="code-h"><span>YAML · application.yml</span><button type="button">Copiar</button></div><pre><code class="language-yaml">spring:
+  kafka:
+    bootstrap-servers: localhost:9092
+    producer:
+      acks: all
+      properties:
+        enable.idempotence: true
+    consumer:
+      group-id: extrato
+      auto-offset-reset: earliest</code></pre></div></li>
+      <li><h4>Publique com a conta como chave</h4>
+        <div class="code"><div class="code-h"><span>Java</span><button type="button">Copiar</button></div><pre><code class="language-java">// mesma conta → mesma partição → eventos da conta em ordem
+kafkaTemplate.send("pix-eventos", evento.idConta().toString(), evento);</code></pre></div></li>
+      <li><h4>Consuma com tratamento de erro</h4><p>O <code>DefaultErrorHandler</code> repete com backoff exponencial e, esgotadas as tentativas, o <code>DeadLetterPublishingRecoverer</code> publica o registro num tópico de mensagens mortas (por padrão, o nome do tópico original com sufixo <code>.DLT</code>) e segue para o próximo.</p>
+        <div class="code"><div class="code-h"><span>Java</span><button type="button">Copiar</button></div><pre><code class="language-java">@KafkaListener(topics = "pix-eventos", groupId = "extrato")
+void consumir(PixEvento evento) {
+    extratoService.lancar(evento);   // idempotente, como no exemplo 2
+}
+
+@Bean
+DefaultErrorHandler errorHandler(KafkaTemplate&lt;Object, Object&gt; template) {
+    var recoverer = new DeadLetterPublishingRecoverer(template);
+    var backOff = new ExponentialBackOff(1_000L, 2.0);   // 1 s, 2 s, 4 s...
+    backOff.setMaxElapsedTime(30_000L);                  // desiste após ~30 s
+    var handler = new DefaultErrorHandler(recoverer, backOff);
+    // erro que nunca vai passar não merece retry
+    handler.addNotRetryableExceptions(JsonProcessingException.class, ContaInexistenteException.class);
+    return handler;
+}</code></pre></div></li>
+      <li><h4>Observe o lag</h4><p><code>kafka-consumer-groups.sh --bootstrap-server localhost:9092 --describe --group extrato</code> mostra, por partição, o offset atual, o último offset e o <strong>lag</strong>. Lag crescendo é o equivalente ao "fila enchendo" do SQS.</p></li>
+    </ol>
+    <p class="small">Retentativas bloqueantes seguram a partição enquanto esperam. Para esperas longas, o Spring Kafka oferece <code>@RetryableTopic</code>, que move o registro para tópicos de retry e libera a partição.</p>
+  </div>
+
+  <div class="example">
+    <h3>Exemplo 4: transactional outbox no PostgreSQL</h3>
+    <ol class="steps">
+      <li><h4>Tabela outbox</h4>
+        <div class="code"><div class="code-h"><span>SQL</span><button type="button">Copiar</button></div><pre><code class="language-sql">CREATE TABLE outbox (
+    id           UUID PRIMARY KEY,
+    agregado_id  VARCHAR(64) NOT NULL,      -- ex.: id da conta, vira a chave no Kafka
+    tipo         VARCHAR(60) NOT NULL,      -- ex.: PIX_RECEBIDO
+    payload      JSONB       NOT NULL,
+    criado_em    TIMESTAMPTZ NOT NULL DEFAULT now(),
+    publicado_em TIMESTAMPTZ
+);</code></pre></div></li>
+      <li><h4>Grave negócio e evento juntos</h4>
+        <div class="code"><div class="code-h"><span>Java</span><button type="button">Copiar</button></div><pre><code class="language-java">@Transactional
+public void receberPix(PixEntrada pix) {
+    contas.creditar(pix.idConta(), pix.valor());
+    outbox.save(OutboxEvento.de("PIX_RECEBIDO", pix.idConta(), pix));   // mesmo commit
+}</code></pre></div></li>
+      <li><h4>Relay que publica</h4><p><code>FOR UPDATE SKIP LOCKED</code> deixa várias instâncias do relay trabalharem sem pegar a mesma linha. Se o relay cair depois de publicar e antes de marcar, o evento sai de novo: por isso os consumidores são idempotentes.</p>
+        <div class="code"><div class="code-h"><span>SQL · executado pelo relay a cada poucos ms</span><button type="button">Copiar</button></div><pre><code class="language-sql">BEGIN;
+SELECT id, agregado_id, tipo, payload
+FROM outbox
+WHERE publicado_em IS NULL
+ORDER BY criado_em
+LIMIT 100
+FOR UPDATE SKIP LOCKED;
+-- publica cada evento no broker e então:
+UPDATE outbox SET publicado_em = now() WHERE id = ANY(:ids_publicados);
+COMMIT;</code></pre></div></li>
+      <li><h4>Alternativa com CDC</h4><p>Em vez de polling, uma ferramenta de Change Data Capture como Debezium lê o log de transações do banco e publica as linhas novas da outbox. Menos carga de consulta, mais infraestrutura.</p></li>
+    </ol>
+  </div>
+</div></section>
+
+<section class="sec" id="armadilhas"><div class="in">
+  <h2>Armadilhas que derrubam produção</h2>
+  <div class="box warn"><span class="tag">Visibility timeout curto demais</span><p>Processamento de 45 s com timeout de 30 s: a mensagem reaparece e outro consumidor faz o mesmo trabalho em paralelo. Ajuste o timeout ao pior caso ou estenda a visibilidade durante o processamento.</p></div>
+  <div class="box warn"><span class="tag">Confiar no "exactly-once" para efeitos externos</span><p>A deduplicação da FIFO vale por 5 minutos e dentro do SQS. Se o seu consumidor gravou no banco e caiu antes de apagar a mensagem, ela volta. Idempotência no consumidor é obrigatória sempre.</p></div>
+  <div class="box warn"><span class="tag">Publicar antes do commit</span><p>Mandar o evento "PIX recebido" e depois a transação fazer rollback espalha um fato falso pelo sistema. Use outbox ou, no mínimo, publique depois do commit sabendo que pode perder o evento numa queda.</p></div>
+  <div class="box warn"><span class="tag">Chave ruim no Kafka</span><p>Chave fixa ou de baixa cardinalidade (ex.: "PIX") joga tudo numa partição: zero paralelismo. Sem chave, eventos da mesma conta se espalham e perdem ordem.</p></div>
+  <div class="box warn"><span class="tag">DLQ sem dono</span><p>DLQ sem alarme vira cemitério: mensagens de crédito ficam lá semanas e o cliente não vê o dinheiro. Toda DLQ precisa de alarme, runbook e ferramenta de redrive.</p></div>
+  <div class="box warn"><span class="tag">Escalar consumidor além das partições</span><p>Subir de 6 para 12 pods num tópico com 6 partições não muda nada. Planeje as partições pelo pico esperado.</p></div>
+</div></section>
+
+<section class="sec" id="checklist"><div class="in">
+  <h2>O que dominar antes da entrevista</h2>
+  <ul class="check">
+    <li>Explicar fila, pub/sub e stream com um exemplo de banco cada.</li>
+    <li>Comparar SQS Standard e FIFO: ordem, duplicidade, throughput.</li>
+    <li>Explicar visibility timeout, long polling e DLQ com maxReceiveCount.</li>
+    <li>Desenhar fan-out SNS → SQS e dizer por que cada consumidor tem sua fila.</li>
+    <li>Definir tópico, partição, offset, chave e consumer group no Kafka.</li>
+    <li>Dizer o que acontece com mais consumidores que partições.</li>
+    <li>Explicar acks, replication factor e min.insync.replicas.</li>
+    <li>Diferenciar at-most, at-least e exactly-once e onde cada um vale.</li>
+    <li>Implementar um consumidor idempotente com tabela de controle.</li>
+    <li>Explicar o dual write e desenhar o transactional outbox.</li>
+    <li>Comparar saga coreografada e orquestrada, com uma compensação.</li>
+    <li>Citar as métricas de saúde: lag, idade da mensagem mais antiga, DLQ.</li>
+  </ul>
+</div></section>
+
+<section class="sec tint" id="perguntas"><div class="in">
+  <h2>Perguntas para saber responder</h2>
+  <p class="kicker">Tente responder em voz alta antes de abrir. Marque "Sei responder" quando conseguir explicar sem olhar.</p>
+  <div class="qbar">
+    <div class="qmeter"><div class="track"><div class="fill"></div></div><p>0 de 16</p></div>
+    <button class="btn pri" id="q-random" type="button">Sortear uma pergunta</button>
+    <button class="btn" id="q-all" type="button">Abrir todas as respostas</button>
+    <button class="btn" id="q-reset" type="button">Zerar</button>
+  </div>
+  <div class="qlist">
+    <div class="q" id="q-06-1">
+      <details><summary><span class="lvl">Júnior</span><span>Por que usar uma fila em vez de chamar o outro serviço direto?</span></summary>
+        <div class="a"><p>Para desacoplar e ganhar resiliência. Numa chamada síncrona, se o serviço de notificação estiver lento ou fora, o PIX também fica. Com fila, o serviço PIX publica e responde; a mensagem espera até o consumidor voltar. A fila também absorve picos, porque o consumidor processa no próprio ritmo, e permite escalar cada lado separadamente. O custo é consistência eventual, mensagens duplicadas e mais coisa para monitorar.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-06-2">
+      <details><summary><span class="lvl">Júnior</span><span>Qual a diferença entre SQS e SNS?</span></summary>
+        <div class="a"><p>SQS é fila: o consumidor busca as mensagens, cada uma é processada por um consumidor e apagada depois. SNS é pub/sub: o tópico empurra uma cópia da mensagem para todos os assinantes na hora e não guarda para leitura posterior. Eles se combinam no fan-out: o SNS distribui o evento para várias filas SQS, uma por sistema interessado, e cada fila dá durabilidade e retentativa ao seu consumidor.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-06-3">
+      <details><summary><span class="lvl">Júnior</span><span>O que é uma DLQ e para que serve?</span></summary>
+        <div class="a"><p>Dead Letter Queue é a fila para onde vão as mensagens que falharam repetidamente. No SQS, a redrive policy define um <code>maxReceiveCount</code>; ao passar dele, a mensagem é movida para a DLQ. Isso impede que uma mensagem com problema gire para sempre ou trave o processamento das outras. A DLQ precisa de alarme, análise da causa e, depois da correção, reenvio para a fila original.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-06-4">
+      <details><summary><span class="lvl">Júnior</span><span>O que é o visibility timeout do SQS?</span></summary>
+        <div class="a"><p>É o período em que uma mensagem recebida fica invisível para outros consumidores. Ela não é apagada: o consumidor precisa chamar DeleteMessage depois de processar. Se não apagar dentro do prazo (padrão 30 s, máximo 12 h), a mensagem volta a ficar visível e é entregue de novo. Por isso o timeout deve ser maior que o pior tempo de processamento, e o consumidor deve ser idempotente.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-06-5">
+      <details><summary><span class="lvl">Júnior</span><span>Qual a diferença entre fila SQS Standard e FIFO?</span></summary>
+        <div class="a"><p>Standard tem throughput praticamente ilimitado, entrega pelo menos uma vez (pode duplicar) e ordem por melhor esforço. FIFO garante ordem dentro de cada MessageGroupId e deduplica mensagens com o mesmo id de deduplicação numa janela de 5 minutos, mas tem limites de throughput mais baixos por padrão. Uso FIFO quando a ordem por entidade importa, como movimentações de uma conta, com o id da conta como MessageGroupId.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-06-6">
+      <details><summary><span class="lvl">Júnior</span><span>O que são tópico, partição e offset no Kafka?</span></summary>
+        <div class="a"><p>Tópico é a categoria de eventos, como <code>pix-eventos</code>. Ele é dividido em partições, cada uma um log ordenado em que os registros só são acrescentados ao fim; partições permitem paralelismo e distribuição entre brokers. Offset é a posição de cada registro dentro da partição. O consumidor guarda até qual offset já processou, o que permite retomar de onde parou ou voltar para reprocessar.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-06-7">
+      <details><summary><span class="lvl p">Pleno</span><span>Como garantir que os eventos de uma mesma conta sejam processados em ordem?</span></summary>
+        <div class="a"><p>No Kafka, a ordem só existe dentro da partição, então publico com a chave = id da conta: todos os eventos da conta caem na mesma partição e são lidos em ordem por um único consumidor do grupo. No SQS FIFO, uso o id da conta como MessageGroupId. No consumidor, não processo em paralelo registros da mesma conta. Assim mantenho ordem por conta e paralelismo entre contas. Também lembro que aumentar partições muda o mapeamento de chaves.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-06-8">
+      <details><summary><span class="lvl p">Pleno</span><span>O que é consumer group? O que acontece com 3 partições e 5 consumidores no mesmo grupo?</span></summary>
+        <div class="a"><p>Consumer group é um conjunto de consumidores com o mesmo group.id que divide as partições de um tópico: cada partição é atribuída a um só membro. Grupos diferentes leem o mesmo tópico de forma independente, cada um com seus offsets. Com 3 partições e 5 consumidores, dois ficam ociosos; o paralelismo máximo do grupo é o número de partições. Quando membros entram ou saem, ocorre um rebalance que redistribui as partições.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-06-9">
+      <details><summary><span class="lvl p">Pleno</span><span>Explique at-most-once, at-least-once e exactly-once. O que o Kafka realmente oferece?</span></summary>
+        <div class="a"><p>At-most-once confirma antes de processar e pode perder mensagens. At-least-once processa e depois confirma, então pode duplicar se cair no meio; é o mais comum. Exactly-once significa efeito único. O Kafka oferece produtor idempotente (sem duplicatas por retentativa) e transações que gravam em várias partições e confirmam offsets atomicamente; com consumidores em read_committed, isso dá exactly-once no fluxo Kafka para Kafka. Quando o efeito é externo, como gravar no PostgreSQL ou enviar push, preciso de idempotência no consumidor.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-06-10">
+      <details><summary><span class="lvl p">Pleno</span><span>Como você implementa um consumidor idempotente?</span></summary>
+        <div class="a"><p>Cada evento carrega um id único. Na mesma transação em que aplico o efeito, insiro esse id numa tabela com chave primária; se a inserção conflitar, é duplicata e eu só confirmo a mensagem sem repetir o efeito. Outra forma é tornar a operação naturalmente idempotente, como upsert por id da transação ou mudança de estado ("marcar como pago") em vez de incremento. O ponto essencial é o registro e o efeito estarem na mesma transação; se estiverem separados, uma queda entre eles recria o problema.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-06-11">
+      <details><summary><span class="lvl p">Pleno</span><span>O que é o problema do dual write e como o transactional outbox resolve?</span></summary>
+        <div class="a"><p>Dual write é gravar no banco e publicar no broker como duas operações separadas: se cair entre elas, os dois ficam inconsistentes, seja um crédito sem evento, seja um evento de algo que sofreu rollback. No outbox, gravo o evento numa tabela outbox na mesma transação local do dado de negócio, então ou os dois existem ou nenhum. Um relay, por polling com <code>FOR UPDATE SKIP LOCKED</code> ou por CDC como Debezium, lê a outbox e publica. A entrega fica at-least-once, então os consumidores precisam ser idempotentes.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-06-12">
+      <details><summary><span class="lvl p">Pleno</span><span>Quando você escolheria SQS, SNS com SQS ou Kafka?</span></summary>
+        <div class="a"><p>SQS quando preciso distribuir trabalho entre workers e absorver picos, sem cluster para operar, como processar um lote de boletos. SNS com SQS quando um evento interessa a vários sistemas independentes e cada um precisa da sua fila com retentativa e DLQ. Kafka quando o volume é muito alto, vários grupos leem o mesmo fluxo, preciso reler o histórico ou fazer processamento de stream, como eventos de transação alimentando antifraude, extrato e data lake. Também considero o custo operacional: Kafka, mesmo no MSK, exige dimensionar partições e brokers.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-06-13">
+      <details><summary><span class="lvl p">Pleno</span><span>O que é uma saga? Compare coreografia e orquestração com um exemplo bancário.</span></summary>
+        <div class="a"><p>Saga é uma sequência de transações locais em serviços diferentes, coordenada por mensagens; se um passo falha por regra de negócio, transações de compensação desfazem os anteriores. Exemplo: transferência entre instituições reserva limite, debita a origem e envia ao destino; se o destino recusar, estorno o débito e libero o limite. Na coreografia, cada serviço reage a eventos e publica o próximo: simples para poucos passos, mas o fluxo fica difícil de enxergar. Na orquestração, um orquestrador envia comandos e decide compensações: mais claro para fluxos longos. Sagas não têm isolamento ACID, então uso estados intermediários explícitos.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-06-14">
+      <details><summary><span class="lvl p">Pleno</span><span>Como você desenha a estratégia de retentativa e de DLQ de um consumidor?</span></summary>
+        <div class="a"><p>Separo falhas transitórias, como timeout ou banco ocupado, das permanentes, como payload inválido. Transitórias têm retry com backoff exponencial e jitter, com limite de tentativas ou de tempo. Permanentes vão direto para a DLQ sem retry. Depois de esgotar as tentativas, a mensagem vai para a DLQ (no SQS por maxReceiveCount, no Kafka para um tópico de mensagens mortas). A DLQ tem alarme, guarda o motivo do erro e tem processo de redrive depois da correção. No Kafka, uso retry não bloqueante (tópicos de retry) para esperas longas, para não travar a partição.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-06-15">
+      <details><summary><span class="lvl p">Pleno</span><span>Como evitar perder mensagens no Kafka se um broker cair?</span></summary>
+        <div class="a"><p>Configuro o tópico com fator de replicação 3 e <code>min.insync.replicas=2</code>, e o produtor com <code>acks=all</code> e idempotência ligada (o padrão desde o Kafka 3.0). Assim, uma escrita só é confirmada quando pelo menos duas réplicas em sincronia têm o dado, e a queda de um broker não perde nada confirmado. No consumidor, confirmo o offset só depois de processar, para não perder em caso de queda. Também mantenho desligada a eleição de líder fora de sincronia (<code>unclean.leader.election.enable=false</code>, o padrão), que poderia promover uma réplica sem os dados mais recentes.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-06-16">
+      <details><summary><span class="lvl p">Pleno</span><span>Como você monitora e escala consumidores de fila?</span></summary>
+        <div class="a"><p>No SQS acompanho <code>ApproximateNumberOfMessagesVisible</code>, <code>ApproximateAgeOfOldestMessage</code> e o tamanho da DLQ; no Kafka, o consumer lag por partição. Idade da mensagem mais antiga crescendo indica consumidor lento ou parado. Para escalar, adiciono consumidores com autoscaling baseado nessas métricas; no Kafka o limite é o número de partições do tópico. Também meço tempo de processamento e taxa de erros por mensagem, e crio alarmes para DLQ maior que zero.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-06-17">
+      <details><summary><span class="lvl">Júnior</span><span>Como o RabbitMQ roteia mensagens? Qual a diferença entre exchange direct, topic e fanout?</span></summary>
+        <div class="a"><p>O produtor publica num exchange com uma routing key, e o exchange copia a mensagem para as filas cujos bindings combinam. Direct entrega quando a binding key é igual à routing key. Topic usa padrões: <code>*</code> vale uma palavra e <code>#</code> vale zero ou mais, então <code>pix.recebido.*</code> pega <code>pix.recebido.pf</code>. Fanout ignora a chave e copia para todas as filas ligadas. O consumidor lê da fila e confirma com ack; sem ack, a mensagem volta para outro consumidor.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-06-18">
+      <details><summary><span class="lvl p">Pleno</span><span>Quando você escolheria RabbitMQ em vez de Kafka?</span></summary>
+        <div class="a"><p>RabbitMQ quando o problema é distribuir trabalho com roteamento flexível por regra, filas de tarefas com ack individual, prioridade e DLX, e a mensagem não precisa ficar guardada depois de processada. Kafka quando há alto volume de eventos, vários sistemas lendo o mesmo fluxo de forma independente, necessidade de reprocessar o passado ou stream processing. Em banco é comum ver os dois: Kafka como espinha de eventos de domínio e RabbitMQ em integrações e filas de trabalho. Para produção no RabbitMQ, cito quorum queues, DLX e prefetch ajustado.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-06-19">
+      <details><summary><span class="lvl p">Pleno</span><span>Como evoluir o formato de um evento Kafka sem quebrar quem consome?</span></summary>
+        <div class="a"><p>Trato o evento como contrato e uso um Schema Registry com regra de compatibilidade, que no Confluent tem BACKWARD como padrão. Com BACKWARD, só faço mudanças compatíveis, como adicionar campo opcional com valor padrão, e atualizo os consumidores antes dos produtores. Mudança que quebra, como renomear campo ou trocar tipo, vira um novo tópico ou uma nova versão do evento, com período de convivência. O registry recusa o schema incompatível já no build ou no deploy do produtor, antes de chegar em produção.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec tint" id="aulas"><div class="in">
+  <h2>Aulas de universidades para ir além</h2>
+  <p class="kicker">Material aberto de cursos universitários: notas de aula, slides e listas de exercícios. Os links levam ao site de cada instituição; nada aqui é cópia do conteúdo.</p>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Material</th><th>Instituição</th><th>Formato</th><th>O que estudar ali</th></tr></thead>
+    <tbody>
+      <tr><td><a href="https://pdos.csail.mit.edu/6.824/schedule.html">6.5840 Distributed Systems</a></td><td>MIT</td><td>Curso com notas e artigos · 2026</td><td>Notas de aula sobre replicação, consistência, linearizabilidade e Raft, a base teórica das garantias de entrega e da replicação de partições do Kafka.</td></tr>
+    </tbody>
+  </table></div>
+</div></section>
+
+<section class="sec" id="fontes"><div class="in">
+  <h2>Fontes para aprofundar</h2>
+  <ol class="src">
+    <li><a href="https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/quotas-messages.html">Amazon SQS message quotas</a> <span>AWS: tamanho, retenção, visibility timeout, limites de FIFO</span></li>
+    <li><a href="https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-short-and-long-polling.html">Amazon SQS short and long polling</a> <span>AWS: long polling de até 20 s</span></li>
+    <li><a href="https://docs.aws.amazon.com/sns/latest/dg/message-filtering.html">Amazon SNS message filtering</a> <span>AWS: filter policies por atributo ou corpo</span></li>
+    <li><a href="https://kafka.apache.org/blog/2025/03/18/apache-kafka-4.0.0-release-announcement/">Apache Kafka 4.0.0 Release Announcement</a> <span>Apache Kafka: fim do ZooKeeper, KRaft, novo protocolo de grupos</span></li>
+    <li><a href="https://cwiki.apache.org/confluence/spaces/KAFKA/pages/165221843/KIP-679+Producer+will+enable+the+strongest+delivery+guarantee+by+default">KIP-679</a> <span>Apache Kafka: acks=all e idempotência como padrão do produtor</span></li>
+    <li><a href="https://cwiki.apache.org/confluence/spaces/KAFKA/pages/255070434/KIP-932+Queues+for+Kafka">KIP-932: Queues for Kafka</a> <span>Apache Kafka: share groups</span></li>
+    <li><a href="https://docs.spring.io/spring-kafka/reference/kafka/annotation-error-handling.html">Spring for Apache Kafka: Handling Exceptions</a> <span>Spring: DefaultErrorHandler, DeadLetterPublishingRecoverer</span></li>
+    <li><a href="https://docs.awspring.io/spring-cloud-aws/docs/3.4.0/reference/html/index.html">Spring Cloud AWS reference</a> <span>awspring: @SqsListener, modos de confirmação, FIFO</span></li>
+    <li><a href="https://microservices.io/patterns/data/transactional-outbox">Pattern: Transactional outbox</a> <span>microservices.io, Chris Richardson</span></li>
+    <li><a href="https://microservices.io/patterns/data/saga.html">Pattern: Saga</a> <span>microservices.io: coreografia, orquestração e compensação</span></li>
+    <li><a href="https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/transactional-outbox.html">Transactional outbox pattern</a> <span>AWS Prescriptive Guidance: outbox com RDS, DynamoDB e SQS</span></li>
+    <li><a href="https://www.rabbitmq.com/tutorials/amqp-concepts">AMQP 0-9-1 Model Explained</a> <span>RabbitMQ: exchanges, bindings, acks e prefetch</span></li>
+    <li><a href="https://www.rabbitmq.com/docs/quorum-queues">Quorum Queues</a> <span>RabbitMQ: replicação com Raft, limite de entregas, fim das filas espelhadas no 4.0</span></li>
+    <li><a href="https://docs.confluent.io/platform/current/schema-registry/fundamentals/schema-evolution.html">Schema Evolution and Compatibility</a> <span>Confluent: tipos de compatibilidade e ordem de atualização</span></li>
+  </ol>
+</div></section>
+</main>
+
+<nav class="pager" data-current="06"></nav>
+<footer class="foot">Trilha Backend Java · material de estudo. Confira versões e detalhes nas fontes oficiais.</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="trilha.js"></script>
+</body>
+</html>

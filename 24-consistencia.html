@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Consistência distribuída</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="trilha.css">
+</head>
+<body data-mod="24">
+
+<header class="hero">
+  <nav class="line" data-current="24"><a href="index.html">← Trilha</a></nav>
+  <div class="in">
+    <h1>Consistência e transações distribuídas</h1>
+    <p class="lede">Quando o saldo mora num serviço, o extrato em outro e as leituras vão para réplicas, "o dado certo" deixa de ser óbvio. O sênior sabe dizer qual garantia cada leitura precisa, quanto ela custa em latência e disponibilidade, e o que fazer quando uma transação atravessa dois serviços.</p>
+    <div class="facts">
+      <div><b>~12 h</b><span>de estudo estimado</span></div>
+      <div><b>17</b><span>perguntas de entrevista</span></div>
+      <div><b>4 conceitos</b><span>da lista júnior → sênior</span></div>
+    </div>
+    <figure class="pic">
+      <div class="diagram"><div class="scroll">
+        <svg viewBox="0 0 900 300" role="img" aria-label="Régua de modelos de consistência, do mais forte ao mais fraco, com custo e exemplo bancário">
+          <defs><marker id="a24-0" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="s-arrow"/></marker></defs>
+          <text x="20" y="26" class="s-tb">Mais forte</text>
+          <text x="880" y="26" text-anchor="end" class="s-tb">Mais fraco</text>
+          <path d="M120 21H760" class="s-line" marker-end="url(#a24-0)"/>
+          <rect x="20" y="48" width="160" height="96" rx="12" class="s-hot"/>
+          <text x="100" y="80" text-anchor="middle" class="s-tb s-ton">Linearizável</text>
+          <text x="100" y="104" text-anchor="middle" class="s-t s-ton">parece uma cópia só,</text>
+          <text x="100" y="122" text-anchor="middle" class="s-t s-ton">em tempo real</text>
+          <rect x="196" y="48" width="160" height="96" rx="12" class="s-box"/>
+          <text x="276" y="80" text-anchor="middle" class="s-tb">Sequencial</text>
+          <text x="276" y="104" text-anchor="middle" class="s-t">uma ordem única,</text>
+          <text x="276" y="122" text-anchor="middle" class="s-t">mas pode atrasar</text>
+          <rect x="372" y="48" width="160" height="96" rx="12" class="s-box"/>
+          <text x="452" y="80" text-anchor="middle" class="s-tb">Causal</text>
+          <text x="452" y="104" text-anchor="middle" class="s-t">causa antes</text>
+          <text x="452" y="122" text-anchor="middle" class="s-t">do efeito</text>
+          <rect x="548" y="48" width="160" height="96" rx="12" class="s-box"/>
+          <text x="628" y="80" text-anchor="middle" class="s-tb">Sessão</text>
+          <text x="628" y="104" text-anchor="middle" class="s-t">ler o que eu escrevi,</text>
+          <text x="628" y="122" text-anchor="middle" class="s-t">nunca voltar no tempo</text>
+          <rect x="724" y="48" width="156" height="96" rx="12" class="s-mist"/>
+          <text x="802" y="80" text-anchor="middle" class="s-tb">Eventual</text>
+          <text x="802" y="104" text-anchor="middle" class="s-t">um dia todos</text>
+          <text x="802" y="122" text-anchor="middle" class="s-t">convergem</text>
+          <text x="100" y="176" text-anchor="middle" class="s-tm">Débito do saldo</text>
+          <text x="100" y="194" text-anchor="middle" class="s-tm">e limite do PIX</text>
+          <text x="276" y="176" text-anchor="middle" class="s-tm">Log de eventos</text>
+          <text x="276" y="194" text-anchor="middle" class="s-tm">em ordem total</text>
+          <text x="452" y="176" text-anchor="middle" class="s-tm">Resposta de chat</text>
+          <text x="452" y="194" text-anchor="middle" class="s-tm">depois da pergunta</text>
+          <text x="628" y="176" text-anchor="middle" class="s-tm">Extrato logo após</text>
+          <text x="628" y="194" text-anchor="middle" class="s-tm">o cliente pagar</text>
+          <text x="802" y="176" text-anchor="middle" class="s-tm">Contador de</text>
+          <text x="802" y="194" text-anchor="middle" class="s-tm">curtidas, relatório</text>
+          <rect x="20" y="226" width="860" height="56" rx="12" class="s-mist"/>
+          <text x="40" y="250" class="s-t">À esquerda: mais coordenação, mais latência e menos disponibilidade durante uma partição.</text>
+          <text x="40" y="270" class="s-t">À direita: respostas rápidas e sempre disponíveis, mas com leituras que podem estar velhas.</text>
+        </svg>
+      </div></div>
+      <figcaption>Régua simplificada a partir do mapa de modelos do Jepsen. "Sessão" junta read-your-writes e monotonic reads. A pergunta de sênior não é "qual é o melhor", e sim "qual cada operação precisa".</figcaption>
+    </figure>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Seções"><div class="in scroll">
+  <a href="#porque">Por que importa</a>
+  <a href="#modelos">Modelos</a>
+  <a href="#eventual">Consistência eventual</a>
+  <a href="#replicas">Read replicas</a>
+  <a href="#cap">CAP e PACELC</a>
+  <a href="#transacoes">Transações distribuídas</a>
+  <a href="#exemplos">Exemplos práticos</a>
+  <a href="#armadilhas">Armadilhas</a>
+  <a href="#checklist">Checklist</a>
+  <a href="#perguntas">Perguntas</a>
+  <a href="#fontes">Fontes</a>
+</div></nav>
+
+<main>
+<section class="sec" id="porque"><div class="in">
+  <h2>Por que isso separa júnior de sênior</h2>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Conceito</th><th>Resposta de júnior</th><th>Resposta de sênior</th></tr></thead>
+    <tbody>
+      <tr><th>Transações distribuídas</th><td>"Coloca @Transactional nos dois serviços."</td><td>"@Transactional não atravessa a rede. Uso saga com compensação e idempotência, ou junto os dados que precisam ser atômicos no mesmo banco."</td></tr>
+      <tr><th>Consistência eventual</th><td>"Os dados ficam certos depois."</td><td>"Quanto tempo é 'depois', o que o usuário vê enquanto isso, e como os conflitos convergem."</td></tr>
+      <tr><th>Read replicas</th><td>"Manda as leituras para a réplica e escala."</td><td>"Réplica é assíncrona: tem lag. Leitura logo após escrita vai para o primário, e failover pode perder escritas."</td></tr>
+      <tr><th>Teorema CAP</th><td>"Escolha 2 de 3."</td><td>"Só vale durante uma partição, e o C do CAP é linearizabilidade. Fora da partição, a troca é latência por consistência (PACELC)."</td></tr>
+    </tbody>
+  </table></div>
+  <div class="split">
+    <div>
+      <p>Este módulo aprofunda o que aparece rapidamente em <a href="05-sql-nosql.html">SQL e NoSQL</a> (ACID e isolamento), <a href="10-system-design.html">System Design</a> (réplicas e CAP) e <a href="14-microsservicos.html">APIs e microsserviços</a> (saga). Lá você aprendeu o nome; aqui, o porquê e o custo.</p>
+    </div>
+    <div>
+      <div class="box analogy"><span class="tag">Analogia</span><p>Um mural de avisos com cópias em várias agências. Consistência forte é exigir que toda agência confirme a mudança antes de dizer "pronto". Consistência eventual é afixar na sua agência e mandar um malote para as outras: rápido, mas por um tempo cada agência mostra uma versão.</p></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec" id="modelos"><div class="in">
+  <h2>Modelos de consistência: cada um é uma promessa sobre o que uma leitura pode devolver</h2>
+  <p class="kicker">Modelo de consistência é o conjunto de histórias de leitura e escrita que o sistema pode produzir. Quanto mais forte, menos surpresas e mais coordenação.</p>
+  <dl class="terms">
+    <dt>Linearizável</dt><dd>O sistema se comporta como se houvesse uma única cópia do dado, e cada operação acontece num instante entre o pedido e a resposta. Se o débito terminou, toda leitura que começa depois vê o saldo novo. É o "C" do teorema CAP.</dd>
+    <dt>Sequencial</dt><dd>Existe uma ordem única de operações respeitada por todos, e a ordem de cada cliente é preservada, mas essa ordem não precisa bater com o relógio real. Uma leitura pode estar atrasada, desde que todos vejam a mesma sequência.</dd>
+    <dt>Causal</dt><dd>O que tem relação de causa e efeito aparece na ordem certa para todo mundo. Se a pessoa leu o PIX e depois respondeu "recebi", ninguém vê o "recebi" antes do PIX. Operações sem relação podem aparecer em ordens diferentes.</dd>
+    <dt>Read-your-writes</dt><dd>Garantia de sessão: depois que eu escrevo, as minhas leituras veem a minha escrita. Outros clientes podem ainda não ver.</dd>
+    <dt>Monotonic reads</dt><dd>Garantia de sessão: depois de ver uma versão, eu nunca volto a ver uma mais antiga. Evita o saldo que "volta no tempo" quando leituras caem em réplicas diferentes.</dd>
+    <dt>Eventual</dt><dd>Se as escritas pararem, todas as cópias acabam convergindo para o mesmo valor. Não diz quando nem o que se lê enquanto isso.</dd>
+  </dl>
+  <figure class="diagram"><div class="scroll">
+    <svg viewBox="0 0 900 250" role="img" aria-label="Linha do tempo em que um cliente lê duas réplicas diferentes e vê o saldo voltar no tempo">
+      <defs><marker id="a24-1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="s-arrow"/></marker></defs>
+      <text x="20" y="50" class="s-tb">Primário</text>
+      <text x="20" y="120" class="s-tb">Réplica 1</text>
+      <text x="20" y="190" class="s-tb">Réplica 2</text>
+      <path d="M120 45H880" class="s-line"/><path d="M120 115H880" class="s-line"/><path d="M120 185H880" class="s-line"/>
+      <rect x="160" y="28" width="170" height="34" rx="8" class="s-hot"/><text x="245" y="50" text-anchor="middle" class="s-t s-ton">saldo 500 → 300</text>
+      <path d="M330 52L420 108" class="s-line s-dash" marker-end="url(#a24-1)"/>
+      <path d="M330 56L760 178" class="s-line s-dash" marker-end="url(#a24-1)"/>
+      <text x="520" y="150" class="s-tm">replicação atrasada</text>
+      <rect x="440" y="98" width="140" height="34" rx="8" class="s-box"/><text x="510" y="120" text-anchor="middle" class="s-t">lê 300</text>
+      <rect x="600" y="168" width="140" height="34" rx="8" class="s-warn"/><text x="670" y="190" text-anchor="middle" class="s-t">lê 500</text>
+      <text x="580" y="232" text-anchor="middle" class="s-tc">Mesmo cliente: viu 300 e depois 500. Violou monotonic reads.</text>
+    </svg>
+  </div><figcaption>A correção mais simples é fixar a sessão do cliente numa réplica (sticky) ou guardar a versão que ele já viu e só aceitar réplicas que estejam pelo menos nela.</figcaption></figure>
+  <div class="box note"><span class="tag">Anote no caderno</span><ul>
+    <li>Linearizável ⇒ sequencial ⇒ causal ⇒ garantias de sessão.</li>
+    <li>Read-your-writes e monotonic reads são baratos e resolvem a maioria das reclamações de usuário.</li>
+    <li>Consistência (modelo) é diferente de isolamento (transação). Serializável não é o mesmo que linearizável.</li>
+  </ul></div>
+</div></section>
+
+<section class="sec" id="eventual"><div class="in">
+  <h2>Consistência eventual: rápida e disponível, se você decidir como os conflitos convergem</h2>
+  <div class="split">
+    <div>
+      <p>Em sistemas com várias cópias que aceitam escrita, duas pessoas podem alterar o mesmo dado ao mesmo tempo em lugares diferentes. Eventual não diz qual vence: isso é escolha de projeto.</p>
+      <dl class="terms">
+        <dt>Last-write-wins</dt><dd>Vence a escrita com o maior timestamp. Simples, mas descarta escritas em silêncio e depende de relógios, que divergem.</dd>
+        <dt>Vector clocks</dt><dd>Cada cópia guarda um contador por nó, o que permite saber se duas versões são concorrentes em vez de chutar pela hora.</dd>
+        <dt>CRDT</dt><dd>Tipos de dado (contadores, conjuntos) cuja fusão sempre converge, em qualquer ordem.</dd>
+      </dl>
+    </div>
+    <div>
+      <div class="box warn"><span class="tag">Onde não usar</span><p>Saldo e limite com last-write-wins: dois débitos concorrentes, um some. Dinheiro pede uma fonte de verdade com escrita coordenada (um líder, lock ou transação). Eventual cabe em projeções: extrato, notificações, dashboards, busca.</p></div>
+      <div class="box tip"><span class="tag">Na entrevista</span><p>Diga quanto tempo o sistema leva para convergir no caso normal, o que o usuário vê nesse intervalo e o que acontece num conflito. "Eventual" sem esses três números é resposta de júnior.</p></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec" id="replicas"><div class="in">
+  <h2>Read replicas escalam leitura, mas trazem lag e risco no failover</h2>
+  <figure class="diagram"><div class="scroll">
+    <svg viewBox="0 0 900 270" role="img" aria-label="Aplicação escreve no primário, que replica de forma síncrona para o standby e assíncrona para réplicas de leitura">
+      <defs><marker id="a24-2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="s-arrow"/></marker><marker id="a24-3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="s-garrow"/></marker></defs>
+      <rect x="20" y="105" width="170" height="70" rx="12" class="s-box"/>
+      <text x="105" y="135" text-anchor="middle" class="s-tb">Serviço de conta</text>
+      <text x="105" y="157" text-anchor="middle" class="s-tm">escreve e lê</text>
+      <path d="M190 125H330" class="s-gline" marker-end="url(#a24-3)"/><text x="260" y="116" text-anchor="middle" class="s-tm">escritas</text>
+      <rect x="340" y="95" width="180" height="70" rx="12" class="s-hot"/>
+      <text x="430" y="125" text-anchor="middle" class="s-tb s-ton">Primário</text>
+      <text x="430" y="147" text-anchor="middle" class="s-t s-ton">fonte de verdade</text>
+      <path d="M430 95V50H600" class="s-line" marker-end="url(#a24-2)"/><text x="470" y="40" class="s-tm">síncrona (confirma antes)</text>
+      <rect x="610" y="22" width="200" height="56" rx="12" class="s-box"/><text x="710" y="47" text-anchor="middle" class="s-tb">Standby</text><text x="710" y="67" text-anchor="middle" class="s-tm">não atende leitura</text>
+      <path d="M520 140H600" class="s-line s-dash" marker-end="url(#a24-2)"/>
+      <path d="M520 150C560 150 560 225 600 225" class="s-line s-dash" marker-end="url(#a24-2)"/>
+      <text x="560" y="190" text-anchor="middle" class="s-tm">assíncrona</text>
+      <rect x="610" y="112" width="200" height="56" rx="12" class="s-box"/><text x="710" y="137" text-anchor="middle" class="s-tb">Réplica de leitura 1</text><text x="710" y="157" text-anchor="middle" class="s-tm">lag de ms a segundos</text>
+      <rect x="610" y="198" width="200" height="56" rx="12" class="s-box"/><text x="710" y="223" text-anchor="middle" class="s-tb">Réplica de leitura 2</text><text x="710" y="243" text-anchor="middle" class="s-tm">pode estar em outra região</text>
+      <path d="M190 160C260 160 260 240 600 240" class="s-line s-dash" marker-end="url(#a24-2)"/><text x="290" y="226" class="s-tm">leituras toleram atraso</text>
+    </svg>
+  </div><figcaption>No Amazon RDS, a réplica do Multi-AZ é síncrona e não atende leitura; as read replicas recebem as mudanças de forma assíncrona e atendem só leitura.</figcaption></figure>
+  <div class="split">
+    <div>
+      <dl class="terms">
+        <dt>Síncrona</dt><dd>O primário só confirma depois que a cópia gravou. Não perde dado no failover, mas cada escrita espera a rede e trava se a cópia cair.</dd>
+        <dt>Assíncrona</dt><dd>O primário confirma e manda depois. Rápido, mas a réplica fica para trás (replication lag), e um failover para ela pode perder as últimas escritas confirmadas.</dd>
+        <dt>Replication lag</dt><dd>A distância entre o primário e a réplica, em tempo ou em posição de log. Normalmente pequena, explode em pico de escrita, consulta pesada na réplica ou rede ruim. Monitore e alerte.</dd>
+      </dl>
+    </div>
+    <div>
+      <h3 style="margin-top:0">Como rotear leituras</h3>
+      <ul>
+        <li>Leitura logo após o próprio usuário escrever (comprovante do PIX, saldo pós-pagamento): primário, ou réplica que já passou da posição da escrita.</li>
+        <li>Leitura que decide algo (saldo antes de debitar): sempre primário, dentro da transação de escrita.</li>
+        <li>Leitura que tolera segundos (extrato de meses atrás, relatório): réplica.</li>
+        <li>Lag acima do limite combinado: tire a réplica do balanceamento.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="box note"><span class="tag">Anote no caderno</span><ul>
+    <li>Réplica de leitura não é backup nem alta disponibilidade sem perda.</li>
+    <li>"Escrevi e não apareceu" quase sempre é leitura em réplica atrasada.</li>
+  </ul></div>
+</div></section>
+
+<section class="sec" id="cap"><div class="in">
+  <h2>CAP só fala do que acontece durante uma partição de rede</h2>
+  <div class="split">
+    <div>
+      <p>O teorema diz: se a rede separa os nós (partição), o sistema precisa escolher entre responder com dado possivelmente desatualizado (disponibilidade) ou recusar/esperar para não violar linearizabilidade (consistência). Como partição não é opcional em rede real, a escolha de verdade é C ou A <em>durante</em> a partição.</p>
+      <p>Em 2012, o próprio Eric Brewer escreveu que o "escolha 2 de 3" sempre foi enganoso: partições são raras, a escolha pode variar por operação, e o sistema deve detectar a partição, entrar num modo restrito e reconciliar depois. Martin Kleppmann mostrou que rótulos "CP" e "AP" atrapalham, porque o C do CAP é só linearizabilidade e o A é muito estrito; muitos bancos não se encaixam em nenhum dos dois.</p>
+    </div>
+    <div>
+      <div class="box analogy"><span class="tag">Analogia</span><p>Duas agências perdem a comunicação. Uma opção: continuar atendendo saques nas duas e correr o risco de o mesmo dinheiro sair duas vezes (A). Outra: suspender saques até a linha voltar (C). Um banco escolhe C para saque e A para mostrar o extrato antigo.</p></div>
+    </div>
+  </div>
+  <h3>PACELC completa o que o CAP não diz</h3>
+  <p>Proposto por Daniel Abadi em 2012: se há <b>P</b>artição, troca-se <b>A</b> por <b>C</b>; <b>E</b>lse (sem partição), troca-se <b>L</b>atência por <b>C</b>onsistência. É a troca que você sente todo dia, porque esperar réplicas confirmarem custa milissegundos em toda escrita.</p>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Classe</th><th>Na partição</th><th>Sem partição</th><th>Exemplos citados por Abadi</th></tr></thead>
+    <tbody>
+      <tr><th>PA/EL</th><td>Disponível</td><td>Baixa latência</td><td>Dynamo, Cassandra e Riak nas configurações padrão</td></tr>
+      <tr><th>PC/EC</th><td>Consistente</td><td>Consistente</td><td>VoltDB/H-Store, Megastore, BigTable e HBase</td></tr>
+    </tbody>
+  </table></div>
+  <div class="box tip"><span class="tag">Na entrevista</span><p>Se perguntarem "seu banco é CP ou AP?", responda por operação: "o débito exige linearizabilidade, então em partição ele recusa; o extrato aceita dado de segundos atrás e continua respondendo". E cite a latência do caso normal.</p></div>
+</div></section>
+
+<section class="sec" id="transacoes"><div class="in">
+  <h2>Transações distribuídas: 2PC trava, saga compensa</h2>
+  <p class="kicker">O <code>@Transactional</code> do Spring vale para uma conexão com um banco. Quando o débito está no serviço de contas e o crédito em outro serviço com outro banco, não há commit único.</p>
+  <h3>Two-phase commit (2PC)</h3>
+  <figure class="diagram"><div class="scroll">
+    <svg viewBox="0 0 900 260" role="img" aria-label="Coordenador pede preparo a dois participantes, recebe sim e manda commit">
+      <defs><marker id="a24-4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="s-arrow"/></marker></defs>
+      <text x="20" y="45" class="s-tb">Coordenador</text>
+      <text x="20" y="135" class="s-tb">Banco A</text>
+      <text x="20" y="215" class="s-tb">Banco B</text>
+      <path d="M140 40H880" class="s-line"/><path d="M140 130H880" class="s-line"/><path d="M140 210H880" class="s-line"/>
+      <path d="M180 40L230 124" class="s-line" marker-end="url(#a24-4)"/><path d="M180 40L250 204" class="s-line" marker-end="url(#a24-4)"/>
+      <text x="200" y="28" class="s-tm">1. prepare</text>
+      <path d="M300 130L360 46" class="s-line" marker-end="url(#a24-4)"/><path d="M320 210L380 46" class="s-line" marker-end="url(#a24-4)"/>
+      <text x="300" y="100" class="s-tm">2. sim, travei</text>
+      <rect x="400" y="24" width="150" height="32" rx="8" class="s-hot"/><text x="475" y="45" text-anchor="middle" class="s-t s-ton">decide commit</text>
+      <path d="M560 40L620 124" class="s-line" marker-end="url(#a24-4)"/><path d="M560 40L640 204" class="s-line" marker-end="url(#a24-4)"/>
+      <text x="620" y="28" class="s-tm">3. commit</text>
+      <rect x="250" y="146" width="380" height="34" rx="8" class="s-warn"/><text x="440" y="168" text-anchor="middle" class="s-t">se o coordenador cai aqui, A e B ficam travados</text>
+      <text x="440" y="250" text-anchor="middle" class="s-tm">Entre o "sim" e a decisão, os participantes seguram locks e não podem decidir sozinhos.</text>
+    </svg>
+  </div><figcaption>2PC garante atomicidade, mas o participante que votou "sim" fica bloqueado até ouvir o coordenador. XA é o padrão que implementa 2PC entre bancos e filas.</figcaption></figure>
+  <p>Por isso microsserviços quase sempre evitam 2PC: acopla a disponibilidade de todos ao coordenador, segura locks por idas e voltas de rede e muitos componentes modernos (Kafka, APIs HTTP de terceiros) nem participam de XA. Sistemas como o Google Spanner oferecem transações distribuídas consistentes com relógios de alta precisão (TrueTime), mas isso é infraestrutura de banco, não algo que se monta entre serviços.</p>
+
+  <h3>Saga</h3>
+  <p>Proposta por Garcia-Molina e Salem em 1987: uma transação longa vira uma sequência de transações locais, cada uma com uma <b>compensação</b> que desfaz semanticamente o efeito. Ou todas terminam, ou as compensações rodam.</p>
+  <div class="flow">
+    <div class="node"><b>T1 · Reservar</b><small>Conta A: bloqueia R$ 300 (pendente)</small></div>
+    <div class="arr"><span>→</span></div>
+    <div class="node"><b>T2 · Antifraude</b><small>Aprova ou recusa</small></div>
+    <div class="arr"><span>→</span></div>
+    <div class="node"><b>T3 · Creditar</b><small>Conta B em outro serviço</small></div>
+    <div class="arr"><span>→</span></div>
+    <div class="node hot"><b>T4 · Efetivar</b><small>Débito definitivo em A</small></div>
+  </div>
+  <div class="flow">
+    <div class="node bad"><b>Falha em T3</b><small>Conta B encerrada</small></div>
+    <div class="arr"><span>→</span></div>
+    <div class="node bad"><b>C1 · Liberar reserva</b><small>Devolve o valor bloqueado em A</small></div>
+    <div class="arr"><span>→</span></div>
+    <div class="node dim"><b>Avisar cliente</b><small>Transferência não concluída</small></div>
+  </div>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th></th><th>Orquestrada</th><th>Coreografada</th></tr></thead>
+    <tbody>
+      <tr><th>Quem manda</th><td>Um orquestrador diz a cada serviço o próximo passo</td><td>Cada serviço reage a eventos dos outros</td></tr>
+      <tr><th>Visibilidade</th><td class="y">O estado da saga está num lugar só</td><td class="n">Espalhado; difícil saber em que pé está</td></tr>
+      <tr><th>Acoplamento</th><td>Orquestrador conhece todos</td><td>Menor, até virar uma teia de eventos</td></tr>
+      <tr><th>Bom para</th><td>Fluxos de dinheiro com muitos passos e regras</td><td>Fluxos curtos, 2 ou 3 passos</td></tr>
+    </tbody>
+  </table></div>
+  <div class="box warn"><span class="tag">Saga não tem o I do ACID</span><p>Entre T1 e T4, outros veem estados intermediários. Contramedidas que Chris Richardson detalha no livro <em>Microservices Patterns</em> (cap. 4): <b>bloqueio semântico</b> (status PENDENTE que outros respeitam), atualizações comutativas, versão pessimista da ordem dos passos (o arriscado por último), reler o valor antes de efetivar. Em banco, "reservar antes, efetivar depois" é a contramedida clássica.</p></div>
+  <div class="box note"><span class="tag">Anote no caderno</span><ul>
+    <li>Compensação não é rollback: é uma nova transação que desfaz o efeito (e pode falhar, então precisa de retry e idempotência).</li>
+    <li>Passos que não dá para compensar (enviar dinheiro para fora) vão por último.</li>
+    <li>Primeira pergunta de sênior: esses dados precisam mesmo estar em serviços diferentes?</li>
+  </ul></div>
+</div></section>
+
+<section class="sec tint" id="exemplos"><div class="in">
+  <h2>Exemplos práticos</h2>
+
+  <div class="example">
+    <h3>Exemplo 1: transferência entre contas em serviços diferentes, com saga orquestrada</h3>
+    <ol class="steps">
+      <li><h4>Modele o estado da saga</h4><p>Uma tabela no orquestrador guarda cada transferência e o passo em que está. Assim, se o serviço reiniciar, ele retoma de onde parou.</p>
+        <div class="code"><div class="code-h"><span>SQL</span><button type="button">Copiar</button></div><pre><code class="language-sql">CREATE TABLE saga_transferencia (
+  id            UUID PRIMARY KEY,          -- também é a chave de idempotência
+  conta_origem  BIGINT NOT NULL,
+  conta_destino BIGINT NOT NULL,
+  valor         NUMERIC(15,2) NOT NULL,
+  estado        VARCHAR(30) NOT NULL,      -- RESERVADO, CREDITADO, CONCLUIDO, COMPENSANDO, FALHOU
+  atualizado_em TIMESTAMPTZ NOT NULL DEFAULT now()
+);</code></pre></div>
+      </li>
+      <li><h4>Escreva cada passo como comando idempotente</h4>
+        <div class="code"><div class="code-h"><span>Java</span><button type="button">Copiar</button></div><pre><code class="language-java">public void avancar(SagaTransferencia s) {
+    switch (s.estado()) {
+        case INICIADA -&gt; {
+            contas.reservar(s.id(), s.origem(), s.valor());   // mesma chave = mesmo efeito
+            repo.mudarEstado(s.id(), RESERVADO);
+        }
+        case RESERVADO -&gt; {
+            try {
+                contasDestino.creditar(s.id(), s.destino(), s.valor());
+                repo.mudarEstado(s.id(), CREDITADO);
+            } catch (ContaDestinoInvalida e) {
+                repo.mudarEstado(s.id(), COMPENSANDO);        // decide compensar
+            }
+        }
+        case CREDITADO -&gt; {
+            contas.efetivar(s.id());                          // reserva vira débito
+            repo.mudarEstado(s.id(), CONCLUIDO);
+        }
+        case COMPENSANDO -&gt; {
+            contas.liberarReserva(s.id());                    // compensação, também idempotente
+            repo.mudarEstado(s.id(), FALHOU);
+        }
+        default -&gt; { }
+    }
+}</code></pre></div>
+      </li>
+      <li><h4>Garanta que a saga sempre termine</h4><p>Um job varre sagas paradas há mais de N segundos e chama <code>avancar</code> de novo. Como cada passo é idempotente, repetir é seguro. Sagas que falham na compensação vão para uma fila de tratamento manual com alerta.</p></li>
+      <li><h4>Mostre o estado ao cliente</h4><p>O app exibe "em processamento" enquanto o estado não é CONCLUIDO ou FALHOU. O saldo disponível já desconta a reserva desde o passo 1.</p></li>
+    </ol>
+  </div>
+
+  <div class="example">
+    <h3>Exemplo 2: ler a própria escrita logo depois de um PIX</h3>
+    <ol class="steps">
+      <li><h4>Configure duas fontes de dados</h4><p>Uma para o primário, outra para as réplicas. No Spring, um <code>AbstractRoutingDataSource</code> escolhe a fonte pela transação.</p>
+        <div class="code"><div class="code-h"><span>Java</span><button type="button">Copiar</button></div><pre><code class="language-java">public class RoteadorDataSource extends AbstractRoutingDataSource {
+    @Override
+    protected Object determineCurrentLookupKey() {
+        boolean somenteLeitura = TransactionSynchronizationManager.isCurrentTransactionReadOnly();
+        boolean escreveuAgora = SessaoConsistencia.escreveuNosUltimosSegundos(5);
+        // leitura comum vai para réplica; logo após escrever, volta para o primário
+        return (somenteLeitura &amp;&amp; !escreveuAgora) ? "replica" : "primario";
+    }
+}</code></pre></div>
+        <p class="small">Use com <code>LazyConnectionDataSourceProxy</code> para que a conexão só seja escolhida depois de a transação saber se é somente leitura.</p>
+      </li>
+      <li><h4>Marque a escrita na sessão</h4><p>Após o PIX, grave no contexto do usuário (cookie, token ou cache por cliente) o horário ou a posição do log da última escrita. Uma alternativa mais precisa é guardar a LSN do Postgres e só usar a réplica que já a aplicou.</p></li>
+      <li><h4>Monitore o lag</h4><p>Alerta quando o atraso passar do limite que você usou na janela (ex.: 5 s). Acima disso, a janela fixa deixa de proteger.</p></li>
+    </ol>
+  </div>
+
+  <div class="example">
+    <h3>Exemplo 3: explicar CAP com um cenário de partição</h3>
+    <ol class="steps">
+      <li><h4>Descreva a partição</h4><p>O serviço de limites roda em duas regiões e a conexão entre elas cai.</p></li>
+      <li><h4>Decida por operação</h4><p>Consumo de limite do PIX: recusar na região que não alcança o líder (C), porque aceitar nas duas pode estourar o limite. Consulta do limite disponível: responder com o último valor conhecido e um aviso (A).</p></li>
+      <li><h4>Planeje a reconciliação</h4><p>Quando a rede volta, as operações pendentes são reprocessadas, e eventuais estouros geram alerta para tratamento. É o "modo partição e recuperação" que Brewer descreve.</p></li>
+    </ol>
+  </div>
+</div></section>
+
+<section class="sec" id="armadilhas"><div class="in">
+  <h2>Armadilhas que custam dinheiro</h2>
+  <div class="box warn"><span class="tag">@Transactional entre serviços</span><p>Chamar outro serviço por HTTP dentro de um <code>@Transactional</code> não inclui o outro banco na transação. Se o seu commit falhar depois que o outro serviço já gravou, sobra um efeito sem dono.</p></div>
+  <div class="box warn"><span class="tag">Decidir com dado da réplica</span><p>Checar saldo na réplica e debitar no primário. Com lag, duas transferências passam na checagem com o mesmo saldo antigo. A verificação tem que acontecer no primário, na mesma transação e com lock ou condição no UPDATE.</p></div>
+  <div class="box warn"><span class="tag">Failover que "perde" PIX</span><p>Promover uma réplica assíncrona a primário pode descartar escritas já confirmadas ao cliente. Saiba qual é o RPO da sua replicação e por que ele é aceitável.</p></div>
+  <div class="box warn"><span class="tag">Compensação que não é idempotente</span><p>Estornar duas vezes porque a mensagem de compensação foi entregue duas vezes. Toda compensação usa a mesma chave da saga.</p></div>
+  <div class="box warn"><span class="tag">"Somos AP" como desculpa</span><p>Usar consistência eventual para justificar bug em saldo. Eventual é escolha documentada por operação, com tempo de convergência e regra de conflito.</p></div>
+</div></section>
+
+<section class="sec" id="checklist"><div class="in">
+  <h2>O que dominar antes da entrevista</h2>
+  <ul class="check">
+    <li>Definir linearizável, causal, read-your-writes e monotonic reads com um exemplo cada.</li>
+    <li>Explicar por que consistência (modelo) e isolamento (transação) são coisas diferentes.</li>
+    <li>Dizer como conflitos convergem em consistência eventual e por que LWW perde escrita.</li>
+    <li>Explicar replicação síncrona x assíncrona e o que é replication lag.</li>
+    <li>Rotear leituras: primário logo após escrita, réplica para o resto.</li>
+    <li>Explicar o risco de perda de dados num failover com replicação assíncrona.</li>
+    <li>Enunciar CAP corretamente e criticar o "escolha 2 de 3".</li>
+    <li>Explicar PACELC com a troca latência x consistência.</li>
+    <li>Desenhar 2PC e apontar onde ele bloqueia.</li>
+    <li>Desenhar uma saga com compensação e dizer orquestrada x coreografada.</li>
+    <li>Citar duas contramedidas para a falta de isolamento da saga.</li>
+  </ul>
+</div></section>
+
+<section class="sec tint" id="perguntas"><div class="in">
+  <h2>Perguntas para saber responder</h2>
+  <p class="kicker">Tente responder em voz alta antes de abrir. Marque "Sei responder" quando conseguir explicar sem olhar.</p>
+  <div class="qbar">
+    <div class="qmeter"><div class="track"><div class="fill"></div></div><p>0 de 17</p></div>
+    <button class="btn pri" id="q-random" type="button">Sortear uma pergunta</button>
+    <button class="btn" id="q-all" type="button">Abrir todas as respostas</button>
+    <button class="btn" id="q-reset" type="button">Zerar</button>
+  </div>
+  <div class="qlist">
+    <div class="q" id="q-24-1"><details><summary><span class="lvl">Júnior</span><span>O que é consistência eventual?</span></summary>
+      <div class="a"><p>É a garantia de que, se as escritas pararem, todas as cópias do dado acabam iguais. Ela não diz quanto tempo isso leva nem o que uma leitura devolve no meio do caminho, então uma leitura pode trazer valor antigo. É adequada para projeções como extrato, busca e notificações, e inadequada para decidir saldo. Para usá-la bem, é preciso definir o tempo típico de convergência e a regra para resolver conflitos.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-24-2"><details><summary><span class="lvl">Júnior</span><span>O que é uma read replica e qual o principal cuidado ao usá-la?</span></summary>
+      <div class="a"><p>É uma cópia do banco que recebe as mudanças do primário e atende só leituras, para tirar carga dele. Normalmente a replicação é assíncrona (no RDS, por exemplo), então a réplica pode estar atrasada: é o replication lag. O cuidado é não ler da réplica quando a leitura precisa refletir uma escrita recente ou decidir algo, como checar saldo antes de debitar.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-24-3"><details><summary><span class="lvl">Júnior</span><span>Enuncie o teorema CAP.</span></summary>
+      <div class="a"><p>Num sistema distribuído sujeito a partições de rede, quando ocorre uma partição não é possível garantir ao mesmo tempo consistência linearizável e disponibilidade (toda requisição a um nó que está de pé recebe resposta sem erro). Como partições acontecem em redes reais, a escolha é entre C e A durante a partição. Fora dela, dá para ter as duas. O próprio Brewer chamou o "escolha 2 de 3" de enganoso.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-24-4"><details><summary><span class="lvl">Júnior</span><span>Por que o @Transactional não resolve uma transferência entre dois microsserviços?</span></summary>
+      <div class="a"><p>Porque ele controla a transação de uma conexão com um banco, no processo atual. A chamada HTTP ao outro serviço grava em outro banco, que não faz parte desse commit. Se uma ponta falha depois que a outra gravou, sobra inconsistência. Para isso usa-se saga com compensações, ou se reavalia a fronteira dos serviços para que os dados que precisam ser atômicos fiquem juntos.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-24-5"><details><summary><span class="lvl">Júnior</span><span>Qual a diferença entre replicação síncrona e assíncrona?</span></summary>
+      <div class="a"><p>Na síncrona, o primário só confirma a escrita depois que a cópia gravou: não perde dado se o primário cair, mas cada escrita fica mais lenta e pode travar se a cópia estiver fora. Na assíncrona, o primário confirma e envia depois: é rápida, mas a cópia fica para trás e um failover pode perder as últimas escritas. No RDS, o standby do Multi-AZ é síncrono e as read replicas são assíncronas.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-24-6"><details><summary><span class="lvl p">Pleno</span><span>O que é linearizabilidade e como ela difere de serializabilidade?</span></summary>
+      <div class="a"><p>Linearizabilidade é uma garantia sobre operações em um objeto: o sistema age como se houvesse uma cópia só e cada operação ocorresse num instante entre o pedido e a resposta, respeitando o tempo real. Serializabilidade é uma garantia de isolamento de transações: o resultado equivale a executá-las em alguma ordem serial, que não precisa respeitar o tempo real. Um banco pode ser serializável e ainda deixar uma leitura ver dado antigo. A combinação das duas é chamada de strict serializability.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-24-7"><details><summary><span class="lvl p">Pleno</span><span>O cliente faz um PIX e, ao abrir o extrato, a transação não aparece. O que provavelmente aconteceu e como resolver?</span></summary>
+      <div class="a"><p>O extrato foi lido de uma réplica atrasada em relação à escrita, violando read-your-writes. Soluções: rotear leituras do próprio usuário para o primário por alguns segundos após uma escrita; guardar a posição do log da escrita e só usar réplicas que já passaram dela; ou fixar a sessão numa réplica e esperar ela alcançar. Também vale monitorar o lag e tirar réplicas atrasadas do balanceamento.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-24-8"><details><summary><span class="lvl p">Pleno</span><span>O que é monotonic reads e qual bug ele evita?</span></summary>
+      <div class="a"><p>É a garantia de que, depois de ver uma versão do dado, o mesmo cliente nunca vê uma versão mais antiga. Sem ela, duas leituras seguidas que caem em réplicas com atrasos diferentes podem mostrar o saldo novo e depois o antigo, como se o dinheiro voltasse. Resolve-se fixando o cliente numa réplica ou passando a versão mínima já vista em cada leitura.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-24-9"><details><summary><span class="lvl p">Pleno</span><span>Por que dizer que um banco é "CP" ou "AP" costuma ser enganoso?</span></summary>
+      <div class="a"><p>Porque o C do CAP é só linearizabilidade e o A exige que todo nó vivo responda sem erro, definições bem estreitas. Muitos sistemas não oferecem nenhuma das duas por completo, outros mudam conforme configuração, e operações diferentes do mesmo sistema têm garantias diferentes. Kleppmann sugere abandonar os rótulos e falar em garantias precisas por operação, além de latência, que o CAP ignora.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-24-10"><details><summary><span class="lvl p">Pleno</span><span>Explique PACELC e por que ele é mais útil no dia a dia que o CAP.</span></summary>
+      <div class="a"><p>PACELC, de Daniel Abadi: com partição (P), troca-se disponibilidade (A) por consistência (C); senão (E), troca-se latência (L) por consistência (C). É mais útil porque partição é rara, mas a troca de latência acontece em toda escrita: esperar réplicas confirmarem deixa a operação mais lenta. Dynamo e Cassandra no padrão são PA/EL; VoltDB e HBase são PC/EC.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-24-11"><details><summary><span class="lvl p">Pleno</span><span>Como funciona o two-phase commit e qual é o seu problema?</span></summary>
+      <div class="a"><p>Um coordenador pede aos participantes que se preparem; cada um grava o necessário, trava os recursos e vota sim ou não. Se todos votarem sim, o coordenador manda commit; senão, abort. O problema é o bloqueio: quem votou sim não pode decidir sozinho e fica com locks presos se o coordenador cair, além de cada transação pagar várias idas e voltas de rede. Por isso microsserviços o evitam, e muitos componentes nem participam de XA.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-24-12"><details><summary><span class="lvl p">Pleno</span><span>O que é uma saga e o que é uma transação de compensação?</span></summary>
+      <div class="a"><p>Saga é uma transação longa quebrada em transações locais em sequência, cada uma com uma compensação; ou todas concluem, ou as compensações desfazem o que foi feito. A compensação não é rollback: é uma nova operação que reverte o efeito de negócio, como liberar uma reserva ou estornar um crédito, e o estado final pode não ser idêntico ao inicial. Compensações também podem falhar, então precisam de retry e idempotência.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-24-13"><details><summary><span class="lvl p">Pleno</span><span>Saga orquestrada ou coreografada: qual você escolheria para uma transferência entre bancos?</span></summary>
+      <div class="a"><p>Orquestrada. Num fluxo de dinheiro com vários passos e regras, um orquestrador com o estado da saga persistido deixa claro em que passo cada transferência está, facilita retomar após falha, auditar e tratar casos manuais. Coreografia espalha esse estado por eventos de vários serviços e fica difícil de rastrear. Coreografia faz sentido em fluxos curtos, com dois ou três passos e pouca regra.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-24-14"><details><summary><span class="lvl p">Pleno</span><span>Saga não tem isolamento. Como você evita que outra operação veja um estado intermediário perigoso?</span></summary>
+      <div class="a"><p>Com contramedidas semânticas. A principal é o bloqueio semântico: marcar o recurso como PENDENTE (ex.: valor reservado) para que outras operações respeitem. Outras: ordenar os passos para que os não compensáveis venham por último, reler o valor antes de efetivar, usar atualizações comutativas e versionar registros. Em banco, reservar o valor primeiro e efetivar no fim impede que o mesmo saldo seja usado em duas transferências.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-24-15"><details><summary><span class="lvl p">Pleno</span><span>Quais os riscos de promover uma réplica assíncrona a primário?</span></summary>
+      <div class="a"><p>Escritas já confirmadas ao cliente que ainda não tinham chegado à réplica são perdidas. Se o antigo primário voltar achando que ainda é primário, pode haver dois líderes aceitando escrita (split brain), e IDs gerados podem colidir. A mitigação passa por conhecer o RPO aceitável, usar replicação síncrona ou semissíncrona para dados críticos, cercar o antigo líder (fencing) e reconciliar as transações perdidas a partir de logs.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-24-16"><details><summary><span class="lvl p">Pleno</span><span>Em consistência eventual com várias réplicas aceitando escrita, como resolver conflitos?</span></summary>
+      <div class="a"><p>Opções: last-write-wins pelo timestamp, simples mas que descarta escritas em silêncio e depende de relógios; detectar concorrência com vector clocks e deixar a aplicação fundir as versões; ou usar CRDTs, estruturas cuja fusão sempre converge, como contadores e conjuntos. Para dinheiro, o melhor é evitar o conflito: uma única fonte de verdade por conta, com escrita coordenada.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-24-17"><details><summary><span class="lvl p">Pleno</span><span>Em uma partição de rede entre duas regiões, como seu serviço de limites de PIX deve se comportar?</span></summary>
+      <div class="a"><p>Decido por operação. Consumir limite exige consistência: a região que não alcança o líder recusa, porque aceitar nas duas pode estourar o limite do cliente. Consultar o limite pode responder com o último valor conhecido e um aviso. Ao voltar a rede, reconcilio operações pendentes e alerto sobre divergências. É o roteiro de Brewer: detectar a partição, operar num modo restrito e recuperar depois.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+  </div>
+</div></section>
+
+<section class="sec" id="fontes"><div class="in">
+  <h2>Fontes para aprofundar</h2>
+  <ol class="src">
+    <li><a href="https://jepsen.io/consistency/models">Consistency Models</a> <span>Jepsen: mapa dos modelos e quais podem ficar disponíveis numa partição</span></li>
+    <li><a href="https://www.infoq.com/articles/cap-twelve-years-later-how-the-rules-have-changed/">CAP Twelve Years Later: How the "Rules" Have Changed</a> <span>Eric Brewer, 2012: por que o "2 de 3" engana e o modo partição</span></li>
+    <li><a href="https://martin.kleppmann.com/2015/05/11/please-stop-calling-databases-cp-or-ap.html">Please stop calling databases CP or AP</a> <span>Martin Kleppmann: definições exatas do CAP e o problema dos rótulos</span></li>
+    <li><a href="https://www.cs.umd.edu/~abadi/papers/abadi-pacelc.pdf">Consistency Tradeoffs in Modern Distributed Database System Design</a> <span>Daniel Abadi, IEEE Computer 2012: PACELC</span></li>
+    <li><a href="https://www.cs.cornell.edu/andru/cs711/2002fa/reading/sagas.pdf">Sagas</a> <span>Garcia-Molina e Salem, 1987: o paper original</span></li>
+    <li><a href="https://microservices.io/patterns/data/saga.html">Pattern: Saga</a> <span>Chris Richardson: orquestração, coreografia e falta de isolamento</span></li>
+    <li><a href="https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_ReadRepl.html">Working with DB instance read replicas</a> <span>AWS: replicação assíncrona e diferença para Multi-AZ</span></li>
+    <li><a href="https://dataintensive.net/">Designing Data-Intensive Applications</a> <span>Martin Kleppmann: capítulos 5 (replicação), 7 (transações) e 9 (consistência e consenso)</span></li>
+  </ol>
+</div></section>
+</main>
+
+<nav class="pager" data-current="24"></nav>
+<footer class="foot">Trilha Backend Java · material de estudo. Confira versões e detalhes nas fontes oficiais.</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="trilha.js"></script>
+</body>
+</html>

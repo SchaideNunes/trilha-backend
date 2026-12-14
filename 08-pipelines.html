@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pipelines de CI/CD</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="trilha.css">
+</head>
+<body data-mod="08">
+
+<header class="hero">
+  <nav class="line" data-current="08"><a href="index.html">← Trilha</a></nav>
+  <div class="in">
+    <h1>Pipelines de CI/CD: do commit à produção sem susto</h1>
+    <p class="lede">Num banco, ninguém sobe código "na mão". Todo PIX, toda transferência passa por uma esteira automatizada que compila, testa, verifica segurança e só então promove o mesmo artefato até produção. Você não precisa construir a esteira do zero, mas precisa saber disparar, ler, reexecutar e investigar quando ela quebra.</p>
+    <div class="facts">
+      <div><b>~8 h</b><span>de estudo estimado</span></div>
+      <div><b>15</b><span>perguntas de entrevista</span></div>
+      <div><b>Júnior → Pleno</b><span>operar e entender</span></div>
+    </div>
+    <figure class="pic">
+      <figure class="diagram"><div class="scroll">
+        <svg viewBox="0 0 960 305" role="img" aria-label="Pipeline: commit, build, testes, qualidade e segurança, imagem Docker; depois deploy em dev, hml, aprovação manual e produção; se falhar, o PR é bloqueado">
+          <defs>
+            <marker id="a08-1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="s-arrow"/></marker>
+            <marker id="a08-2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--coral)"/></marker>
+          </defs>
+          <text x="20" y="52" class="s-tm">Integração contínua (CI): roda a cada push e a cada pull request</text>
+          <rect x="20" y="70" width="110" height="70" rx="12" class="s-mist"/>
+          <text x="75" y="101" text-anchor="middle" class="s-tb">Commit / PR</text>
+          <text x="75" y="123" text-anchor="middle" class="s-tm">gatilho</text>
+          <path d="M130 105H157" class="s-line" marker-end="url(#a08-1)"/>
+          <rect x="160" y="70" width="120" height="70" rx="12" class="s-box"/>
+          <text x="220" y="101" text-anchor="middle" class="s-tb">Build</text>
+          <text x="220" y="123" text-anchor="middle" class="s-tm">mvn package</text>
+          <path d="M280 105H307" class="s-line" marker-end="url(#a08-1)"/>
+          <rect x="310" y="70" width="135" height="70" rx="12" class="s-box"/>
+          <text x="377" y="101" text-anchor="middle" class="s-tb">Testes</text>
+          <text x="377" y="123" text-anchor="middle" class="s-tm">unit + integração</text>
+          <path d="M445 105H472" class="s-line" marker-end="url(#a08-1)"/>
+          <rect x="475" y="70" width="185" height="70" rx="12" class="s-box"/>
+          <text x="567" y="101" text-anchor="middle" class="s-tb">Qualidade e segurança</text>
+          <text x="567" y="123" text-anchor="middle" class="s-tm">Sonar, SCA, SAST</text>
+          <path d="M660 105H687" class="s-line" marker-end="url(#a08-1)"/>
+          <rect x="690" y="70" width="170" height="70" rx="12" class="s-box"/>
+          <text x="775" y="101" text-anchor="middle" class="s-tb">Imagem Docker</text>
+          <text x="775" y="123" text-anchor="middle" class="s-tm">tag + push no ECR</text>
+          <path d="M377 140V160H155V197" class="s-rline s-dash" marker-end="url(#a08-2)"/>
+          <path d="M775 140V176H395V197" class="s-gline" marker-end="url(#a08-1)"/>
+          <rect x="20" y="200" width="270" height="64" rx="12" class="s-warn"/>
+          <text x="155" y="228" text-anchor="middle" class="s-tb">Falhou em qualquer etapa?</text>
+          <text x="155" y="250" text-anchor="middle" class="s-tc">esteira para, PR bloqueado, autor avisado</text>
+          <rect x="330" y="200" width="130" height="64" rx="12" class="s-box"/>
+          <text x="395" y="228" text-anchor="middle" class="s-tb">Deploy dev</text>
+          <text x="395" y="250" text-anchor="middle" class="s-tm">automático</text>
+          <path d="M460 232H487" class="s-line" marker-end="url(#a08-1)"/>
+          <rect x="490" y="200" width="130" height="64" rx="12" class="s-box"/>
+          <text x="555" y="228" text-anchor="middle" class="s-tb">Deploy hml</text>
+          <text x="555" y="250" text-anchor="middle" class="s-tm">testes de aceite</text>
+          <path d="M620 232H647" class="s-line" marker-end="url(#a08-1)"/>
+          <rect x="650" y="200" width="120" height="64" rx="12" class="s-box s-dash"/>
+          <text x="710" y="228" text-anchor="middle" class="s-tb">Aprovação</text>
+          <text x="710" y="250" text-anchor="middle" class="s-tm">humana</text>
+          <path d="M770 232H797" class="s-line" marker-end="url(#a08-1)"/>
+          <rect x="800" y="200" width="140" height="64" rx="12" class="s-hot"/>
+          <text x="870" y="228" text-anchor="middle" class="s-tb s-ton">Deploy prod</text>
+          <text x="870" y="250" text-anchor="middle" class="s-t s-ton">canary → 100%</text>
+          <text x="330" y="292" class="s-tm">Entrega contínua (CD): o mesmo artefato é promovido de ambiente em ambiente</text>
+        </svg>
+      </div></figure>
+      <figcaption>A esteira de um serviço de transferências: a parte de cima roda em todo push; a de baixo promove a mesma imagem até produção, com um portão humano antes do cliente.</figcaption>
+    </figure>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Seções"><div class="in scroll">
+  <a href="#porque">Por que importa</a>
+  <a href="#conceitos">Conceitos</a>
+  <a href="#exemplos">Exemplos práticos</a>
+  <a href="#armadilhas">Armadilhas</a>
+  <a href="#checklist">Checklist</a>
+  <a href="#perguntas">Perguntas</a>
+  <a href="#aulas">Aulas de universidades</a>
+  <a href="#fontes">Fontes</a>
+</div></nav>
+
+<main>
+<section class="sec" id="porque"><div class="in">
+  <h2>No banco, a esteira é o único caminho até produção</h2>
+  <div class="split">
+    <div>
+      <p>Instituições financeiras são auditadas. Precisam provar quem mudou o quê, quando, com qual teste e quem aprovou. A esteira de CI/CD é essa prova: cada execução fica registrada com o commit, os logs, os relatórios de teste e a aprovação.</p>
+      <p>Ela também é a rede de segurança do time. Um bug no cálculo de tarifa que escapa para produção pode cobrar errado milhares de clientes em minutos. A esteira barra o problema no PR, quando custa 5 minutos para corrigir, e não depois, quando custa um incidente.</p>
+      <p>O amigo sênior disse "saber executar pelo menos". Na prática isso significa: abrir a execução, entender em qual etapa falhou, ler o log certo, decidir se é problema do seu código, de teste instável ou de infraestrutura, e reexecutar ou corrigir.</p>
+      <div class="box analogy"><span class="tag">Analogia</span><p>Pense numa linha de montagem de carros com inspeção em cada estação. O carro (seu artefato) só avança se passar na estação atual. Ninguém pinta um carro que reprovou no teste de freio, e o carro que chega à concessionária é exatamente o mesmo que passou na inspeção, não um "parecido" montado de novo.</p></div>
+    </div>
+    <div>
+      <div class="box tip"><span class="tag">Na entrevista</span><p>Mostre que você entende o fluxo inteiro (CI, entrega, deploy), que sabe investigar falha com método e que conhece práticas seguras: artefato imutável, segredos fora do código, OIDC em vez de chave fixa, deploy gradual e rollback rápido. Citar as métricas DORA mostra visão de pleno.</p></div>
+      <div class="box note"><span class="tag">Anote no caderno</span><ul>
+        <li>CI = integrar e validar código toda hora.</li>
+        <li>Continuous Delivery = sempre pronto para ir a produção, com botão humano.</li>
+        <li>Continuous Deployment = vai sozinho para produção se tudo passar.</li>
+        <li>Build uma vez, promova o mesmo artefato.</li>
+      </ul></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec" id="conceitos"><div class="in">
+  <h2>Conceitos fundamentais</h2>
+  <p class="kicker">Vocabulário que aparece em qualquer ferramenta: GitHub Actions, GitLab CI, Jenkins ou AWS CodePipeline mudam a sintaxe, não as ideias.</p>
+
+  <h3>CI, Continuous Delivery e Continuous Deployment são três degraus</h3>
+  <div class="flow">
+    <div class="node"><b>Integração contínua</b><small>Todo push compila e roda testes. Objetivo: descobrir cedo que algo quebrou.</small></div>
+    <div class="arr"><span>→</span></div>
+    <div class="node"><b>Entrega contínua</b><small>Todo commit aprovado vira um artefato pronto para produção. Alguém aperta o botão.</small></div>
+    <div class="arr"><span>→</span></div>
+    <div class="node hot"><b>Implantação contínua</b><small>Sem botão: passou em tudo, vai para produção automaticamente.</small></div>
+  </div>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Prática</th><th>O que automatiza</th><th>Decisão humana</th><th>Comum em banco?</th></tr></thead>
+    <tbody>
+      <tr><th>Integração contínua</th><td>Build, testes, análise estática a cada push</td><td>Revisão do PR</td><td class="y">Sempre</td></tr>
+      <tr><th>Entrega contínua</th><td>Tudo até ter o artefato pronto e testado em hml</td><td>Aprovação para produção</td><td class="y">Muito comum</td></tr>
+      <tr><th>Implantação contínua</th><td>Inclusive o deploy em produção</td><td>Nenhuma no caminho feliz</td><td>Em serviços menos críticos, com canary e feature flags</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>Anatomia de um pipeline</h3>
+  <p>As peças se encaixam em camadas. O nome muda por ferramenta (no Jenkins "stage", no GitHub Actions "job"), mas o desenho é este:</p>
+  <div class="layers">
+    <div class="hot"><b>Gatilho</b><span>O que dispara: push, pull request, tag, agendamento (cron) ou disparo manual.</span></div>
+    <div><b>Pipeline / workflow</b><span>O arquivo versionado no repositório que descreve tudo (.github/workflows/*.yml, .gitlab-ci.yml, Jenkinsfile).</span></div>
+    <div><b>Job / stage</b><span>Um bloco de trabalho que roda isolado numa máquina. Jobs podem rodar em paralelo ou depender uns dos outros.</span></div>
+    <div><b>Step</b><span>Um comando (mvn test) ou uma ação pronta (fazer checkout, configurar Java) dentro do job, em sequência.</span></div>
+    <div class="dim"><b>Runner / agent</b><span>A máquina que executa o job: hospedada pelo fornecedor ou da própria empresa (self-hosted), comum em bancos por rede e compliance.</span></div>
+  </div>
+  <dl class="terms">
+    <dt>Artefato</dt><dd>O produto do build que será implantado: um .jar, uma imagem Docker, um relatório. Fica guardado (registry, storage) e é identificado por versão ou hash.</dd>
+    <dt>Cache</dt><dd>Reaproveita coisas caras de baixar entre execuções, como as dependências do Maven em ~/.m2. Deixa a esteira rápida, mas não é artefato: pode sumir a qualquer momento.</dd>
+    <dt>Variáveis e segredos</dt><dd>Variáveis guardam configuração (região, nome do cluster). Segredos guardam o que não pode vazar (tokens, senhas) e são mascarados nos logs. Nunca ficam no código.</dd>
+    <dt>Ambientes</dt><dd>dev, hml (homologação ou staging) e prod. Cada um com suas variáveis, segredos e regras de proteção, como aprovação obrigatória ou janela de deploy.</dd>
+    <dt>Aprovação manual</dt><dd>Um portão que pausa a esteira até uma pessoa autorizada aprovar. Em banco costuma exigir alguém diferente de quem escreveu o código (segregação de funções).</dd>
+    <dt>Matrix</dt><dd>Roda o mesmo job com combinações diferentes, por exemplo testes em Java 21 e Java 25, em paralelo.</dd>
+  </dl>
+  <div class="box note"><span class="tag">Anote no caderno</span><ul>
+    <li>Pipeline é código: fica no repositório, passa por revisão e tem histórico.</li>
+    <li>Job roda isolado; para passar arquivos de um job a outro use artefatos.</li>
+    <li>Cache acelera; artefato é o que você entrega.</li>
+  </ul></div>
+
+  <h3>As etapas típicas de um serviço Java</h3>
+  <ol class="tl">
+    <li><div class="v">1<small>checkout</small></div><div><h4>Baixar o código</h4><p>Exatamente o commit que disparou a execução. Reexecutar uma esteira usa o mesmo commit, não o código mais novo.</p></div></li>
+    <li><div class="v">2<small>build</small></div><div><h4>Compilar e empacotar</h4><p><code>./mvnw -B verify</code> ou <code>./gradlew build</code>. Use o wrapper do projeto para garantir a mesma versão do Maven/Gradle em qualquer máquina.</p></div></li>
+    <li><div class="v">3<small>testes</small></div><div><h4>Unitários e de integração</h4><p>Unitários rápidos primeiro. Integração com banco e Kafka reais via Testcontainers. Relatórios do Surefire/Failsafe ficam como artefato.</p></div></li>
+    <li><div class="v">4<small>qualidade</small></div><div><h4>Análise estática e cobertura</h4><p>SonarQube (ou similar) avalia bugs, code smells, duplicação e cobertura e aplica um quality gate: se não passar, a esteira para.</p></div></li>
+    <li class="hot"><div class="v">5<small>segurança</small></div><div><h4>SCA, SAST e scan de imagem</h4><p>SCA verifica vulnerabilidades em dependências (bibliotecas com CVE). SAST analisa seu código. O scan de imagem verifica o sistema operacional da imagem. Tema central em banco.</p></div></li>
+    <li><div class="v">6<small>imagem</small></div><div><h4>Construir e publicar a imagem</h4><p>Docker build, tag com o SHA do commit ou a versão, push no registry (Amazon ECR, por exemplo).</p></div></li>
+    <li><div class="v">7<small>deploy</small></div><div><h4>Promover entre ambientes</h4><p>dev automático, hml com testes de aceite, prod com aprovação e estratégia gradual (canary, blue/green ou rolling).</p></div></li>
+  </ol>
+
+  <h3>GitHub Actions na prática</h3>
+  <p>É o que você mais vai ver em vagas e projetos pessoais. O workflow é um YAML em <code>.github/workflows/</code>.</p>
+  <dl class="terms">
+    <dt><code>on</code></dt><dd>Gatilhos: <code>push</code>, <code>pull_request</code>, <code>workflow_dispatch</code> (botão "Run workflow", com inputs), <code>schedule</code> (cron), <code>release</code>.</dd>
+    <dt><code>jobs</code></dt><dd>Cada job tem <code>runs-on</code> (a máquina), <code>steps</code> e opcionalmente <code>needs</code> (depende de outro job) e <code>environment</code> (dev, hml, prod com regras de proteção).</dd>
+    <dt><code>uses</code></dt><dd>Usa uma action pronta, como <code>actions/checkout</code> ou <code>actions/setup-java</code>. Fixe a versão; em ambiente sensível, fixe pelo SHA completo do commit.</dd>
+    <dt><code>run</code></dt><dd>Executa comandos de shell no runner.</dd>
+    <dt><code>secrets</code> e <code>vars</code></dt><dd>Acessados por <code>${{ secrets.NOME }}</code> e <code>${{ vars.NOME }}</code>. Segredos aparecem como *** nos logs.</dd>
+    <dt><code>permissions</code></dt><dd>Define o que o token automático do workflow pode fazer. Comece pelo mínimo (<code>contents: read</code>) e libere só o necessário.</dd>
+  </dl>
+
+  <h3>OIDC: a esteira entra na AWS sem chave guardada</h3>
+  <p>O jeito antigo era criar um usuário IAM, gerar access key e salvar como segredo no GitHub. Se vazar, alguém tem acesso à sua conta AWS até alguém perceber. Com OpenID Connect, o GitHub emite um token de curta duração para cada execução, e a AWS troca esse token por credenciais temporárias de uma role. Nada fica guardado.</p>
+  <div class="flow">
+    <div class="node"><b>Job do GitHub</b><small>pede um token OIDC (precisa de <code>id-token: write</code>)</small></div>
+    <div class="arr"><span>→</span><small>JWT assinado</small></div>
+    <div class="node"><b>AWS STS</b><small>confere a trust policy: este repositório, esta branch ou este ambiente?</small></div>
+    <div class="arr"><span>→</span><small>credenciais temporárias</small></div>
+    <div class="node hot"><b>Deploy</b><small>push no ECR, atualizar o serviço; credencial expira sozinha</small></div>
+  </div>
+  <div class="box analogy"><span class="tag">Analogia</span><p>É a diferença entre dar a chave do prédio para o entregador (access key permanente) e a portaria liberar a entrada dele só naquele horário, para aquele apartamento, conferindo o crachá da empresa (OIDC com trust policy).</p></div>
+  <div class="box warn"><span class="tag">Armadilha</span><p>A trust policy precisa restringir o campo <code>sub</code> do token (por exemplo <code>repo:banco/transferencias:environment:prod</code>). Sem essa condição, qualquer repositório poderia assumir a role.</p></div>
+
+  <h3>GitLab CI, Jenkins e AWS CodePipeline em uma olhada</h3>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Ferramenta</th><th>Onde fica a definição</th><th>Como pensa</th><th>Quando você encontra</th></tr></thead>
+    <tbody>
+      <tr><th>GitHub Actions</th><td><code>.github/workflows/*.yml</code></td><td>Workflows com jobs e steps; marketplace enorme de actions</td><td>Repositórios no GitHub, startups, projetos open source</td></tr>
+      <tr><th>GitLab CI</th><td><code>.gitlab-ci.yml</code></td><td>Lista de <code>stages</code> em ordem; jobs pertencem a um stage; <code>rules</code> decidem quando rodam</td><td>Empresas com GitLab self-managed, muitos bancos e fintechs</td></tr>
+      <tr><th>Jenkins</th><td><code>Jenkinsfile</code> (declarativo, em Groovy)</td><td><code>pipeline</code> → <code>stages</code> → <code>steps</code>; roda em agents; muito extensível por plugins</td><td>Empresas grandes e antigas; ainda comum em banco</td></tr>
+      <tr><th>AWS CodePipeline</th><td>Console, CloudFormation/CDK</td><td>Orquestra etapas de origem, build (CodeBuild) e deploy dentro da AWS</td><td>Times que querem ficar 100% no ecossistema AWS</td></tr>
+    </tbody>
+  </table></div>
+  <div class="code"><div class="code-h"><span>GitLab CI · a mesma ideia em outra sintaxe</span><button type="button">Copiar</button></div><pre><code class="language-yaml">stages: [build, test, deploy]   # a ordem dos estágios
+
+build:
+  stage: build
+  image: maven:3.9-eclipse-temurin-21
+  script: ./mvnw -B -DskipTests package
+  artifacts:
+    paths: [target/*.jar]         # passa o jar para os próximos jobs
+
+test:
+  stage: test
+  image: maven:3.9-eclipse-temurin-21
+  script: ./mvnw -B verify
+
+deploy_prod:
+  stage: deploy
+  script: ./scripts/deploy.sh prod
+  environment: production
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main"
+      when: manual               # botão de aprovação</code></pre></div>
+  <div class="code"><div class="code-h"><span>Jenkinsfile declarativo · leitura rápida</span><button type="button">Copiar</button></div><pre><code class="language-groovy">pipeline {
+  agent any
+  stages {
+    stage('Build')  { steps { sh './mvnw -B -DskipTests package' } }
+    stage('Testes') { steps { sh './mvnw -B verify' } }
+    stage('Deploy prod') {
+      when { branch 'main' }
+      steps {
+        input message: 'Aprovar deploy em produção?'   // pausa até alguém aprovar
+        sh './scripts/deploy.sh prod'
+      }
+    }
+  }
+  post { failure { echo 'Avisar o time: esteira quebrou' } }
+}</code></pre></div>
+
+  <h3>Estratégias de deploy: como trocar a versão sem derrubar o PIX</h3>
+  <figure class="diagram"><div class="scroll">
+    <svg viewBox="0 0 960 270" role="img" aria-label="Três estratégias: rolling troca instâncias aos poucos; blue/green mantém dois ambientes e vira o tráfego; canary manda uma pequena fatia para a versão nova">
+      <defs><marker id="a08-3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="s-arrow"/></marker></defs>
+      <text x="160" y="32" text-anchor="middle" class="s-tb">Rolling update</text>
+      <rect x="100" y="50" width="120" height="38" rx="10" class="s-mist"/>
+      <text x="160" y="74" text-anchor="middle" class="s-t">Load balancer</text>
+      <path d="M160 88L55 145M160 88L125 145M160 88L195 145M160 88L265 145" class="s-line" marker-end="url(#a08-3)"/>
+      <rect x="25" y="148" width="60" height="50" rx="10" class="s-hot"/><text x="55" y="178" text-anchor="middle" class="s-tb s-ton">v2</text>
+      <rect x="95" y="148" width="60" height="50" rx="10" class="s-hot"/><text x="125" y="178" text-anchor="middle" class="s-tb s-ton">v2</text>
+      <rect x="165" y="148" width="60" height="50" rx="10" class="s-box"/><text x="195" y="178" text-anchor="middle" class="s-tb">v1</text>
+      <rect x="235" y="148" width="60" height="50" rx="10" class="s-box"/><text x="265" y="178" text-anchor="middle" class="s-tb">v1</text>
+      <text x="160" y="228" text-anchor="middle" class="s-tm">troca instância por instância</text>
+      <text x="160" y="248" text-anchor="middle" class="s-tm">v1 e v2 convivem durante a troca</text>
+
+      <text x="480" y="32" text-anchor="middle" class="s-tb">Blue/green</text>
+      <rect x="420" y="50" width="120" height="38" rx="10" class="s-mist"/>
+      <text x="480" y="74" text-anchor="middle" class="s-t">Load balancer</text>
+      <path d="M480 88L560 145" class="s-gline" marker-end="url(#a08-3)"/>
+      <path d="M480 88L400 145" class="s-line s-dash"/>
+      <text x="548" y="118" class="s-t">100%</text>
+      <text x="352" y="118" class="s-tm">0%</text>
+      <rect x="340" y="148" width="125" height="50" rx="10" class="s-box"/><text x="402" y="178" text-anchor="middle" class="s-tb">Blue · v1</text>
+      <rect x="495" y="148" width="125" height="50" rx="10" class="s-hot"/><text x="557" y="178" text-anchor="middle" class="s-tb s-ton">Green · v2</text>
+      <text x="480" y="228" text-anchor="middle" class="s-tm">dois ambientes completos; vira a chave</text>
+      <text x="480" y="248" text-anchor="middle" class="s-tm">rollback = virar de volta para o blue</text>
+
+      <text x="800" y="32" text-anchor="middle" class="s-tb">Canary</text>
+      <rect x="740" y="50" width="120" height="38" rx="10" class="s-mist"/>
+      <text x="800" y="74" text-anchor="middle" class="s-t">Load balancer</text>
+      <path d="M800 88L750 145" class="s-line" marker-end="url(#a08-3)"/>
+      <path d="M800 88L890 145" class="s-gline" marker-end="url(#a08-3)"/>
+      <rect x="665" y="148" width="170" height="50" rx="10" class="s-box"/><text x="750" y="178" text-anchor="middle" class="s-tb">v1 · 95%</text>
+      <rect x="845" y="148" width="95" height="50" rx="10" class="s-hot"/><text x="892" y="178" text-anchor="middle" class="s-tb s-ton">v2 · 5%</text>
+      <text x="800" y="228" text-anchor="middle" class="s-tm">fatia pequena de tráfego real</text>
+      <text x="800" y="248" text-anchor="middle" class="s-tm">mede erros e latência, depois amplia</text>
+    </svg>
+  </div><figcaption>As três estratégias mais cobradas. Em todas, a versão nova só recebe tráfego depois de passar nos health checks.</figcaption></figure>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Estratégia</th><th>Custo de infraestrutura</th><th>Velocidade do rollback</th><th>Risco para o cliente</th><th>Cuidado principal</th></tr></thead>
+    <tbody>
+      <tr><th>Rolling</th><td class="y">Baixo</td><td>Médio: refaz o rolling para trás</td><td>Médio</td><td>v1 e v2 rodam juntas: API e banco precisam ser compatíveis</td></tr>
+      <tr><th>Blue/green</th><td class="n">Alto: dois ambientes</td><td class="y">Imediato</td><td>Baixo</td><td>Banco de dados é compartilhado: migração precisa servir às duas versões</td></tr>
+      <tr><th>Canary</th><td>Médio</td><td class="y">Rápido: tira a fatia</td><td class="y">Muito baixo</td><td>Precisa de métricas boas para decidir se amplia ou volta</td></tr>
+    </tbody>
+  </table></div>
+  <dl class="terms">
+    <dt>Rollback</dt><dd>Voltar para a versão anterior. Rápido quando você reimplanta o artefato antigo, que já existe no registry. Lento e arriscado quando precisa recompilar.</dd>
+    <dt>Roll forward</dt><dd>Corrigir com uma versão nova em vez de voltar. Útil quando voltar é impossível, por exemplo depois de uma migração de banco que não tem volta.</dd>
+    <dt>Feature flag</dt><dd>Um liga/desliga em tempo de execução. Permite implantar o código desligado e liberar depois, para 1% dos clientes ou só para funcionários. Separa "deploy" (técnico) de "release" (negócio).</dd>
+  </dl>
+  <div class="box analogy"><span class="tag">Analogia</span><p>Canary vem dos canários que mineiros levavam para a mina: se o pássaro passasse mal, havia gás e todos saíam antes de se machucar. A versão nova é o canário: uma fatia pequena de clientes mostra o problema antes que todos sejam afetados.</p></div>
+
+  <h3>Versionamento e estratégia de branches</h3>
+  <p><strong>Versionamento semântico</strong> usa <code>MAIOR.MENOR.CORREÇÃO</code>: muda MAIOR quando quebra compatibilidade (um campo obrigatório novo na API), MENOR quando adiciona algo compatível, CORREÇÃO quando só corrige. A esteira costuma publicar a release quando alguém cria uma tag <code>v2.4.1</code>.</p>
+  <figure class="diagram"><div class="scroll">
+    <svg viewBox="0 0 960 230" role="img" aria-label="Trunk-based: branches curtas voltam rápido para a main. GitFlow: branches main, develop, feature e release de vida longa">
+      <text x="30" y="30" class="s-tb">Trunk-based development</text>
+      <path d="M40 120H450" class="s-gline"/>
+      <path d="M80 120Q95 75 125 75H150Q170 75 182 120" class="s-line"/>
+      <path d="M220 120Q235 75 265 75H285Q305 75 315 120" class="s-line"/>
+      <path d="M345 120Q360 75 385 75H400Q415 75 425 120" class="s-line"/>
+      <circle cx="80" cy="120" r="6" class="s-hot"/><circle cx="182" cy="120" r="6" class="s-hot"/><circle cx="220" cy="120" r="6" class="s-hot"/><circle cx="315" cy="120" r="6" class="s-hot"/><circle cx="345" cy="120" r="6" class="s-hot"/><circle cx="425" cy="120" r="6" class="s-hot"/>
+      <text x="40" y="148" class="s-t">main</text>
+      <text x="40" y="185" class="s-tm">branches de horas ou poucos dias,</text>
+      <text x="40" y="205" class="s-tm">integra todo dia; o incompleto fica atrás de flag</text>
+
+      <text x="510" y="30" class="s-tb">GitFlow</text>
+      <text x="510" y="64" class="s-t">main</text>
+      <text x="510" y="104" class="s-t">release</text>
+      <text x="510" y="144" class="s-t">develop</text>
+      <text x="510" y="184" class="s-t">feature</text>
+      <path d="M590 60H940" class="s-line"/>
+      <path d="M590 140H940" class="s-gline"/>
+      <path d="M620 140Q635 180 665 180H790Q815 180 830 140" class="s-line s-dash"/>
+      <path d="M700 140Q715 100 740 100H860Q880 100 890 60" class="s-line"/>
+      <circle cx="890" cy="60" r="6" class="s-ink"/><circle cx="620" cy="140" r="6" class="s-hot"/><circle cx="830" cy="140" r="6" class="s-hot"/><circle cx="700" cy="140" r="6" class="s-hot"/>
+      <text x="600" y="215" class="s-tm">várias branches de vida longa; merges grandes e menos frequentes</text>
+    </svg>
+  </div><figcaption>Trunk-based combina melhor com CI de verdade. GitFlow ainda aparece em times com releases agendadas.</figcaption></figure>
+  <div class="box tip"><span class="tag">Na entrevista</span><p>Não precisa defender um modelo como religião. Diga que trunk-based com branches curtas, PR pequeno e feature flags reduz conflitos e acelera a entrega, e que GitFlow faz sentido quando a empresa trabalha com versões agendadas e várias versões em suporte.</p></div>
+
+  <h3>Métricas DORA: como saber se a esteira é boa</h3>
+  <p>A pesquisa DORA mede a performance de entrega de software. Hoje são cinco métricas, divididas entre vazão e instabilidade.</p>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Métrica</th><th>Grupo</th><th>O que mede</th><th>Exemplo no banco</th></tr></thead>
+    <tbody>
+      <tr><th>Lead time de mudança</th><td>Vazão</td><td>Tempo do commit até estar em produção</td><td>Correção de regra do PIX leva 2 dias ou 2 semanas para chegar ao cliente?</td></tr>
+      <tr><th>Frequência de deploy</th><td>Vazão</td><td>Com que frequência você implanta em produção</td><td>Vários por dia, semanal, mensal</td></tr>
+      <tr><th>Tempo de recuperação de deploy com falha</th><td>Vazão</td><td>Quanto demora para se recuperar de um deploy que exigiu intervenção imediata</td><td>Rollback em 5 minutos ou incidente de 3 horas</td></tr>
+      <tr><th>Taxa de falha de mudança</th><td>Instabilidade</td><td>Percentual de deploys que exigem correção imediata</td><td>1 a cada 20 deploys gera rollback?</td></tr>
+      <tr><th>Taxa de retrabalho</th><td>Instabilidade</td><td>Quantos deploys foram feitos só para corrigir algo que já estava em produção</td><td>Hotfixes não planejados</td></tr>
+    </tbody>
+  </table></div>
+  <div class="box note"><span class="tag">Anote no caderno</span><ul>
+    <li>Velocidade e estabilidade andam juntas: times de elite são rápidos e estáveis ao mesmo tempo.</li>
+    <li>O antigo "MTTR" virou "tempo de recuperação de deploy com falha".</li>
+    <li>A quinta métrica, taxa de retrabalho, entrou na pesquisa em 2024.</li>
+  </ul></div>
+</div></section>
+
+<section class="sec tint" id="exemplos"><div class="in">
+  <h2>Exemplos práticos</h2>
+  <p class="kicker">Quatro situações reais: escrever a esteira, investigar uma falha, operar pela linha de comando e desfazer um deploy ruim.</p>
+
+  <div class="example">
+    <h3>Exemplo 1: esteira do serviço de transferências no GitHub Actions</h3>
+    <p>Objetivo: a cada PR, compilar e testar. Na main, gerar a imagem, publicar no ECR usando OIDC e implantar em hml e depois em prod com aprovação.</p>
+    <ol class="steps">
+      <li><h4>Definir gatilhos e permissões mínimas</h4><p>O workflow roda em PR e em push na main. As permissões começam só com leitura; o job de publicação ganha <code>id-token: write</code> para usar OIDC.</p>
+        <div class="code"><div class="code-h"><span>.github/workflows/transferencias.yml</span><button type="button">Copiar</button></div><pre><code class="language-yaml">name: transferencias-ci-cd
+
+on:
+  pull_request:          # valida todo PR
+  push:
+    branches: [main]     # publica e implanta só a main
+
+permissions:
+  contents: read         # mínimo por padrão
+
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven            # reaproveita ~/.m2 entre execuções
+      - name: Build e testes
+        run: ./mvnw -B verify     # unitários + integração (Testcontainers)
+      - name: Guardar o jar
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-jar
+          path: target/*.jar</code></pre></div>
+      </li>
+      <li><h4>Publicar a imagem com credencial temporária</h4><p>Só roda na main e depois que <code>build-test</code> passou. A role da AWS confia apenas neste repositório.</p>
+        <div class="code"><div class="code-h"><span>continuação · job de imagem</span><button type="button">Copiar</button></div><pre><code class="language-yaml">  imagem:
+    needs: build-test
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write                 # permite pedir o token OIDC
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v4
+        with: { name: app-jar, path: target }
+      - name: Credenciais AWS via OIDC
+        uses: aws-actions/configure-aws-credentials@e3dd6a429d7300a6a4c196c26e071d42e0343502  # fixado por SHA
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_DEPLOY }}
+          aws-region: sa-east-1
+      - name: Login no ECR
+        id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+      - name: Build e push com a tag do commit
+        run: |
+          IMG=${{ steps.ecr.outputs.registry }}/transferencias:${{ github.sha }}
+          docker build -t "$IMG" .
+          docker push "$IMG"</code></pre></div>
+      </li>
+      <li><h4>Implantar em hml e depois em prod com portão</h4><p>O <code>environment: producao</code> é configurado no GitHub com revisores obrigatórios. O job fica pausado até alguém aprovar. A imagem é a mesma: só muda o destino.</p>
+        <div class="code"><div class="code-h"><span>continuação · deploy</span><button type="button">Copiar</button></div><pre><code class="language-yaml">  deploy-hml:
+    needs: imagem
+    runs-on: ubuntu-latest
+    environment: homologacao
+    steps:
+      - run: ./scripts/deploy.sh hml ${{ github.sha }}
+
+  deploy-prod:
+    needs: deploy-hml
+    runs-on: ubuntu-latest
+    environment: producao          # exige aprovação de outra pessoa
+    steps:
+      - run: ./scripts/deploy.sh prod ${{ github.sha }} --canary 5</code></pre></div>
+      </li>
+      <li><h4>Proteger a main</h4><p>Nas regras da branch, exija que o check <code>build-test</code> passe e que haja revisão antes do merge. Assim ninguém pula a esteira.</p></li>
+    </ol>
+  </div>
+
+  <div class="example">
+    <h3>Exemplo 2: a esteira falhou. Como investigar com método</h3>
+    <p>Seu PR mostra um X vermelho. Em vez de clicar em "re-run" e torcer, siga a sequência abaixo.</p>
+    <div class="flow">
+      <div class="node"><b>Qual job e qual step?</b><small>O resumo da execução mostra exatamente onde parou</small></div>
+      <div class="arr"><span>→</span></div>
+      <div class="node"><b>Ler o fim do log</b><small>A causa costuma estar nas últimas 30 linhas, antes do "exit code"</small></div>
+      <div class="arr"><span>→</span></div>
+      <div class="node"><b>Classificar</b><small>Código, teste instável, dependência, infra ou permissão</small></div>
+      <div class="arr"><span>→</span></div>
+      <div class="node hot"><b>Agir</b><small>Corrigir e subir commit, ou reexecutar com motivo</small></div>
+    </div>
+    <ol class="steps">
+      <li><h4>Abrir a execução e achar o step vermelho</h4><p>Não leia o log inteiro de cima para baixo. Vá direto no step marcado como falho e role até o final.</p></li>
+      <li><h4>Reproduzir localmente com o mesmo comando</h4><p>Se o step é <code>./mvnw -B verify</code>, rode o mesmo comando na sua máquina, na mesma versão de Java. Se passa local e falha na esteira, a diferença está no ambiente.</p></li>
+      <li><h4>Classificar pela mensagem</h4>
+        <div class="tbl"><table class="stack">
+          <thead><tr><th>Sintoma no log</th><th>Causa provável</th><th>O que fazer</th></tr></thead>
+          <tbody>
+            <tr><td><code>Tests run: 120, Failures: 1</code> e um <code>expected: 100.00 but was: 99.99</code></td><td>Seu código ou teste quebrado</td><td>Corrigir. Dica de banco: valores monetários com <code>BigDecimal</code>, nunca <code>double</code></td></tr>
+            <tr><td>Teste falha às vezes e passa ao reexecutar</td><td>Teste instável (flaky): dependência de horário, ordem, sleep, porta fixa</td><td>Reexecutar para destravar, mas abrir tarefa para corrigir o teste</td></tr>
+            <tr><td><code>Could not resolve dependencies</code></td><td>Repositório de artefatos fora do ar, versão inexistente ou proxy</td><td>Conferir a versão no pom.xml e o status do Nexus/Artifactory</td></tr>
+            <tr><td>Job cancelado por tempo, "exceeded the maximum execution time"</td><td>Timeout: teste travado, container que não sobe, deadlock</td><td>Ver qual step travou; adicionar timeout nos testes</td></tr>
+            <tr><td><code>AccessDenied</code>, <code>403</code>, "Not authorized to perform sts:AssumeRoleWithWebIdentity"</td><td>Permissão: trust policy, falta de <code>id-token: write</code>, segredo ausente</td><td>Conferir permissions do job e a trust policy da role</td></tr>
+            <tr><td>Quality gate failed / vulnerabilidade crítica encontrada</td><td>Cobertura caiu ou dependência com CVE</td><td>Adicionar testes ou atualizar a biblioteca vulnerável</td></tr>
+          </tbody>
+        </table></div>
+      </li>
+      <li><h4>Se precisar de mais detalhe, ligar o modo debug</h4><p>No GitHub Actions dá para reexecutar marcando "Enable debug logging", ou definir o segredo/variável <code>ACTIONS_STEP_DEBUG</code> como <code>true</code> no repositório.</p></li>
+      <li><h4>Corrigir com commit novo</h4><p>Reexecutar usa o mesmo commit da execução original. Se o problema é no código, só um commit novo resolve.</p></li>
+    </ol>
+  </div>
+
+  <div class="example">
+    <h3>Exemplo 3: operar a esteira pelo terminal com o gh</h3>
+    <p>Ser rápido na linha de comando impressiona e economiza tempo em plantão.</p>
+    <ol class="steps">
+      <li><h4>Listar, acompanhar e ver só o que falhou</h4>
+        <div class="code"><div class="code-h"><span>bash · GitHub CLI</span><button type="button">Copiar</button></div><pre><code class="language-bash"># últimas execuções do repositório
+gh run list --limit 5
+
+# acompanhar uma execução em tempo real
+gh run watch
+
+# mostrar só os logs dos steps que falharam
+gh run view 123456789 --log-failed
+
+# reexecutar só os jobs que falharam, com log de debug
+gh run rerun 123456789 --failed --debug
+
+# disparar um workflow manual (workflow_dispatch) com parâmetro
+gh workflow run deploy.yml -f ambiente=hml</code></pre></div>
+      </li>
+      <li><h4>Entender o limite do re-run</h4><p>Ao reexecutar só os jobs falhos, o GitHub também reexecuta os jobs que dependem deles e reaproveita a saída dos que já tinham passado. Útil para destravar um teste instável sem refazer tudo.</p></li>
+    </ol>
+  </div>
+
+  <div class="example">
+    <h3>Exemplo 4: o canary piorou a taxa de erro. Voltar em minutos</h3>
+    <p>A v2 do serviço de transferências foi para 5% do tráfego e o painel mostra a taxa de erro HTTP 5xx subindo de 0,1% para 3%.</p>
+    <ol class="steps">
+      <li><h4>Parar a expansão</h4><p>Não amplie o canary. Se a ferramenta faz análise automática, ela mesma aborta ao cruzar o limite de erro.</p></li>
+      <li><h4>Devolver 100% do tráfego para a v1</h4><p>Como a imagem v1 ainda está no registry com sua tag, o rollback é reimplantar a versão anterior. Nada de recompilar.</p>
+        <div class="code"><div class="code-h"><span>bash · rollback</span><button type="button">Copiar</button></div><pre><code class="language-bash"># reimplantar a versão anterior, identificada pelo SHA já testado
+./scripts/deploy.sh prod 9f3c2ab --canary 0
+
+# se o serviço roda em Kubernetes
+kubectl rollout undo deployment/transferencias -n pagamentos</code></pre></div>
+      </li>
+      <li><h4>Ou desligar a feature flag</h4><p>Se o problema está numa funcionalidade nova que veio desligada por padrão e foi ligada por flag, desligar a flag é ainda mais rápido que o rollback.</p>
+        <div class="code"><div class="code-h"><span>Java · código atrás de flag</span><button type="button">Copiar</button></div><pre><code class="language-java">// a regra nova de tarifa só roda se a flag estiver ligada
+if (flags.isEnabled("tarifa-pix-v2", cliente.id())) {
+    return calculadoraNova.calcular(transferencia);
+}
+return calculadoraAtual.calcular(transferencia);</code></pre></div>
+      </li>
+      <li><h4>Registrar e aprender</h4><p>Abra o incidente, anexe a execução da esteira e o gráfico, e depois faça um postmortem sem culpados. Isso alimenta as métricas DORA de taxa de falha e tempo de recuperação.</p></li>
+    </ol>
+  </div>
+</div></section>
+
+<section class="sec" id="armadilhas"><div class="in">
+  <h2>Armadilhas que derrubam produção</h2>
+  <div class="box warn"><span class="tag">Recompilar para cada ambiente</span><p>Se hml e prod geram builds diferentes, o que você testou não é o que foi para o cliente. Construa uma vez, guarde o artefato com versão e promova a mesma imagem.</p></div>
+  <div class="box warn"><span class="tag">Segredo no código ou no log</span><p>Senha no application.yml, token num <code>echo</code> de debug ou chave AWS permanente como segredo. Use o cofre de segredos, OIDC e nunca imprima variáveis sensíveis.</p></div>
+  <div class="box warn"><span class="tag">Reexecutar até passar</span><p>Teste instável que "passa na terceira" esconde bugs reais de concorrência e corrói a confiança na esteira. Reexecute para destravar, mas registre e corrija o teste.</p></div>
+  <div class="box warn"><span class="tag">Migração de banco que quebra a versão anterior</span><p>Em rolling e blue/green as duas versões convivem. Renomear uma coluna de uma vez quebra a v1. Use expandir e contrair: adicione a coluna nova, publique código que usa as duas, migre os dados, só depois remova a antiga.</p></div>
+  <div class="box warn"><span class="tag">Tag "latest" em produção</span><p>"latest" muda de conteúdo sem avisar. Implante sempre por tag imutável (SHA ou versão semântica) para saber exatamente o que está rodando e conseguir voltar.</p></div>
+  <div class="box warn"><span class="tag">Action de terceiros sem versão fixa</span><p>Usar <code>@main</code> de uma action externa é rodar código que pode mudar a qualquer momento, com acesso aos seus segredos. Fixe versão e, em repositório sensível, o SHA completo.</p></div>
+</div></section>
+
+<section class="sec" id="checklist"><div class="in">
+  <h2>O que dominar antes da entrevista</h2>
+  <ul class="check">
+    <li>Explicar CI, entrega contínua e implantação contínua com um exemplo.</li>
+    <li>Desenhar no quadro as etapas da esteira de um serviço Java.</li>
+    <li>Ler um workflow do GitHub Actions e dizer o que cada bloco faz.</li>
+    <li>Achar o step que falhou e classificar a causa em menos de 5 minutos.</li>
+    <li>Reexecutar só os jobs falhos e saber que o commit é o mesmo.</li>
+    <li>Explicar por que OIDC é melhor que access key guardada.</li>
+    <li>Comparar rolling, blue/green e canary, com prós e contras.</li>
+    <li>Explicar rollback por reimplantação de artefato e o papel das feature flags.</li>
+    <li>Explicar expandir e contrair em migração de banco.</li>
+    <li>Citar as métricas DORA e o que cada uma indica.</li>
+    <li>Diferenciar trunk-based e GitFlow sem dogma.</li>
+    <li>Aplicar versionamento semântico numa API.</li>
+  </ul>
+</div></section>
+
+<section class="sec tint" id="perguntas"><div class="in">
+  <h2>Perguntas para saber responder</h2>
+  <p class="kicker">Tente responder em voz alta antes de abrir. Marque "Sei responder" quando conseguir explicar sem olhar.</p>
+  <div class="qbar">
+    <div class="qmeter"><div class="track"><div class="fill"></div></div><p>0 de 0</p></div>
+    <button class="btn pri" id="q-random" type="button">Sortear uma pergunta</button>
+    <button class="btn" id="q-all" type="button">Abrir todas as respostas</button>
+    <button class="btn" id="q-reset" type="button">Zerar</button>
+  </div>
+  <div class="qlist">
+    <div class="q" id="q-08-1">
+      <details><summary><span class="lvl">Júnior</span><span>Qual a diferença entre CI, Continuous Delivery e Continuous Deployment?</span></summary>
+        <div class="a"><p>Integração contínua é integrar código na branch principal com frequência, com build e testes automáticos a cada push, para descobrir cedo quando algo quebra. Entrega contínua vai além: todo commit que passa vira um artefato pronto e testado, e o deploy em produção é uma decisão humana de um clique. Implantação contínua tira até esse clique: se passou em tudo, vai para produção sozinho. Em banco, o mais comum é entrega contínua com aprovação antes de produção.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-08-2">
+      <details><summary><span class="lvl">Júnior</span><span>Quais etapas você colocaria na esteira de um microsserviço Java?</span></summary>
+        <div class="a"><p>Checkout do commit, build com o wrapper do Maven ou Gradle, testes unitários, testes de integração (por exemplo com Testcontainers), análise estática com quality gate, verificação de segurança das dependências e do código, construção da imagem Docker com tag do commit, push no registry, deploy automático em dev, deploy em hml com testes de aceite e, por fim, deploy em produção com aprovação e estratégia gradual. A ordem importa: o que é rápido e barato roda primeiro para falhar cedo.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-08-3">
+      <details><summary><span class="lvl">Júnior</span><span>Seu PR está com a esteira vermelha. O que você faz?</span></summary>
+        <div class="a"><p>Abro a execução, identifico o job e o step que falharam e leio o final do log, onde normalmente está a causa. Classifico: erro no meu código ou teste, teste instável, dependência que não baixou, timeout ou problema de permissão. Tento reproduzir localmente com o mesmo comando. Se é meu código, corrijo com um commit novo, porque reexecutar usa o mesmo commit. Se é instabilidade de infraestrutura, reexecuto só o job falho e aviso o time.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-08-4">
+      <details><summary><span class="lvl">Júnior</span><span>O que é um artefato e por que "build uma vez, promova o mesmo artefato"?</span></summary>
+        <div class="a"><p>Artefato é o produto do build que será implantado, como o jar ou a imagem Docker, identificado por versão ou SHA. Se cada ambiente recompila, você pode ter dependências resolvidas de forma diferente ou mudanças entre um build e outro, e aí o que foi testado em hml não é o que roda em produção. Promovendo o mesmo artefato, o teste vale de verdade e o rollback fica simples: basta reimplantar a versão anterior que já está guardada.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-08-5">
+      <details><summary><span class="lvl">Júnior</span><span>Qual a diferença entre cache e artefato numa esteira?</span></summary>
+        <div class="a"><p>Cache é uma otimização: guarda coisas caras de obter, como as dependências do Maven, para a próxima execução ser mais rápida. Ele pode ser descartado a qualquer momento e a esteira tem que funcionar sem ele. Artefato é resultado do trabalho que precisa ser preservado e passado adiante, entre jobs ou para o deploy. Confundir os dois leva a esteiras que só funcionam quando o cache existe.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-08-6">
+      <details><summary><span class="lvl">Júnior</span><span>Como funciona o versionamento semântico?</span></summary>
+        <div class="a"><p>O formato é MAIOR.MENOR.CORREÇÃO. Incrementa MAIOR quando há mudança incompatível, como remover um campo da resposta da API. Incrementa MENOR quando adiciona funcionalidade compatível, como um endpoint novo. Incrementa CORREÇÃO quando só corrige bug sem mudar o contrato. Isso permite que quem consome sua API ou biblioteca saiba o risco de atualizar só de olhar o número.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-08-7">
+      <details><summary><span class="lvl p">Pleno</span><span>Como a esteira se autentica na AWS sem guardar access key?</span></summary>
+        <div class="a"><p>Com OpenID Connect. A AWS é configurada para confiar no provedor de identidade do GitHub, e uma role IAM recebe uma trust policy que aceita apenas tokens de um repositório, branch ou ambiente específico, conferindo os campos <code>aud</code> e <code>sub</code>. Na execução, o job pede um token OIDC (precisa da permissão <code>id-token: write</code>) e troca esse token por credenciais temporárias via STS. Não existe segredo de longa duração para vazar, e a credencial expira sozinha.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-08-8">
+      <details><summary><span class="lvl p">Pleno</span><span>Compare rolling update, blue/green e canary. Qual você usaria num serviço de PIX?</span></summary>
+        <div class="a"><p>Rolling troca instâncias aos poucos: é barato, mas v1 e v2 convivem e o rollback é refazer o processo. Blue/green mantém dois ambientes completos e vira o tráfego de uma vez: rollback imediato, porém custo dobrado e cuidado com o banco compartilhado. Canary manda uma fatia pequena do tráfego real para a versão nova e amplia conforme as métricas: menor risco para o cliente, mas exige boa observabilidade. Para PIX eu usaria canary com análise automática de erro e latência, e rollback automático se cruzar o limite.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-08-9">
+      <details><summary><span class="lvl p">Pleno</span><span>Como fazer deploy seguro quando a mudança inclui migração de banco?</span></summary>
+        <div class="a"><p>Com o padrão expandir e contrair. Primeiro uma migração apenas aditiva, como criar a coluna nova, que não quebra a versão atual. Depois o código novo passa a escrever nas duas colunas e ler da nova, os dados antigos são migrados em lote, e só numa release seguinte a coluna antiga é removida. Assim, a qualquer momento as duas versões do serviço funcionam com o banco, o que permite rolling, canary e rollback do código sem desfazer a migração.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-08-10">
+      <details><summary><span class="lvl p">Pleno</span><span>O que é um teste flaky e como você lida com ele?</span></summary>
+        <div class="a"><p>É um teste que às vezes passa e às vezes falha sem mudança no código. Causas comuns: dependência de horário ou fuso, ordem de execução, <code>Thread.sleep</code> em vez de esperar uma condição, portas fixas, dados compartilhados entre testes e concorrência. No curto prazo, reexecuto para destravar e marco o teste em quarentena com uma tarefa. No médio prazo, corrijo a causa: relógio injetável, dados isolados por teste, esperas por condição e containers efêmeros.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-08-11">
+      <details><summary><span class="lvl p">Pleno</span><span>Para que servem feature flags e qual o custo delas?</span></summary>
+        <div class="a"><p>Separam o deploy, que é técnico, da liberação, que é decisão de negócio. Permitem subir código incompleto desligado e integrar na main todo dia, liberar para uma porcentagem de clientes, fazer testes A/B e desligar uma funcionalidade problemática sem rollback. O custo é complexidade: cada flag cria caminhos no código que precisam ser testados, e flags esquecidas viram dívida técnica. Por isso cada flag deve ter dono e data para ser removida.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-08-12">
+      <details><summary><span class="lvl p">Pleno</span><span>Quais são as métricas DORA e o que elas mostram?</span></summary>
+        <div class="a"><p>São cinco: lead time de mudança, frequência de deploy e tempo de recuperação de um deploy com falha, que medem vazão; taxa de falha de mudança e taxa de retrabalho, que medem instabilidade. A pesquisa mostra que times de alta performance são rápidos e estáveis ao mesmo tempo, então velocidade e qualidade não são opostas. Devem ser usadas para o time refletir e melhorar, não para comparar pessoas.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-08-13">
+      <details><summary><span class="lvl p">Pleno</span><span>Como proteger segredos numa esteira?</span></summary>
+        <div class="a"><p>Segredos nunca ficam no repositório. Ficam no cofre da ferramenta ou num gerenciador como AWS Secrets Manager, com acesso por ambiente. Para nuvem, prefiro OIDC a chaves fixas. O token do workflow recebe o mínimo de permissões. Actions de terceiros ficam fixadas por versão ou SHA, porque rodam com acesso ao ambiente. Também evito imprimir variáveis no log e restrinjo quem pode alterar o workflow e aprovar deploys em produção.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-08-14">
+      <details><summary><span class="lvl p">Pleno</span><span>A esteira leva 40 minutos. Como você deixaria mais rápida?</span></summary>
+        <div class="a"><p>Primeiro meço quanto tempo cada etapa leva. Depois: cache de dependências, jobs independentes em paralelo (testes unitários e análise estática ao mesmo tempo), divisão dos testes em partes paralelas, testes rápidos antes dos lentos para falhar cedo, build incremental das camadas da imagem Docker e reaproveitamento de containers de teste. Também removo etapas duplicadas e uso filtros por caminho para não rodar tudo quando só mudou documentação.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-08-15">
+      <details><summary><span class="lvl p">Pleno</span><span>Trunk-based ou GitFlow: qual você prefere e por quê?</span></summary>
+        <div class="a"><p>Para um serviço que implanta com frequência, prefiro trunk-based: branches curtas, PRs pequenos, integração diária na main e funcionalidades incompletas atrás de feature flags. Isso reduz conflitos de merge e combina com CI de verdade. GitFlow faz sentido quando a empresa entrega versões agendadas ou mantém várias versões em suporte ao mesmo tempo, como um app instalado. O importante é a branch principal estar sempre pronta para produção.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec tint" id="aulas"><div class="in">
+  <h2>Aulas de universidades para ir além</h2>
+  <p class="kicker">Material aberto de cursos universitários: notas de aula, slides e listas de exercícios. Os links levam ao site de cada instituição; nada aqui é cópia do conteúdo.</p>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Material</th><th>Instituição</th><th>Formato</th><th>O que estudar ali</th></tr></thead>
+    <tbody>
+      <tr><td><a href="https://missing.csail.mit.edu/2020/metaprogramming/">Metaprogramming: build systems e integração contínua</a></td><td>MIT (The Missing Semester of Your CS Education)</td><td>Aula com notas e vídeo · 2020</td><td>Explica sistemas de build, dependências e o que é integração contínua, a base para entender os estágios de um pipeline.</td></tr>
+      <tr><td><a href="https://cmu-17313q.github.io/">17-313 Foundations of Software Engineering: aula de CI/CD e workshop de deploy</a></td><td>Carnegie Mellon University (campus do Qatar)</td><td>Slides · 2026</td><td>Slides sobre CI/CD e deploy, com um estudo de caso de falha em deploy que mostra por que automação e rollback importam.</td></tr>
+    </tbody>
+  </table></div>
+</div></section>
+
+<section class="sec" id="fontes"><div class="in">
+  <h2>Fontes para aprofundar</h2>
+  <ol class="src">
+    <li><a href="https://docs.github.com/en/actions">GitHub Actions documentation</a> <span>GitHub, referência de workflows, jobs, segredos e ambientes</span></li>
+    <li><a href="https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/oidc-in-aws">Configuring OpenID Connect in Amazon Web Services</a> <span>GitHub, passo a passo de OIDC com trust policy</span></li>
+    <li><a href="https://docs.github.com/en/actions/how-tos/manage-workflow-runs/re-run-workflows-and-jobs">Re-running workflows and jobs</a> <span>GitHub, como reexecutar e o que é reaproveitado</span></li>
+    <li><a href="https://docs.github.com/en/actions/how-tos/monitor-workflows/enable-debug-logging">Enabling debug logging</a> <span>GitHub, ACTIONS_STEP_DEBUG e logs de diagnóstico</span></li>
+    <li><a href="https://cli.github.com/manual/gh_run_view">gh run view</a> <span>GitHub CLI, logs de execução pelo terminal</span></li>
+    <li><a href="https://dora.dev/guides/dora-metrics/">DORA's software delivery performance metrics</a> <span>DORA, as cinco métricas e como medir</span></li>
+    <li><a href="https://martinfowler.com/bliki/BlueGreenDeployment.html">Blue Green Deployment</a> <span>Martin Fowler, o padrão original</span></li>
+    <li><a href="https://martinfowler.com/bliki/CanaryRelease.html">Canary Release</a> <span>Danilo Sato no site de Martin Fowler</span></li>
+    <li><a href="https://martinfowler.com/articles/feature-toggles.html">Feature Toggles (aka Feature Flags)</a> <span>Pete Hodgson, tipos de flag e custos</span></li>
+    <li><a href="https://docs.gitlab.com/ci/yaml/">CI/CD YAML syntax reference</a> <span>GitLab, stages, rules e artifacts</span></li>
+    <li><a href="https://www.jenkins.io/doc/book/pipeline/syntax/">Pipeline Syntax</a> <span>Jenkins, Jenkinsfile declarativo</span></li>
+    <li><a href="https://semver.org/lang/pt-BR/">Versionamento Semântico 2.0.0</a> <span>semver.org, especificação em português</span></li>
+  </ol>
+</div></section>
+</main>
+
+<nav class="pager" data-current="08"></nav>
+<footer class="foot">Trilha Backend Java · material de estudo. Confira versões e detalhes nas fontes oficiais.</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="trilha.js"></script>
+</body>
+</html>

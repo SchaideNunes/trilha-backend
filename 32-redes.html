@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Redes para segurança</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="trilha.css">
+</head>
+<body data-mod="32">
+
+<header class="hero">
+  <nav class="line" data-current="32"><a href="index.html">← Trilha</a></nav>
+  <div class="in">
+    <h1>Redes e protocolos para segurança</h1>
+    <p class="lede">Todo ataque a uma API passa pela rede: alguém resolve um nome, abre uma conexão, negocia TLS e manda bytes. Quem entende cada camada sabe onde um atacante pode se meter no meio e onde colocar a defesa.</p>
+    <div class="facts">
+      <div><b>~10 h</b><span>de estudo estimado</span></div>
+      <div><b>16</b><span>perguntas de entrevista</span></div>
+      <div><b>4 camadas</b><span>do modelo TCP/IP</span></div>
+    </div>
+    <figure class="pic">
+      <div class="diagram"><div class="scroll">
+        <svg viewBox="0 0 900 300" role="img" aria-label="Camadas TCP/IP com o que trafega, ataques típicos e defesas em cada uma">
+          <text x="20" y="26" class="s-tb">Camada</text>
+          <text x="260" y="26" class="s-tb">No PIX do app</text>
+          <text x="520" y="26" class="s-tb">Ataque típico</text>
+          <text x="720" y="26" class="s-tb">Defesa</text>
+          <rect x="16" y="40" width="868" height="56" rx="10" class="s-hot"/>
+          <text x="30" y="74" class="s-tb s-ton">Aplicação</text>
+          <text x="260" y="74" class="s-t s-ton">HTTPS, DNS, JSON do PIX</text>
+          <text x="520" y="74" class="s-t s-ton">SQLi, DNS spoofing</text>
+          <text x="720" y="74" class="s-t s-ton">TLS, WAF, DNSSEC</text>
+          <rect x="16" y="104" width="868" height="56" rx="10" class="s-box"/>
+          <text x="30" y="138" class="s-tb">Transporte</text>
+          <text x="260" y="138" class="s-t">TCP porta 443</text>
+          <text x="520" y="138" class="s-t">SYN flood</text>
+          <text x="720" y="138" class="s-t">SYN cookies, firewall</text>
+          <rect x="16" y="168" width="868" height="56" rx="10" class="s-box"/>
+          <text x="30" y="202" class="s-tb">Internet</text>
+          <text x="260" y="202" class="s-t">IP do celular ao banco</text>
+          <text x="520" y="202" class="s-t">IP spoofing, DDoS</text>
+          <text x="720" y="202" class="s-t">filtro, anti-DDoS</text>
+          <rect x="16" y="232" width="868" height="56" rx="10" class="s-mist"/>
+          <text x="30" y="266" class="s-tb">Enlace</text>
+          <text x="260" y="266" class="s-t">Wi-Fi da cafeteria</text>
+          <text x="520" y="266" class="s-t">ARP spoofing, Wi-Fi falso</text>
+          <text x="720" y="266" class="s-t">WPA3, TLS de ponta</text>
+        </svg>
+      </div></div>
+      <figcaption>Cada camada tem seus ataques. TLS bem configurado protege o conteúdo mesmo quando as camadas de baixo estão comprometidas, como num Wi-Fi público.</figcaption>
+    </figure>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Seções"><div class="in scroll">
+  <a href="#porque">Por que importa</a>
+  <a href="#camadas">TCP/IP e portas</a>
+  <a href="#dns">DNS</a>
+  <a href="#tls">HTTPS e TLS 1.3</a>
+  <a href="#defesas">Firewall, NAT, VPN e proxy</a>
+  <a href="#ataques">Ataques de rede</a>
+  <a href="#ferramentas">Wireshark, tcpdump e nmap</a>
+  <a href="#exemplos">Exemplos práticos</a>
+  <a href="#armadilhas">Armadilhas</a>
+  <a href="#checklist">Checklist</a>
+  <a href="#perguntas">Perguntas</a>
+  <a href="#aulas">Aulas de universidades</a>
+  <a href="#fontes">Fontes</a>
+</div></nav>
+
+<main>
+<section class="sec" id="porque"><div class="in">
+  <h2>Por que um backend precisa entender a rede</h2>
+  <div class="niveis"><span class="lvl">Júnior</span><span class="lvl p">Pleno</span><span class="lvl s">Sênior</span></div>
+  <div class="split">
+    <div>
+      <p>"Funciona na minha máquina e dá timeout em produção" quase sempre é rede: DNS, firewall, security group, certificado. Em segurança é igual: interceptação de tráfego, certificado mal validado e serviço exposto sem querer são falhas de rede, não de código.</p>
+      <p>Redes aparecem como pré-requisito em toda ementa de segurança (Berkeley CS161 dedica mais de dez capítulos ao tema) e em vagas de SOC, Cloud Security e DevSecOps.</p>
+    </div>
+    <div>
+      <div class="box analogy"><span class="tag">Analogia</span><p>A rede é o sistema dos Correios. IP é o endereço do prédio, a porta é o número do apartamento, TCP é a carta registrada com aviso de recebimento, DNS é a lista telefônica, e TLS é o envelope lacrado que só o destinatário abre.</p></div>
+      <div class="box tip"><span class="tag">Na entrevista</span><p>Júnior: "uso HTTPS". Sênior: "uso TLS 1.2 ou 1.3, valido o certificado e o nome do host, uso mTLS entre serviços críticos e não exponho nada além do balanceador".</p></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec" id="camadas"><div class="in">
+  <h2>TCP/IP, portas, TCP e UDP: o caminho de cada requisição</h2>
+  <div class="niveis"><span class="lvl">Júnior</span><span class="lvl p">Pleno</span></div>
+  <dl class="terms">
+    <dt>Endereço IP</dt><dd>Identifica a máquina na rede. IPs privados (10.x, 172.16–31.x, 192.168.x) não são roteados na internet.</dd>
+    <dt>Porta</dt><dd>Identifica o serviço dentro da máquina: 443 para HTTPS, 5432 para PostgreSQL, 22 para SSH. Porta aberta para a internet é superfície de ataque.</dd>
+    <dt>TCP</dt><dd>Orientado a conexão (handshake SYN, SYN-ACK, ACK), entrega garantida e em ordem. Usado por HTTP/1.1, HTTP/2, bancos de dados.</dd>
+    <dt>UDP</dt><dd>Sem conexão e sem garantia de entrega, mais leve. Usado por DNS e pelo HTTP/3 (sobre QUIC). Como não tem handshake, o endereço de origem é fácil de falsificar, o que facilita ataques de amplificação.</dd>
+  </dl>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Porta</th><th>Serviço</th><th>Deve estar aberta para a internet?</th></tr></thead>
+    <tbody>
+      <tr><th>443</th><td>HTTPS</td><td class="y">Sim, só no balanceador ou API Gateway</td></tr>
+      <tr><th>80</th><td>HTTP</td><td>Só para redirecionar para 443</td></tr>
+      <tr><th>22</th><td>SSH</td><td class="n">Não; acesso via bastion, VPN ou Session Manager</td></tr>
+      <tr><th>5432 / 3306 / 1521</th><td>PostgreSQL, MySQL, Oracle</td><td class="n">Nunca; só da subnet da aplicação</td></tr>
+      <tr><th>6379 / 9092</th><td>Redis, Kafka</td><td class="n">Nunca; rede interna com autenticação</td></tr>
+    </tbody>
+  </table></div>
+  <div class="box note"><span class="tag">Anote no caderno</span><ul>
+    <li>TCP: conexão e garantia. UDP: rápido, sem garantia, fácil de falsificar origem.</li>
+    <li>Banco de dados, cache e fila nunca ficam expostos à internet.</li>
+  </ul></div>
+</div></section>
+
+<section class="sec" id="dns"><div class="in">
+  <h2>DNS: a lista telefônica que também pode ser falsificada</h2>
+  <div class="niveis"><span class="lvl">Júnior</span><span class="lvl p">Pleno</span><span class="lvl s">Sênior</span></div>
+  <div class="flow">
+    <div class="node"><b>App</b><small>Quer falar com api.banco.com.br</small></div>
+    <div class="arr"><span>→</span></div>
+    <div class="node"><b>Resolver</b><small>Do provedor ou da nuvem, com cache</small></div>
+    <div class="arr"><span>→</span></div>
+    <div class="node"><b>Raiz e .br</b><small>Indicam quem responde pelo domínio</small></div>
+    <div class="arr"><span>→</span></div>
+    <div class="node hot"><b>Autoritativo</b><small>Responde o IP do banco</small></div>
+  </div>
+  <dl class="terms">
+    <dt>DNS spoofing e cache poisoning</dt><dd>O atacante faz o resolver guardar um IP falso. O cliente vai para um servidor do golpista achando que é o banco. A defesa forte é TLS com validação de certificado: o golpista não tem o certificado do domínio. DNSSEC assina as respostas para provar a origem.</dd>
+    <dt>DNS tunneling</dt><dd>Esconder dados dentro de consultas DNS para vazar informação ou controlar uma máquina infectada, porque DNS quase sempre é liberado no firewall. Detecta-se por volume e por nomes longos e aleatórios.</dd>
+    <dt>DoH e DoT</dt><dd>DNS sobre HTTPS e sobre TLS cifram a consulta, protegendo a privacidade de quem consulta. DNSSEC protege a autenticidade da resposta. São coisas diferentes.</dd>
+    <dt>Subdomain takeover</dt><dd>Um registro DNS aponta para um recurso de nuvem apagado; alguém cria um recurso com o mesmo nome e passa a servir conteúdo no subdomínio do banco. Inventário de DNS evita.</dd>
+  </dl>
+</div></section>
+
+<section class="sec" id="tls"><div class="in">
+  <h2>HTTPS e TLS 1.3: um envelope lacrado com prova de quem é o destinatário</h2>
+  <div class="niveis"><span class="lvl">Júnior</span><span class="lvl p">Pleno</span><span class="lvl s">Sênior</span></div>
+  <p class="kicker">TLS dá três garantias: confidencialidade (ninguém lê), integridade (ninguém altera sem detectar) e autenticação do servidor (você fala com o banco de verdade). O TLS 1.3 é definido na RFC 8446, de 2018.</p>
+  <figure class="diagram"><div class="scroll">
+    <svg viewBox="0 0 900 300" role="img" aria-label="Handshake do TLS 1.3 em uma ida e volta">
+      <defs><marker id="a32-1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="s-arrow"/></marker></defs>
+      <rect x="40" y="16" width="160" height="44" rx="10" class="s-box"/><text x="120" y="44" text-anchor="middle" class="s-tb">App (cliente)</text>
+      <rect x="700" y="16" width="160" height="44" rx="10" class="s-box"/><text x="780" y="44" text-anchor="middle" class="s-tb">API do banco</text>
+      <path d="M120 60V290M780 60V290" class="s-line s-dash"/>
+      <path d="M120 96H772" class="s-line" marker-end="url(#a32-1)"/>
+      <text x="450" y="88" text-anchor="middle" class="s-t">ClientHello: versões, cifras e chave pública efêmera (key_share)</text>
+      <path d="M780 150H128" class="s-line" marker-end="url(#a32-1)"/>
+      <text x="450" y="136" text-anchor="middle" class="s-t">ServerHello + key_share; daqui em diante, tudo cifrado:</text>
+      <text x="450" y="170" text-anchor="middle" class="s-tm">certificado, assinatura (CertificateVerify) e Finished</text>
+      <rect x="250" y="190" width="400" height="40" rx="10" class="s-mist"/>
+      <text x="450" y="215" text-anchor="middle" class="s-t">cliente valida a cadeia do certificado e o nome do host</text>
+      <path d="M120 260H772" class="s-gline" marker-end="url(#a32-1)"/>
+      <text x="450" y="252" text-anchor="middle" class="s-tb">Finished + dados do PIX, cifrados</text>
+    </svg>
+  </div><figcaption>No TLS 1.3, o handshake completo leva uma ida e volta. A troca de chaves é sempre efêmera, o que garante sigilo futuro (forward secrecy): roubar a chave do servidor depois não decifra conversas gravadas.</figcaption></figure>
+  <dl class="terms">
+    <dt>Certificado</dt><dd>Documento que liga uma chave pública a um nome (api.banco.com.br), assinado por uma autoridade certificadora (CA) em que o cliente confia.</dd>
+    <dt>Cadeia de confiança</dt><dd>Certificado do servidor → CA intermediária → CA raiz instalada no sistema. O cliente confere cada assinatura, a validade e se o nome bate.</dd>
+    <dt>O que mudou no 1.3</dt><dd>Menos ida e volta, só troca de chave efêmera, só cifras AEAD (como AES-GCM e ChaCha20-Poly1305), e o certificado viaja cifrado.</dd>
+    <dt>0-RTT</dt><dd>Permite mandar dados já na primeira mensagem ao retomar sessão, mas esses dados podem ser repetidos por um atacante (replay). Não use para operações que mudam estado, como um PIX.</dd>
+    <dt>mTLS</dt><dd>TLS mútuo: o cliente também apresenta certificado. Comum entre serviços internos e em integrações reguladas, como o Open Finance.</dd>
+    <dt>HSTS</dt><dd>Cabeçalho que manda o navegador usar sempre HTTPS naquele domínio, evitando o rebaixamento para HTTP.</dd>
+  </dl>
+  <div class="box warn"><span class="tag">Armadilha clássica em Java</span><p>Para "resolver" erro de certificado em homologação, alguém cria um <code>TrustManager</code> que aceita tudo, e ele vai para produção. Isso desliga a autenticação do servidor e abre caminho para MITM. A correção é importar a CA correta no truststore.</p></div>
+</div></section>
+
+<section class="sec" id="defesas"><div class="in">
+  <h2>Firewall, NAT, VPN, proxy e segmentação: as paredes e portarias da rede</h2>
+  <div class="niveis"><span class="lvl">Júnior</span><span class="lvl p">Pleno</span><span class="lvl s">Sênior</span></div>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Controle</th><th>O que faz</th><th>Na nuvem (AWS)</th></tr></thead>
+    <tbody>
+      <tr><th>Firewall com estado</th><td>Libera ou bloqueia por IP, porta e protocolo, lembrando conexões já abertas.</td><td>Security Group (com estado) e Network ACL (sem estado).</td></tr>
+      <tr><th>NAT</th><td>Deixa máquinas privadas saírem para a internet sem receberem conexões de fora.</td><td>NAT Gateway na subnet pública.</td></tr>
+      <tr><th>VPN</th><td>Túnel cifrado entre redes ou entre pessoa e rede.</td><td>Site-to-Site VPN, Client VPN.</td></tr>
+      <tr><th>Proxy reverso</th><td>Recebe as conexões pelo serviço, termina TLS, aplica regras.</td><td>ALB, API Gateway, CloudFront.</td></tr>
+      <tr><th>WAF</th><td>Inspeciona HTTP e bloqueia padrões de ataque.</td><td>AWS WAF no ALB ou CloudFront.</td></tr>
+      <tr><th>Segmentação</th><td>Divide a rede em zonas; um invasor numa zona não alcança as outras.</td><td>Subnets públicas e privadas, VPCs separadas.</td></tr>
+    </tbody>
+  </table></div>
+  <figure class="diagram"><div class="scroll">
+    <svg viewBox="0 0 900 230" role="img" aria-label="Segmentação em três zonas: pública com balanceador, privada com aplicação e de dados com banco">
+      <defs><marker id="a32-2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="s-arrow"/></marker></defs>
+      <rect x="16" y="20" width="250" height="190" rx="14" class="s-mist"/><text x="141" y="48" text-anchor="middle" class="s-tb">Zona pública</text>
+      <rect x="56" y="90" width="170" height="60" rx="10" class="s-box"/><text x="141" y="126" text-anchor="middle" class="s-t">Balanceador :443</text>
+      <rect x="325" y="20" width="250" height="190" rx="14" class="s-mist"/><text x="450" y="48" text-anchor="middle" class="s-tb">Zona privada</text>
+      <rect x="365" y="90" width="170" height="60" rx="10" class="s-hot"/><text x="450" y="126" text-anchor="middle" class="s-t s-ton">API de PIX :8080</text>
+      <rect x="634" y="20" width="250" height="190" rx="14" class="s-mist"/><text x="759" y="48" text-anchor="middle" class="s-tb">Zona de dados</text>
+      <rect x="674" y="90" width="170" height="60" rx="10" class="s-box"/><text x="759" y="126" text-anchor="middle" class="s-t">PostgreSQL :5432</text>
+      <path d="M226 120H357" class="s-line" marker-end="url(#a32-2)"/>
+      <path d="M535 120H666" class="s-line" marker-end="url(#a32-2)"/>
+      <text x="291" y="182" text-anchor="middle" class="s-tm">só do LB</text>
+      <text x="600" y="182" text-anchor="middle" class="s-tm">só da API</text>
+    </svg>
+  </div><figcaption>Cada zona só aceita conexões da zona anterior, na porta exata. Um atacante que invada a API ainda não fala com outros bancos de dados.</figcaption></figure>
+  <div class="box tip"><span class="tag">Visão de sênior</span><p>Segmentação de rede não basta sozinha: o modelo zero trust parte do princípio de que a rede interna também pode estar comprometida, então cada serviço autentica e autoriza quem o chama (por exemplo com mTLS e tokens de serviço). Veja <a href="35-identidade.html">Identidade e zero trust</a>.</p></div>
+</div></section>
+
+<section class="sec" id="ataques"><div class="in">
+  <h2>Ataques de rede que todo backend precisa reconhecer</h2>
+  <div class="niveis"><span class="lvl">Júnior</span><span class="lvl p">Pleno</span></div>
+  <dl class="terms">
+    <dt>Man-in-the-middle (MITM)</dt><dd>O atacante se coloca entre cliente e servidor e lê ou altera o tráfego. TLS com validação de certificado é a defesa principal; o ataque só funciona se a validação for desligada ou se o usuário aceitar um certificado falso.</dd>
+    <dt>ARP spoofing</dt><dd>Na rede local, o atacante responde "eu sou o roteador" e passa a receber o tráfego das vítimas. É o caminho comum para MITM num Wi-Fi público. Novamente, TLS protege o conteúdo.</dd>
+    <dt>DDoS volumétrico</dt><dd>Inunda o link com tráfego, muitas vezes amplificado por UDP (DNS, NTP, memcached). Defesa: serviço anti-DDoS do provedor e CDN.</dd>
+    <dt>SYN flood</dt><dd>Abre milhares de conexões TCP pela metade para esgotar recursos. Defesa: SYN cookies e balanceadores que absorvem.</dd>
+    <dt>DDoS de aplicação</dt><dd>Requisições "legítimas" a endpoints caros (busca, extrato de 5 anos). Defesa: limite de taxa, cache e WAF. Veja <a href="27-carga.html">Sistemas sob carga</a>.</dd>
+  </dl>
+  <div class="box analogy"><span class="tag">Analogia</span><p>MITM é o carteiro corrupto que abre as cartas. Contra ele, não adianta trocar de carteiro: o certo é lacrar o envelope (TLS) e conferir o selo do remetente (certificado).</p></div>
+</div></section>
+
+<section class="sec" id="ferramentas"><div class="in">
+  <h2>Wireshark, tcpdump e nmap: enxergar o tráfego do seu próprio ambiente</h2>
+  <div class="niveis"><span class="lvl">Júnior</span><span class="lvl p">Pleno</span></div>
+  <dl class="terms">
+    <dt>tcpdump</dt><dd>Captura pacotes na linha de comando, ideal em servidor sem interface gráfica. Gera arquivos .pcap.</dd>
+    <dt>Wireshark</dt><dd>Abre capturas e decodifica protocolos camada por camada. Ótimo para ver o handshake TCP e TLS de verdade.</dd>
+    <dt>nmap</dt><dd>Descobre portas abertas e serviços. Use só em máquinas e redes suas ou com autorização por escrito. O próprio projeto disponibiliza scanme.nmap.org para testes, com limite de uso.</dd>
+  </dl>
+  <div class="box warn"><span class="tag">Ética e lei</span><p>Varrer ou interceptar redes de terceiros sem autorização pode violar a lei e o contrato do provedor. O guia do nmap recomenda autorização por escrito antes de qualquer varredura. Nesta trilha, todos os exemplos rodam no seu computador ou em containers seus.</p></div>
+</div></section>
+
+<section class="sec tint" id="exemplos"><div class="in">
+  <h2>Exemplos práticos, no seu próprio ambiente</h2>
+  <div class="niveis"><span class="lvl">Júnior</span><span class="lvl p">Pleno</span><span class="lvl s">Sênior</span></div>
+  <div class="example">
+    <h3>Exemplo 1: inspecionar o TLS do seu serviço local</h3>
+    <ol class="steps">
+      <li><h4>Suba sua API com HTTPS</h4><p>Um Spring Boot com <code>server.ssl.*</code> e certificado de teste na porta 8443.</p></li>
+      <li><h4>Veja a negociação</h4>
+        <div class="code"><div class="code-h"><span>Terminal</span><button type="button">Copiar</button></div><pre><code class="language-bash"># Mostra versão do TLS, cifra e cadeia de certificados
+openssl s_client -connect localhost:8443 -tls1_3 &lt;/dev/null
+
+# Requisição com detalhes do handshake
+curl -v --cacert ca-teste.pem https://localhost:8443/actuator/health</code></pre></div>
+      </li>
+      <li><h4>Interprete</h4><p>Procure <code>Protocol: TLSv1.3</code>, a cifra negociada e o "Verify return code". Se ele não for 0 (ok), o cliente não confia na cadeia: ajuste o truststore em vez de desligar a validação.</p></li>
+    </ol>
+  </div>
+  <div class="example">
+    <h3>Exemplo 2: capturar e ler um handshake no Wireshark</h3>
+    <ol class="steps">
+      <li><h4>Capture na interface local</h4>
+        <div class="code"><div class="code-h"><span>Terminal</span><button type="button">Copiar</button></div><pre><code class="language-bash"># Captura o tráfego da sua API local para um arquivo
+sudo tcpdump -i lo -w captura.pcap port 8443</code></pre></div>
+      </li>
+      <li><h4>Gere tráfego</h4><p>Faça algumas chamadas com curl e pare a captura com Ctrl+C.</p></li>
+      <li><h4>Abra no Wireshark</h4><p>Filtre por <code>tcp.port == 8443</code>. Veja SYN, SYN-ACK, ACK e depois ClientHello e ServerHello. Repare que o corpo da requisição não aparece: está cifrado.</p></li>
+      <li><h4>Compare com HTTP</h4><p>Repita na porta 8080 sem TLS e veja o JSON em texto puro. É exatamente o que um atacante veria num Wi-Fi público.</p></li>
+    </ol>
+  </div>
+  <div class="example">
+    <h3>Exemplo 3: descobrir o que seu docker-compose expõe</h3>
+    <ol class="steps">
+      <li><h4>Suba o ambiente</h4><p>App, PostgreSQL e Redis do seu projeto com <code>docker compose up</code>.</p></li>
+      <li><h4>Varra a sua própria máquina</h4>
+        <div class="code"><div class="code-h"><span>Terminal</span><button type="button">Copiar</button></div><pre><code class="language-bash"># Apenas na sua máquina: portas abertas e versões dos serviços
+nmap -sV -p 1-10000 127.0.0.1</code></pre></div>
+      </li>
+      <li><h4>Corrija o que não precisava aparecer</h4><p>Se 5432 e 6379 aparecem, o compose publicou as portas. Remova o <code>ports:</code> desses serviços e deixe só a rede interna entre containers.</p></li>
+    </ol>
+  </div>
+</div></section>
+
+<section class="sec" id="armadilhas"><div class="in">
+  <h2>Armadilhas comuns</h2>
+  <div class="niveis"><span class="lvl">Júnior</span><span class="lvl p">Pleno</span></div>
+  <div class="box warn"><span class="tag">Desligar a validação de certificado</span><p><code>TrustManager</code> que aceita tudo ou <code>-k</code> no curl em scripts de produção. Remove a proteção contra MITM.</p></div>
+  <div class="box warn"><span class="tag">Security group 0.0.0.0/0 na porta do banco</span><p>Liberado "só para testar" e esquecido. Bancos de dados expostos estão entre os vazamentos mais comuns.</p></div>
+  <div class="box warn"><span class="tag">Confiar na rede interna</span><p>"Está na VPC, não precisa de TLS nem de autenticação." Um único serviço invadido passa a falar com todos.</p></div>
+  <div class="box warn"><span class="tag">0-RTT em operação que muda estado</span><p>Dados de 0-RTT podem ser repetidos. Para PIX, desligue ou garanta idempotência.</p></div>
+</div></section>
+
+<section class="sec" id="checklist"><div class="in">
+  <h2>O que dominar antes da entrevista</h2>
+  <div class="niveis"><span class="lvl">Júnior</span><span class="lvl p">Pleno</span><span class="lvl s">Sênior</span></div>
+  <ul class="check">
+    <li>Explicar as camadas TCP/IP e o que trafega em cada uma.</li>
+    <li>Diferenciar TCP e UDP e citar quem usa cada um.</li>
+    <li>Explicar como o DNS resolve um nome e o que é cache poisoning.</li>
+    <li>Explicar as garantias do TLS e o handshake do TLS 1.3.</li>
+    <li>Explicar cadeia de certificados, mTLS e HSTS.</li>
+    <li>Diferenciar Security Group e Network ACL.</li>
+    <li>Desenhar uma rede segmentada com zonas pública, privada e de dados.</li>
+    <li>Explicar MITM, ARP spoofing, SYN flood e DDoS de aplicação.</li>
+    <li>Capturar e ler um handshake no Wireshark, no seu ambiente.</li>
+    <li>Explicar por que só varrer redes com autorização.</li>
+  </ul>
+</div></section>
+
+<section class="sec tint" id="perguntas"><div class="in">
+  <h2>Perguntas para saber responder</h2>
+  <p class="kicker">Tente responder em voz alta antes de abrir. Marque "Sei responder" quando conseguir explicar sem olhar.</p>
+  <div class="qbar">
+    <div class="qmeter"><div class="track"><div class="fill"></div></div><p>0 de 16</p></div>
+    <button class="btn pri" id="q-random" type="button">Sortear uma pergunta</button>
+    <button class="btn" id="q-all" type="button">Abrir todas as respostas</button>
+    <button class="btn" id="q-reset" type="button">Zerar</button>
+  </div>
+  <div class="qlist">
+    <div class="q" id="q-32-1"><details><summary><span class="lvl">Júnior</span><span>Qual a diferença entre TCP e UDP?</span></summary><div class="a"><p>TCP é orientado a conexão: faz handshake, garante entrega e ordem e reenvia o que se perde. UDP não tem conexão nem garantia, por isso é mais leve. HTTP/1.1, HTTP/2 e bancos de dados usam TCP; DNS e HTTP/3 (via QUIC) usam UDP. Em segurança, a falta de handshake do UDP facilita falsificar a origem, o que é usado em ataques de amplificação.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-32-2"><details><summary><span class="lvl">Júnior</span><span>O que acontece quando o app acessa https://api.banco.com.br?</span></summary><div class="a"><p>O app pergunta ao DNS o IP do nome; abre uma conexão TCP na porta 443 (SYN, SYN-ACK, ACK); faz o handshake TLS, recebendo e validando o certificado; e então envia a requisição HTTP cifrada. Do lado do banco, ela passa pelo balanceador, que termina o TLS ou repassa, e chega à aplicação.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-32-3"><details><summary><span class="lvl">Júnior</span><span>Que garantias o TLS oferece?</span></summary><div class="a"><p>Confidencialidade, porque ninguém no caminho lê os dados; integridade, porque alterações são detectadas; e autenticação do servidor, porque o certificado prova que você fala com o dono do domínio. Com mTLS, o cliente também se autentica. O TLS não protege contra falhas da própria aplicação, como SQL injection.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-32-4"><details><summary><span class="lvl">Júnior</span><span>Quais portas devem ficar abertas para a internet numa API de banco?</span></summary><div class="a"><p>Idealmente só a 443 no balanceador ou API Gateway, e a 80 apenas para redirecionar para HTTPS. Banco de dados, cache, fila e SSH nunca ficam expostos: o acesso administrativo passa por VPN, bastion ou ferramentas como o Session Manager, e o banco só aceita conexões da subnet da aplicação.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-32-5"><details><summary><span class="lvl">Júnior</span><span>O que é um ataque man-in-the-middle e como o TLS o impede?</span></summary><div class="a"><p>É quando o atacante se coloca entre cliente e servidor, por exemplo via ARP spoofing num Wi-Fi público ou DNS falso, para ler ou alterar o tráfego. O TLS impede porque o atacante não tem a chave privada do certificado do banco: se ele apresentar outro certificado, a validação falha. Por isso nunca se desliga a validação de certificado.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-32-6"><details><summary><span class="lvl">Júnior</span><span>O que é DDoS e quais os tipos?</span></summary><div class="a"><p>Negação de serviço distribuída: muitas máquinas sobrecarregam um alvo para tirá-lo do ar. Há o volumétrico, que lota o link (muitas vezes amplificado por UDP); o de protocolo, como SYN flood, que esgota tabelas de conexão; e o de aplicação, com requisições caras e aparentemente legítimas. As defesas são anti-DDoS do provedor, CDN, balanceadores, limite de taxa e cache.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-32-7"><details><summary><span class="lvl p">Pleno</span><span>O que mudou do TLS 1.2 para o 1.3?</span></summary><div class="a"><p>O 1.3 (RFC 8446, de 2018) faz o handshake completo em uma ida e volta, só aceita troca de chave efêmera (então sempre há sigilo futuro), reduziu as cifras a algoritmos AEAD e passou a cifrar o certificado durante o handshake. Também trouxe o 0-RTT na retomada de sessão, que é rápido mas vulnerável a replay, por isso não deve ser usado em operações que mudam estado.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-32-8"><details><summary><span class="lvl p">Pleno</span><span>Como funciona a validação de um certificado?</span></summary><div class="a"><p>O cliente recebe o certificado do servidor e as intermediárias, monta a cadeia até uma CA raiz em que confia, confere cada assinatura, a validade, se o certificado não foi revogado e se o nome do host bate com o certificado. Se qualquer passo falhar, a conexão deve ser recusada. Em Java, isso usa o truststore; a correção para uma CA interna é importá-la, não aceitar tudo.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-32-9"><details><summary><span class="lvl p">Pleno</span><span>Qual a diferença entre Security Group e Network ACL na AWS?</span></summary><div class="a"><p>Security Group se aplica à interface da instância ou serviço, tem estado (a resposta de uma conexão liberada volta automaticamente) e só tem regras de liberação. Network ACL se aplica à subnet inteira, não tem estado (é preciso liberar ida e volta) e aceita regras de liberação e de bloqueio, avaliadas em ordem. Na prática, o Security Group é o controle principal e a NACL é uma camada extra.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-32-10"><details><summary><span class="lvl p">Pleno</span><span>O que é DNS spoofing e como se defender?</span></summary><div class="a"><p>É fazer o cliente ou o resolver receber um IP falso para um nome, mandando o usuário para o servidor do atacante. As defesas são TLS com validação de certificado (o atacante não tem o certificado do domínio), DNSSEC para assinar as respostas, resolvers confiáveis e HSTS para impedir que o navegador aceite HTTP. DoH e DoT cifram a consulta, o que ajuda contra quem observa a rede.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-32-11"><details><summary><span class="lvl p">Pleno</span><span>O que é mTLS e onde ele aparece num banco?</span></summary><div class="a"><p>É TLS mútuo: além do servidor, o cliente apresenta um certificado, e os dois lados se autenticam. Aparece entre serviços internos críticos, em service mesh, na comunicação com parceiros e em integrações reguladas como o Open Finance. Exige gestão de certificados de cliente, com emissão, rotação e revogação.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-32-12"><details><summary><span class="lvl p">Pleno</span><span>Como você investigaria um "certificate unknown" entre dois serviços Java?</span></summary><div class="a"><p>Primeiro olho a cadeia com <code>openssl s_client -connect host:porta -showcerts</code> e confiro se o servidor envia as intermediárias e se o nome bate. Depois verifico o truststore usado pelo cliente: a CA está lá? O certificado expirou? Ligo o debug de TLS da JVM (<code>-Djavax.net.debug=ssl:handshake</code>) se precisar. A correção é ajustar a cadeia ou o truststore, nunca aceitar qualquer certificado.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-32-13"><details><summary><span class="lvl s">Sênior</span><span>Como você desenharia a segmentação de rede de um serviço de pagamentos na nuvem?</span></summary><div class="a"><p>Zonas separadas: pública só com balanceador, WAF e CDN; privada com a aplicação, sem IP público e saída via NAT ou endpoints privados; e de dados, com banco e cache que só aceitam a aplicação na porta exata. Ambientes de produção em contas ou VPCs separadas dos de teste, acesso administrativo por ferramenta auditada, logs de fluxo ligados e, por cima, autenticação entre serviços (mTLS ou tokens), porque a rede interna não é confiável por si.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-32-14"><details><summary><span class="lvl s">Sênior</span><span>Segmentação de rede ou zero trust?</span></summary><div class="a"><p>Os dois. Segmentação reduz o raio de explosão e o ruído, mas parte da ideia de que dentro da zona é confiável. Zero trust assume que a rede pode estar comprometida e exige que cada chamada seja autenticada, autorizada e cifrada, com base na identidade do serviço ou usuário. Na prática, mantenho a segmentação como camada de defesa em profundidade e coloco identidade forte entre os serviços.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-32-15"><details><summary><span class="lvl s">Sênior</span><span>Como detectar DNS tunneling ou vazamento de dados pela rede?</span></summary><div class="a"><p>Centralizando logs de DNS e de fluxo e procurando anomalias: volume alto de consultas para um mesmo domínio, nomes longos e aleatórios, tipos de registro incomuns, tráfego de saída para destinos novos ou em horários atípicos. Restringir quem pode resolver nomes externos e usar resolvers controlados ajuda a prevenir; regras no SIEM transformam os padrões em alertas.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-32-16"><details><summary><span class="lvl s">Sênior</span><span>Quando faz sentido terminar o TLS no balanceador e quando levar até a aplicação?</span></summary><div class="a"><p>Terminar no balanceador simplifica certificados e permite inspeção por WAF, mas o trecho entre o balanceador e a aplicação fica em texto puro se nada mais for feito. Em sistemas financeiros e com dado pessoal, é comum recifrar até a aplicação (TLS de ponta a ponta) ou usar mTLS via service mesh, cumprindo exigências como as do PCI DSS para dados de cartão. A decisão pesa regulação, custo operacional e o modelo de ameaça da rede interna.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+  </div>
+</div></section>
+
+<section class="sec tint" id="aulas"><div class="in">
+  <h2>Aulas de universidades para ir além</h2>
+  <p class="kicker">Material aberto de cursos universitários. Os links levam ao site de cada instituição; nada aqui é cópia do conteúdo.</p>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Material</th><th>Instituição</th><th>Formato</th><th>O que estudar ali</th></tr></thead>
+    <tbody>
+      <tr><td><a href="https://textbook.cs161.org/">CS 161 Computer Security, parte de Network Security</a></td><td>UC Berkeley</td><td>Livro aberto</td><td>ARP, TCP, TLS, DNS e DNSSEC, negação de serviço, firewalls e detecção de intrusão.</td></tr>
+      <tr><td><a href="https://cs155.stanford.edu/syllabus.html">CS155 Computer and Network Security</a></td><td>Stanford</td><td>Slides em PDF</td><td>Aulas de segurança de rede e protocolos da internet.</td></tr>
+      <tr><td><a href="https://seedsecuritylabs.org/labs.html">SEED Labs, laboratórios de rede</a></td><td>Syracuse University</td><td>Laboratórios gratuitos</td><td>ARP cache poisoning, ataques TCP e DNS, em máquinas virtuais próprias.</td></tr>
+    </tbody>
+  </table></div>
+</div></section>
+
+<section class="sec" id="fontes"><div class="in">
+  <h2>Fontes para aprofundar</h2>
+  <ol class="src">
+    <li><a href="https://www.rfc-editor.org/rfc/rfc8446">RFC 8446: The Transport Layer Security (TLS) Protocol Version 1.3</a> <span>IETF: especificação do TLS 1.3, incluindo 0-RTT e seus riscos</span></li>
+    <li><a href="https://textbook.cs161.org/">CS 161 Textbook</a> <span>UC Berkeley: capítulos de segurança de rede</span></li>
+    <li><a href="https://cheatsheetseries.owasp.org/cheatsheets/Transport_Layer_Security_Cheat_Sheet.html">Transport Layer Security Cheat Sheet</a> <span>OWASP: configuração segura de TLS</span></li>
+    <li><a href="https://cheatsheetseries.owasp.org/cheatsheets/HTTP_Strict_Transport_Security_Cheat_Sheet.html">HTTP Strict Transport Security Cheat Sheet</a> <span>OWASP: HSTS</span></li>
+    <li><a href="https://www.wireshark.org/docs/wsug_html_chunked/">Wireshark User's Guide</a> <span>Wireshark: captura e filtros</span></li>
+    <li><a href="https://www.tcpdump.org/manpages/tcpdump.1.html">tcpdump man page</a> <span>tcpdump.org: opções de captura</span></li>
+    <li><a href="https://nmap.org/book/legal-issues.html">Legal Issues</a> <span>Nmap Network Scanning: autorização e ética ao varrer redes</span></li>
+    <li><a href="https://docs.aws.amazon.com/vpc/latest/userguide/infrastructure-security.html">Infrastructure security in Amazon VPC</a> <span>AWS: Security Groups e Network ACLs</span></li>
+    <li><a href="https://cs155.stanford.edu/syllabus.html">CS155 Syllabus</a> <span>Stanford: segurança de redes no currículo</span></li>
+  </ol>
+</div></section>
+</main>
+
+<nav class="pager" data-current="32"></nav>
+<footer class="foot">Trilha Backend Java · material de estudo. Confira versões e detalhes nas fontes oficiais.</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="trilha.js"></script>
+</body>
+</html>

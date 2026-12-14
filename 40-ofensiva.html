@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Segurança ofensiva em laboratório</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="trilha.css">
+</head>
+<body data-mod="40">
+
+<header class="hero">
+  <nav class="line" data-current="40"><a href="index.html">← Trilha</a></nav>
+  <div class="in">
+    <h1>Segurança ofensiva: pensar como atacante, sempre com autorização</h1>
+    <p class="lede">Quem sabe como um sistema é atacado escreve código que resiste. Este módulo ensina a metodologia de um teste de intrusão e como praticar só em ambientes feitos para isso, porque sem autorização por escrito, testar sistema alheio é crime no Brasil.</p>
+    <div class="facts">
+      <div><b>~12 h</b><span>de estudo e laboratório</span></div>
+      <div><b>16</b><span>perguntas de entrevista</span></div>
+      <div><b>Só em lab</b><span>Juice Shop, picoCTF, SEED</span></div>
+    </div>
+    <figure class="pic">
+      <div class="diagram"><div class="scroll">
+        <svg viewBox="0 0 900 250" role="img" aria-label="Fases de um teste de intrusão: autorização e escopo, reconhecimento, varredura, exploração, pós-exploração e relatório">
+          <defs><marker id="a40-1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="s-arrow"/></marker></defs>
+          <rect x="10" y="20" width="880" height="44" rx="10" class="s-ink"/>
+          <text x="450" y="48" text-anchor="middle" class="s-tb s-tinv">Autorização por escrito e escopo definido: vale do primeiro ao último passo</text>
+          <g text-anchor="middle">
+            <rect x="10" y="100" width="160" height="80" rx="12" class="s-box"/><text x="90" y="134" class="s-tb">Reconhecimento</text><text x="90" y="156" class="s-tm">o que existe?</text>
+            <rect x="190" y="100" width="160" height="80" rx="12" class="s-box"/><text x="270" y="134" class="s-tb">Varredura</text><text x="270" y="156" class="s-tm">portas e serviços</text>
+            <rect x="370" y="100" width="160" height="80" rx="12" class="s-hot"/><text x="450" y="134" class="s-tb s-ton">Exploração</text><text x="450" y="156" class="s-t s-ton">provar a falha</text>
+            <rect x="550" y="100" width="160" height="80" rx="12" class="s-box"/><text x="630" y="134" class="s-tb">Pós-exploração</text><text x="630" y="156" class="s-tm">qual o impacto?</text>
+            <rect x="730" y="100" width="160" height="80" rx="12" class="s-box"/><text x="810" y="134" class="s-tb">Relatório</text><text x="810" y="156" class="s-tm">risco e correção</text>
+          </g>
+          <path d="M170 140H184" class="s-line" marker-end="url(#a40-1)"/><path d="M350 140H364" class="s-line" marker-end="url(#a40-1)"/><path d="M530 140H544" class="s-line" marker-end="url(#a40-1)"/><path d="M710 140H724" class="s-line" marker-end="url(#a40-1)"/>
+          <path d="M90 100V64M810 100V64" class="s-line s-dash"/>
+          <text x="450" y="222" text-anchor="middle" class="s-tm">O relatório é o produto: um teste sem relatório claro não ajuda ninguém a corrigir nada.</text>
+        </svg>
+      </div></div>
+      <figcaption>As fases de um teste de intrusão, como aparecem no PTES e no NIST SP 800-115, sempre dentro de uma autorização formal.</figcaption>
+    </figure>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Seções"><div class="in scroll">
+  <a href="#porque">Por que importa</a>
+  <a href="#lei">Ética e lei</a>
+  <a href="#metodo">Metodologia</a>
+  <a href="#fases">As fases</a>
+  <a href="#ferramentas">Ferramentas</a>
+  <a href="#lab">Onde praticar</a>
+  <a href="#relatorio">Relatório e CVSS</a>
+  <a href="#carreira">Pentest, red team, bug bounty</a>
+  <a href="#exemplos">Exemplos práticos</a>
+  <a href="#armadilhas">Armadilhas</a>
+  <a href="#checklist">Checklist</a>
+  <a href="#perguntas">Perguntas</a>
+  <a href="#aulas">Aulas de universidades</a>
+  <a href="#fontes">Fontes</a>
+</div></nav>
+
+<main>
+<section class="sec" id="porque"><div class="in">
+  <h2>Por que um dev de backend estuda ataque</h2>
+  <div class="niveis"><span class="lvl">Júnior</span><span class="lvl p">Pleno</span><span class="lvl s">Sênior</span></div>
+  <div class="split">
+    <div>
+      <p>Bancos contratam testes de intrusão regularmente, e o resultado cai no colo do time de desenvolvimento para corrigir. Quem entende como o testador chegou na falha corrige a causa, não só o sintoma, e antecipa o próximo achado no <a href="36-appsec.html">code review</a>.</p>
+      <div class="box analogy"><span class="tag">Analogia</span><p>Pentest é o chaveiro contratado pelo dono para testar as fechaduras da casa, com contrato dizendo quais portas pode tentar e em que dias. O mesmo chaveiro tentando a porta do vizinho sem combinar é arrombamento.</p></div>
+    </div>
+    <div>
+      <div class="box tip"><span class="tag">Júnior, pleno e sênior respondem diferente</span><ul>
+        <li><b>Júnior:</b> "Pratico em CTF e no Juice Shop e conheço o OWASP Top 10 pelo lado de quem ataca."</li>
+        <li><b>Pleno:</b> "Sigo uma metodologia como o OWASP WSTG, testo autorização e regras de negócio da API e escrevo relatório com CVSS e correção."</li>
+        <li><b>Sênior:</b> "Planejo o teste a partir do modelo de ameaças, defino escopo e regras de engajamento e transformo achados em melhorias que evitam a mesma classe de falha."</li>
+      </ul></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec" id="lei"><div class="in">
+  <h2>Primeiro a lei: sem autorização por escrito, não é teste, é invasão</h2>
+  <div class="niveis"><span class="lvl">Júnior</span><span class="lvl p">Pleno</span><span class="lvl s">Sênior</span></div>
+  <dl class="terms">
+    <dt>Lei 12.737/2012</dt><dd>Conhecida como Lei Carolina Dieckmann, criou o crime de invasão de dispositivo informático (art. 154-A do Código Penal).</dd>
+    <dt>Lei 14.155/2021</dt><dd>Endureceu o art. 154-A: a pena da invasão passou a ser reclusão de 1 a 4 anos e multa, maior quando há prejuízo econômico. Também criou formas qualificadas de furto e estelionato eletrônicos.</dd>
+    <dt>Marco Civil da Internet</dt><dd>A Lei 12.965/2014 define direitos e deveres no uso da internet, incluindo a guarda de registros de conexão e de acesso, que são usados em investigações.</dd>
+    <dt>Regras de engajamento</dt><dd>Documento assinado com escopo (domínios, IPs, sistemas), janela de horário, técnicas proibidas (por exemplo, negação de serviço) e contatos de emergência.</dd>
+    <dt>Divulgação responsável</dt><dd>Achou uma falha fora de um contrato? Avise o dono pelo canal oficial (política de divulgação, security.txt ou programa de bug bounty), sem explorar além do necessário e sem divulgar antes da correção.</dd>
+  </dl>
+  <div class="box warn"><span class="tag">Regra de ouro</span><p>"Estava só testando" não é defesa. Nada de varrer, explorar ou "dar uma olhada" em sistemas de empresas, da faculdade ou do seu empregador sem autorização formal. Pratique só nos laboratórios da seção <a href="#lab">Onde praticar</a>.</p></div>
+  <div class="box note"><span class="tag">Anote no caderno</span><ul>
+    <li>Autorização por escrito, escopo e janela, antes de qualquer pacote.</li>
+    <li>Art. 154-A do Código Penal: invasão de dispositivo informático, 1 a 4 anos.</li>
+    <li>Fora de contrato: só divulgação responsável pelo canal oficial.</li>
+  </ul></div>
+</div></section>
+
+<section class="sec" id="metodo"><div class="in">
+  <h2>Metodologias dão repetibilidade: dois testadores chegam a resultados comparáveis</h2>
+  <div class="niveis"><span class="lvl p">Pleno</span><span class="lvl s">Sênior</span></div>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Metodologia</th><th>Quem publica</th><th>Para que serve</th></tr></thead>
+    <tbody>
+      <tr><th>PTES</th><td>Comunidade (pentest-standard.org)</td><td>Fases do teste de ponta a ponta: pré-engajamento, coleta de inteligência, modelagem de ameaças, análise de vulnerabilidades, exploração, pós-exploração e relatório.</td></tr>
+      <tr><th>OWASP WSTG</th><td>OWASP</td><td>Guia de testes de aplicações web, organizado por categorias (identidade, autenticação, autorização, sessão, validação de entrada, lógica de negócio, APIs).</td></tr>
+      <tr><th>NIST SP 800-115</th><td>NIST</td><td>Guia técnico de testes e avaliações de segurança: revisão, identificação de alvos, validação de vulnerabilidades e planejamento.</td></tr>
+      <tr><th>OWASP ASVS</th><td>OWASP</td><td>Lista de requisitos verificáveis; usada como critério do que testar. Veja <a href="36-appsec.html">AppSec</a>.</td></tr>
+    </tbody>
+  </table></div>
+  <h3>Caixa preta, cinza e branca</h3>
+  <dl class="terms">
+    <dt>Caixa preta</dt><dd>O testador não recebe informação, como um atacante externo. Mais realista, menos cobertura.</dd>
+    <dt>Caixa cinza</dt><dd>Recebe credenciais de usuário comum e documentação da API. É o mais comum em aplicações de banco.</dd>
+    <dt>Caixa branca</dt><dd>Acesso ao código e à arquitetura. Mais cobertura em menos tempo; combina com revisão de código.</dd>
+  </dl>
+</div></section>
+
+<section class="sec" id="fases"><div class="in">
+  <h2>Cada fase responde a uma pergunta diferente</h2>
+  <div class="niveis"><span class="lvl">Júnior</span><span class="lvl p">Pleno</span></div>
+  <ol class="tl">
+    <li><div class="v">1<small>reconhecimento</small></div><div><h4>O que existe?</h4><p>Domínios e subdomínios do escopo, tecnologias, documentação pública da API. Na versão passiva não se toca no alvo.</p></div></li>
+    <li><div class="v">2<small>varredura</small></div><div><h4>O que está exposto?</h4><p>Portas, serviços e versões, endpoints da API. Em banco, cada porta aberta é superfície de ataque (veja <a href="30-principios.html">princípios</a>).</p></div></li>
+    <li class="hot"><div class="v">3<small>exploração</small></div><div><h4>A falha é real?</h4><p>Provar a vulnerabilidade com o mínimo de impacto, por exemplo ler um registro de teste de outra conta, nunca alterar dado de cliente.</p></div></li>
+    <li><div class="v">4<small>pós-exploração</small></div><div><h4>Até onde dá para ir?</h4><p>Que dados ficam acessíveis, que privilégios se ganham. Mede o impacto real para o negócio.</p></div></li>
+    <li><div class="v">5<small>relatório</small></div><div><h4>O que corrigir e em que ordem?</h4><p>Achados com evidência, severidade, passos para reproduzir e recomendação.</p></div></li>
+  </ol>
+</div></section>
+
+<section class="sec" id="ferramentas"><div class="in">
+  <h2>As ferramentas mais citadas, em visão geral</h2>
+  <div class="niveis"><span class="lvl">Júnior</span><span class="lvl p">Pleno</span></div>
+  <dl class="terms">
+    <dt>nmap</dt><dd>Descobre hosts, portas abertas e versões de serviços. Ferramenta de varredura de rede mais conhecida.</dd>
+    <dt>Burp Suite</dt><dd>Proxy que fica entre o navegador e a aplicação: intercepta, altera e repete requisições. Base do teste manual de aplicações web e APIs. Tem edição gratuita (Community).</dd>
+    <dt>OWASP ZAP</dt><dd>Proxy e scanner de aplicações web de código aberto, também usado como DAST no pipeline (veja <a href="37-devsecops.html">DevSecOps</a>).</dd>
+    <dt>Postman ou curl</dt><dd>Para APIs, muito teste de autorização é simplesmente repetir a mesma chamada com o token de outro usuário.</dd>
+  </dl>
+  <div class="box analogy"><span class="tag">Analogia</span><p>O Burp é um carteiro curioso que abre cada envelope entre você e o banco, deixa você reescrever a carta e reenviar quantas vezes quiser. É assim que se descobre que o servidor confia num campo que deveria ignorar.</p></div>
+</div></section>
+
+<section class="sec" id="lab"><div class="in">
+  <h2>Onde praticar sem risco: ambientes feitos para serem atacados</h2>
+  <div class="niveis"><span class="lvl">Júnior</span><span class="lvl p">Pleno</span></div>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Ambiente</th><th>O que é</th><th>Bom para</th></tr></thead>
+    <tbody>
+      <tr><th>picoCTF</th><td>Competição e exercícios gratuitos da Carnegie Mellon, abertos o ano todo</td><td>Começar do zero: web, criptografia, forense, engenharia reversa</td></tr>
+      <tr><th>OWASP Juice Shop</th><td>Loja online propositalmente vulnerável, roda em Docker na sua máquina</td><td>Treinar o OWASP Top 10 numa aplicação moderna</td></tr>
+      <tr><th>DVWA</th><td>Aplicação PHP vulnerável com níveis de dificuldade</td><td>Ver a mesma falha com e sem proteção</td></tr>
+      <tr><th>SEED Labs</th><td>Laboratórios da Syracuse University usados em disciplinas no mundo todo</td><td>Rede, web e sistemas, com roteiro acadêmico</td></tr>
+      <tr><th>TryHackMe e Hack The Box</th><td>Plataformas com máquinas e trilhas guiadas, com partes gratuitas</td><td>Praticar a metodologia completa com autorização da plataforma</td></tr>
+    </tbody>
+  </table></div>
+  <figure class="diagram"><div class="scroll">
+    <svg viewBox="0 0 900 190" role="img" aria-label="Laboratório local: navegador passa pelo Burp, que fala com o Juice Shop em Docker, tudo dentro do seu computador">
+      <defs><marker id="a40-2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="s-arrow"/></marker></defs>
+      <rect x="10" y="10" width="880" height="140" rx="16" class="s-mist"/>
+      <text x="30" y="36" class="s-tb">Seu computador (localhost)</text>
+      <rect x="40" y="60" width="200" height="64" rx="12" class="s-box"/><text x="140" y="90" text-anchor="middle" class="s-tb">Navegador</text><text x="140" y="110" text-anchor="middle" class="s-tm">proxy 127.0.0.1:8080</text>
+      <path d="M240 92H342" class="s-line" marker-end="url(#a40-2)"/>
+      <rect x="350" y="60" width="200" height="64" rx="12" class="s-hot"/><text x="450" y="90" text-anchor="middle" class="s-tb s-ton">Burp ou ZAP</text><text x="450" y="110" text-anchor="middle" class="s-t s-ton">intercepta e repete</text>
+      <path d="M550 92H652" class="s-line" marker-end="url(#a40-2)"/>
+      <rect x="660" y="60" width="200" height="64" rx="12" class="s-box"/><text x="760" y="90" text-anchor="middle" class="s-tb">Juice Shop</text><text x="760" y="110" text-anchor="middle" class="s-tm">Docker, porta 3000</text>
+      <text x="450" y="176" text-anchor="middle" class="s-tm">Nada sai da sua máquina: o único alvo é uma aplicação feita para ser atacada.</text>
+    </svg>
+  </div><figcaption>O laboratório mínimo para treinar teste de aplicações web.</figcaption></figure>
+</div></section>
+
+<section class="sec" id="relatorio"><div class="in">
+  <h2>O relatório é o produto: achado sem correção clara é ruído</h2>
+  <div class="niveis"><span class="lvl p">Pleno</span><span class="lvl s">Sênior</span></div>
+  <p>Cada achado tem título, descrição, evidência (requisição e resposta), passos para reproduzir, impacto para o negócio, severidade e recomendação. A severidade técnica costuma usar o CVSS, mantido pelo FIRST; a versão atual é a 4.0. Para priorizar o que corrigir primeiro, combine com probabilidade de exploração (EPSS) e com a lista de falhas exploradas ativamente da CISA (KEV). Veja <a href="41-grc.html#vuln">gestão de vulnerabilidades</a>.</p>
+  <div class="code"><div class="code-h"><span>Modelo de achado</span><button type="button">Copiar</button></div><pre><code class="language-plaintext">Título: IDOR no extrato permite ler transações de outra conta
+Severidade: Alta (CVSS 4.0, vetor no anexo)
+Onde: GET /v1/contas/{id}/extrato
+Evidência: com o token do usuário A, a chamada com o id da
+  conta de teste B retornou 200 e as transações de B.
+Impacto: exposição de dados financeiros e pessoais (LGPD).
+Correção: validar no servidor que a conta pertence ao usuário
+  do token; teste automatizado de autorização por endpoint.
+Referências: OWASP API Security Top 10, API1 (BOLA).</code></pre></div>
+  <div class="box tip"><span class="tag">Na entrevista</span><p>"Um bom relatório é escrito para duas pessoas: o dev que vai corrigir, que precisa reproduzir em minutos, e o gestor que vai priorizar, que precisa entender o impacto em uma frase."</p></div>
+</div></section>
+
+<section class="sec" id="carreira"><div class="in">
+  <h2>Pentest, red team e bug bounty são coisas diferentes</h2>
+  <div class="niveis"><span class="lvl p">Pleno</span><span class="lvl s">Sênior</span></div>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th></th><th>Pentest</th><th>Red team</th><th>Bug bounty</th></tr></thead>
+    <tbody>
+      <tr><th>Objetivo</th><td>Achar o máximo de falhas num escopo</td><td>Simular um adversário real e testar a detecção e a resposta</td><td>Pagar pesquisadores por falhas encontradas</td></tr>
+      <tr><th>Duração</th><td>Dias a semanas</td><td>Semanas a meses</td><td>Contínuo</td></tr>
+      <tr><th>O time de defesa sabe?</th><td>Normalmente sim</td><td>Normalmente não</td><td>Sim, há regras públicas</td></tr>
+      <tr><th>Resultado</th><td>Relatório de vulnerabilidades</td><td>Avaliação da capacidade de defesa</td><td>Relatos individuais com recompensa</td></tr>
+    </tbody>
+  </table></div>
+  <p>Purple team é o red team e o time de defesa trabalhando juntos, técnica por técnica, para melhorar as <a href="39-soc.html">detecções</a>. Certificações citadas em vagas: eJPT (de entrada, prática), OSCP (prática, reconhecida no mercado) e, para aplicações, OSWE. O caminho natural para quem vem do backend é testar aplicações e APIs.</p>
+</div></section>
+
+<section class="sec tint" id="exemplos"><div class="in">
+  <h2>Exemplos práticos, todos em laboratório próprio</h2>
+  <div class="example">
+    <h3>Exemplo 1: montar o laboratório com o Juice Shop</h3>
+    <ol class="steps">
+      <li><h4>Suba a aplicação vulnerável</h4><p>O projeto oficial publica uma imagem Docker. Ela roda só na sua máquina.</p>
+        <div class="code"><div class="code-h"><span>Terminal</span><button type="button">Copiar</button></div><pre><code class="language-bash"># roda o Juice Shop em http://localhost:3000
+docker run --rm -p 3000:3000 bkimminich/juice-shop</code></pre></div></li>
+      <li><h4>Configure o proxy</h4><p>Abra o Burp Community ou o ZAP e use o navegador embutido deles, apontando para <code>localhost:3000</code>.</p></li>
+      <li><h4>Abra o placar</h4><p>O Juice Shop tem um placar de desafios escondido; achá-lo já é o primeiro desafio. Cada desafio diz a categoria do OWASP Top 10.</p></li>
+      <li><h4>Anote como dev</h4><p>Para cada desafio resolvido, escreva qual linha de código causaria a falha numa API Spring e como corrigiria.</p></li>
+    </ol>
+  </div>
+  <div class="example">
+    <h3>Exemplo 2: testar autorização de uma API (IDOR/BOLA)</h3>
+    <p>A falha mais comum em APIs de banco é deixar um usuário acessar objeto de outro. Treine no seu próprio projeto rodando localmente, com dois usuários de teste.</p>
+    <ol class="steps">
+      <li><h4>Crie dois usuários de teste</h4><p>A e B, cada um com uma conta e transações fictícias.</p></li>
+      <li><h4>Capture uma chamada legítima de A</h4><p>No proxy, veja <code>GET /contas/{id}/extrato</code> com o token de A.</p></li>
+      <li><h4>Repita trocando o id</h4><p>Mesmo token de A, id da conta de B. Se voltar 200 com dados de B, há falha de autorização.</p></li>
+      <li><h4>Corrija e prove</h4><p>Valide a posse no servidor e escreva um teste automatizado que repete exatamente essa chamada e espera 403 ou 404.</p></li>
+    </ol>
+  </div>
+  <div class="example">
+    <h3>Exemplo 3: varredura de portas só no seu ambiente</h3>
+    <ol class="steps">
+      <li><h4>Suba sua stack local</h4><p>API, Postgres e Redis no docker compose (veja <a href="15-containers.html">Docker</a>).</p></li>
+      <li><h4>Veja o que está exposto</h4>
+        <div class="code"><div class="code-h"><span>Terminal</span><button type="button">Copiar</button></div><pre><code class="language-bash"># portas abertas e versões, apenas na sua máquina
+nmap -sV localhost</code></pre></div></li>
+      <li><h4>Questione cada porta</h4><p>O Postgres precisa estar aberto para fora do compose? O Redis tem senha? Feche o que não precisa: é o princípio de minimizar a superfície de ataque.</p></li>
+    </ol>
+  </div>
+</div></section>
+
+<section class="sec" id="armadilhas"><div class="in">
+  <h2>Armadilhas que viram problema sério</h2>
+  <div class="niveis"><span class="lvl">Júnior</span><span class="lvl p">Pleno</span></div>
+  <div class="box warn"><span class="tag">Testar sem autorização</span><p>Sistema do empregador, da faculdade ou de uma loja "só para ver": é crime e pode encerrar a carreira antes de começar.</p></div>
+  <div class="box warn"><span class="tag">Sair do escopo</span><p>Achou um subdomínio interessante fora da lista? Pare e pergunte. O contrato vale só para o que está escrito.</p></div>
+  <div class="box warn"><span class="tag">Impacto além do necessário</span><p>Provar a falha lendo um registro de teste basta. Alterar ou apagar dados reais, ou derrubar o serviço, não.</p></div>
+  <div class="box warn"><span class="tag">Confiar só no scanner</span><p>Scanner acha falhas genéricas. Falhas de autorização e de regra de negócio (pagar valor negativo, pular etapa de aprovação) quase sempre exigem teste manual.</p></div>
+  <div class="box warn"><span class="tag">Relatório sem reprodução</span><p>"Possível SQL injection" sem evidência é descartado. Requisição, resposta e passos exatos.</p></div>
+</div></section>
+
+<section class="sec" id="checklist"><div class="in">
+  <h2>O que dominar antes da entrevista</h2>
+  <div class="niveis"><span class="lvl">Júnior</span><span class="lvl p">Pleno</span><span class="lvl s">Sênior</span></div>
+  <ul class="check">
+    <li>Explicar por que autorização por escrito e escopo vêm antes de tudo.</li>
+    <li>Citar o art. 154-A e a Lei 12.737/2012.</li>
+    <li>Descrever as fases de um teste de intrusão.</li>
+    <li>Diferenciar PTES, OWASP WSTG e NIST SP 800-115.</li>
+    <li>Explicar caixa preta, cinza e branca.</li>
+    <li>Usar um proxy como Burp ou ZAP num laboratório.</li>
+    <li>Testar IDOR numa API com dois usuários.</li>
+    <li>Escrever um achado com evidência, CVSS e correção.</li>
+    <li>Diferenciar pentest, red team, purple team e bug bounty.</li>
+    <li>Ter resolvido desafios no picoCTF ou no Juice Shop.</li>
+  </ul>
+</div></section>
+
+<section class="sec tint" id="perguntas"><div class="in">
+  <h2>Perguntas para saber responder</h2>
+  <p class="kicker">Tente responder em voz alta antes de abrir. Marque "Sei responder" quando conseguir explicar sem olhar.</p>
+  <div class="qbar">
+    <div class="qmeter"><div class="track"><div class="fill"></div></div><p>0 de 16</p></div>
+    <button class="btn pri" id="q-random" type="button">Sortear uma pergunta</button>
+    <button class="btn" id="q-all" type="button">Abrir todas as respostas</button>
+    <button class="btn" id="q-reset" type="button">Zerar</button>
+  </div>
+  <div class="qlist">
+    <div class="q" id="q-40-1"><details><summary><span class="lvl">Júnior</span><span>O que é um teste de intrusão?</span></summary><div class="a"><p>É uma avaliação autorizada em que um profissional tenta explorar falhas de um sistema, dentro de um escopo combinado, para mostrar o risco real e orientar a correção. Diferente de um scan automático, ele combina ferramentas com análise manual e entrega um relatório.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-40-2"><details><summary><span class="lvl">Júnior</span><span>O que você precisa ter antes de começar um pentest?</span></summary><div class="a"><p>Autorização por escrito de quem é dono do sistema, escopo claro (o que pode e o que não pode ser testado), janela de horário, técnicas proibidas e contatos de emergência. Sem isso, testar é crime de invasão de dispositivo informático no Brasil (art. 154-A do Código Penal).</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-40-3"><details><summary><span class="lvl">Júnior</span><span>Quais são as fases de um teste de intrusão?</span></summary><div class="a"><p>Pré-engajamento e escopo, reconhecimento, varredura, exploração, pós-exploração e relatório. Cada uma responde a uma pergunta: o que existe, o que está exposto, a falha é real, até onde dá para ir e o que corrigir primeiro.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-40-4"><details><summary><span class="lvl">Júnior</span><span>Onde você pratica segurança ofensiva de forma legal?</span></summary><div class="a"><p>Em ambientes feitos para isso: picoCTF da Carnegie Mellon, OWASP Juice Shop e DVWA rodando localmente em Docker, SEED Labs e plataformas como TryHackMe e Hack The Box, que autorizam o ataque às suas máquinas. Nunca em sistemas reais sem contrato.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-40-5"><details><summary><span class="lvl">Júnior</span><span>Para que serve o Burp Suite?</span></summary><div class="a"><p>É um proxy que fica entre o navegador e a aplicação: intercepta, permite alterar e reenviar requisições. É a ferramenta base do teste manual de aplicações web e APIs, por exemplo para trocar um id e ver se o servidor confere a autorização. O OWASP ZAP é a alternativa de código aberto.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-40-6"><details><summary><span class="lvl">Júnior</span><span>O que é divulgação responsável?</span></summary><div class="a"><p>É avisar o dono de um sistema sobre uma falha encontrada pelo canal oficial (política de divulgação, security.txt ou programa de bug bounty), sem explorar além do necessário e sem tornar público antes da correção. Protege os clientes e o pesquisador.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-40-7"><details><summary><span class="lvl p">Pleno</span><span>Qual a diferença entre teste de caixa preta, cinza e branca?</span></summary><div class="a"><p>Na caixa preta o testador não recebe informação, como um atacante externo. Na cinza recebe credenciais e documentação, o mais comum em APIs de banco. Na branca tem acesso ao código e à arquitetura, o que aumenta a cobertura no mesmo tempo. A escolha depende do objetivo e do orçamento.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-40-8"><details><summary><span class="lvl p">Pleno</span><span>Como você testaria uma API de banco para falhas de autorização?</span></summary><div class="a"><p>Com dois ou mais usuários de teste de perfis diferentes, capturo chamadas legítimas de cada um e repito trocando identificadores de objetos (conta, transação, cartão) e o token. Testo também funções restritas com usuário comum e métodos HTTP não documentados. Qualquer 200 com dado alheio é falha de BOLA/IDOR. A correção é validar a posse no servidor e cobrir com teste automatizado.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-40-9"><details><summary><span class="lvl p">Pleno</span><span>O que é o OWASP WSTG e como ele se relaciona com o ASVS?</span></summary><div class="a"><p>O WSTG é o guia de testes de aplicações web da OWASP: diz como testar cada categoria, de autenticação a lógica de negócio. O ASVS é a lista de requisitos de segurança verificáveis. Na prática, o ASVS define o que a aplicação deve cumprir e o WSTG ajuda a verificar se cumpre.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-40-10"><details><summary><span class="lvl p">Pleno</span><span>O que deve ter um bom achado num relatório?</span></summary><div class="a"><p>Título claro, onde está, evidência (requisição e resposta), passos para reproduzir, impacto para o negócio, severidade (geralmente CVSS) e recomendação de correção, de preferência atacando a causa. Escrito para o dev reproduzir em minutos e para o gestor priorizar lendo uma frase.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-40-11"><details><summary><span class="lvl p">Pleno</span><span>Por que scanners automáticos não bastam?</span></summary><div class="a"><p>Eles encontram bem falhas genéricas e conhecidas, como versões vulneráveis e alguns casos de injeção, mas não entendem a regra de negócio. Falhas de autorização, de fluxo (pular a etapa de aprovação, valor negativo, corrida em saque) e de lógica quase sempre exigem teste manual de quem entende o domínio.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-40-12"><details><summary><span class="lvl p">Pleno</span><span>Qual a diferença entre pentest, red team e bug bounty?</span></summary><div class="a"><p>Pentest busca o máximo de falhas num escopo, por tempo definido, normalmente com a defesa avisada. Red team simula um adversário real por mais tempo, muitas vezes sem a defesa saber, para testar detecção e resposta. Bug bounty é um programa contínuo que paga pesquisadores externos por falhas válidas segundo regras públicas.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-40-13"><details><summary><span class="lvl s">Sênior</span><span>Como você definiria o escopo de um pentest para o novo app do banco?</span></summary><div class="a"><p>Começo pelo modelo de ameaças: ativos críticos (dinheiro, dados pessoais, credenciais), fluxos de maior risco (login, cadastro de dispositivo, PIX, limites) e integrações. O escopo inclui o app, as APIs e o backoffice relevante, define caixa cinza com usuários de teste em homologação parecida com produção, proíbe negação de serviço e dados reais, e fixa janela, contatos e critérios de severidade. Também combino o reteste das correções.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-40-14"><details><summary><span class="lvl s">Sênior</span><span>O pentest voltou com 40 achados. Como você organiza a correção?</span></summary><div class="a"><p>Agrupo por causa raiz, porque dez achados podem ser a mesma falta de verificação de posse. Priorizo por severidade, exploração conhecida (EPSS e KEV), exposição e impacto no negócio, defino prazos por severidade e corrijo a classe inteira com controles centrais, como um filtro de autorização e testes automáticos. Depois peço reteste e transformo os aprendizados em checklist de revisão de código.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-40-15"><details><summary><span class="lvl s">Sênior</span><span>O que é purple team e por que ele é valioso?</span></summary><div class="a"><p>É o red team trabalhando lado a lado com o time de defesa: executa uma técnica, a defesa verifica se viu, e juntos ajustam logs e detecções antes da próxima. Transforma o exercício ofensivo em melhoria mensurável de detecção, em vez de um relatório que só mostra o que passou despercebido.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-40-16"><details><summary><span class="lvl s">Sênior</span><span>Um pesquisador externo relata uma falha grave por e-mail. Como o banco deve agir?</span></summary><div class="a"><p>Agradecer e confirmar o recebimento rápido, validar a falha num ambiente seguro, avaliar se houve exploração (logs), corrigir com prioridade e manter o pesquisador informado. Ter uma política de divulgação publicada (e security.txt) evita que o relato chegue pelo canal errado. Tratar o pesquisador como ameaça só incentiva a divulgação pública.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+  </div>
+</div></section>
+
+<section class="sec tint" id="aulas"><div class="in">
+  <h2>Aulas de universidades para ir além</h2>
+  <p class="kicker">Material aberto de cursos universitários. Os links levam ao site de cada instituição.</p>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Material</th><th>Instituição</th><th>Formato</th><th>O que estudar ali</th></tr></thead>
+    <tbody>
+      <tr><td><a href="https://picoctf.org/">picoCTF</a></td><td>Carnegie Mellon University</td><td>Exercícios práticos gratuitos</td><td>Desafios de web, criptografia e forense para começar a pensar como atacante.</td></tr>
+      <tr><td><a href="https://seedsecuritylabs.org/labs.html">SEED Labs</a></td><td>Syracuse University</td><td>Laboratórios com roteiro</td><td>Laboratórios de segurança web e de rede usados em disciplinas universitárias.</td></tr>
+      <tr><td><a href="https://ocw.mit.edu/courses/6-858-computer-systems-security-fall-2014/">6.858 Computer Systems Security</a></td><td>MIT OpenCourseWare</td><td>Notas, vídeos e labs · 2014</td><td>Os labs de exploração e mitigação de falhas em aplicações web e sistemas.</td></tr>
+    </tbody>
+  </table></div>
+</div></section>
+
+<section class="sec" id="fontes"><div class="in">
+  <h2>Fontes para aprofundar</h2>
+  <ol class="src">
+    <li><a href="https://planalto.gov.br/ccivil_03/_Ato2011-2014/2012/Lei/L12737.htm">Lei 12.737/2012</a> <span>Planalto: crimes informáticos e o art. 154-A</span></li>
+    <li><a href="https://planalto.gov.br/ccivil_03/_ato2019-2022/2021/lei/l14155.htm">Lei 14.155/2021</a> <span>Planalto: penas maiores para crimes eletrônicos</span></li>
+    <li><a href="http://www.pentest-standard.org/">Penetration Testing Execution Standard</a> <span>PTES: fases do teste</span></li>
+    <li><a href="https://owasp.org/www-project-web-security-testing-guide/">Web Security Testing Guide</a> <span>OWASP: como testar aplicações web</span></li>
+    <li><a href="https://csrc.nist.gov/pubs/sp/800/115/final">NIST SP 800-115</a> <span>NIST: guia técnico de testes de segurança</span></li>
+    <li><a href="https://owasp.org/www-project-juice-shop/">OWASP Juice Shop</a> <span>OWASP: aplicação vulnerável para treino</span></li>
+    <li><a href="https://owasp.org/API-Security/">OWASP API Security Top 10</a> <span>OWASP: as falhas mais comuns em APIs</span></li>
+    <li><a href="https://www.first.org/cvss/">CVSS</a> <span>FIRST: sistema de pontuação de severidade</span></li>
+    <li><a href="https://picoctf.org/">picoCTF</a> <span>Carnegie Mellon: prática gratuita</span></li>
+  </ol>
+</div></section>
+</main>
+
+<nav class="pager" data-current="40"></nav>
+<footer class="foot">Trilha Backend Java · material de estudo. Pratique apenas em ambientes autorizados.</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="trilha.js"></script>
+</body>
+</html>

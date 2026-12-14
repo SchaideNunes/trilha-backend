@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Identidade e zero trust</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="trilha.css">
+</head>
+<body data-mod="35">
+
+<header class="hero">
+  <nav class="line" data-current="35"><a href="index.html">← Trilha</a></nav>
+  <div class="in">
+    <h1>Identidade e zero trust: quem é você, e o que pode fazer agora</h1>
+    <p class="lede">Controle de acesso quebrado lidera o OWASP Top 10 há anos, e em banco ele vira "ver o extrato de outra pessoa" ou "aprovar a própria transferência". Este módulo vai do login com MFA ao OAuth 2.0 com PKCE, passando por tokens, papéis, segredos e a ideia de nunca confiar só porque a chamada veio "de dentro".</p>
+    <div class="facts">
+      <div><b>~12 h</b><span>de estudo estimado</span></div>
+      <div><b>17</b><span>perguntas de entrevista</span></div>
+      <div><b>RFC 9700</b><span>boas práticas de OAuth, jan 2025</span></div>
+    </div>
+    <figure class="pic">
+      <div class="diagram"><div class="scroll">
+        <svg viewBox="0 0 900 360" role="img" aria-label="Fluxo OAuth 2.0 authorization code com PKCE entre app, servidor de autorização e API">
+          <defs><marker id="a35-1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="s-arrow"/></marker>
+          <marker id="a35-2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="s-garrow"/></marker></defs>
+          <rect x="20" y="20" width="190" height="56" rx="12" class="s-box"/><text x="115" y="54" text-anchor="middle" class="s-tb">App do banco</text>
+          <rect x="355" y="20" width="190" height="56" rx="12" class="s-hot"/><text x="450" y="46" text-anchor="middle" class="s-tb s-ton">Servidor de</text><text x="450" y="66" text-anchor="middle" class="s-tb s-ton">autorização</text>
+          <rect x="690" y="20" width="190" height="56" rx="12" class="s-box"/><text x="785" y="54" text-anchor="middle" class="s-tb">API de contas</text>
+          <path d="M115 76V340" class="s-line s-dash"/><path d="M450 76V340" class="s-line s-dash"/><path d="M785 76V340" class="s-line s-dash"/>
+          <path d="M115 110H445" class="s-line" marker-end="url(#a35-1)"/>
+          <text x="280" y="102" text-anchor="middle" class="s-t">1 · redireciona com code_challenge</text>
+          <text x="600" y="136" text-anchor="middle" class="s-t">2 · cliente faz login com MFA e consente</text>
+          <path d="M450 170H120" class="s-line" marker-end="url(#a35-1)"/>
+          <text x="280" y="162" text-anchor="middle" class="s-t">3 · devolve um code de uso único</text>
+          <path d="M115 220H445" class="s-gline" marker-end="url(#a35-2)"/>
+          <text x="280" y="212" text-anchor="middle" class="s-t">4 · troca code + code_verifier</text>
+          <path d="M450 262H120" class="s-gline" marker-end="url(#a35-2)"/>
+          <text x="280" y="254" text-anchor="middle" class="s-t">5 · access token curto (+ refresh)</text>
+          <path d="M115 304H780" class="s-line" marker-end="url(#a35-1)"/>
+          <text x="450" y="296" text-anchor="middle" class="s-t">6 · Authorization: Bearer ... com escopo contas:leitura</text>
+          <text x="785" y="328" text-anchor="middle" class="s-tm">valida assinatura, emissor,</text><text x="785" y="346" text-anchor="middle" class="s-tm">audiência, validade e escopo</text>
+        </svg>
+      </div></div>
+      <figcaption>O fluxo authorization code com PKCE, recomendado pela RFC 9700 para apps. O verificador (passo 4) prova que quem troca o code é o mesmo app que iniciou o login no passo 1.</figcaption>
+    </figure>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Seções"><div class="in scroll">
+  <a href="#porque">Por que importa</a>
+  <a href="#base">Os três As</a>
+  <a href="#mfa">MFA e passkeys</a>
+  <a href="#tokens">Sessões e tokens</a>
+  <a href="#oauth">OAuth 2.0 e OIDC</a>
+  <a href="#autorizacao">RBAC e ABAC</a>
+  <a href="#segredos">Segredos</a>
+  <a href="#zerotrust">Zero trust</a>
+  <a href="#exemplos">Exemplos práticos</a>
+  <a href="#armadilhas">Armadilhas</a>
+  <a href="#checklist">Checklist</a>
+  <a href="#perguntas">Perguntas</a>
+  <a href="#aulas">Aulas de universidades</a>
+  <a href="#fontes">Fontes</a>
+</div></nav>
+
+<main>
+<section class="sec" id="porque"><div class="in">
+  <h2>Identidade é o novo perímetro: o firewall não sabe quem é o cliente</h2>
+  <div class="niveis"><span class="lvl">Júnior</span><span class="lvl p">Pleno</span><span class="lvl s">Sênior</span></div>
+  <div class="split">
+    <div>
+      <p>Num banco moderno, as chamadas vêm do app no celular, de parceiros do Open Finance, de outros microsserviços e de funcionários em casa. Não existe mais "dentro da rede" confiável. O que decide se uma chamada passa é a identidade de quem chama e se ela tem permissão para aquela ação, naquele recurso, naquele momento.</p>
+      <p>IAM e segurança de APIs aparecem em 5 das 23 vagas de segurança levantadas para a trilha, e "controle de acesso quebrado" é a falha mais comum do OWASP Top 10. Este módulo aprofunda o que o <a href="11-seguranca.html">módulo 11</a> apresentou e aplica o princípio do <b>menor privilégio</b> do <a href="30-principios.html">módulo 30</a>.</p>
+      <div class="box analogy"><span class="tag">Analogia</span><p>Autenticação é a portaria conferir seu documento. Autorização é o crachá dizer em quais andares você entra. Zero trust é cada porta do prédio conferir o crachá de novo, em vez de liberar tudo depois da portaria.</p></div>
+    </div>
+    <div>
+      <div class="box tip"><span class="tag">Como cada nível responde</span>
+        <ul>
+          <li><b>Júnior:</b> "Autenticação é quem você é; autorização é o que pode fazer. Uso MFA e nunca guardo senha em texto."</li>
+          <li><b>Pleno:</b> "Implemento OAuth 2.0 com PKCE, valido o JWT por completo e checo que o recurso pertence ao usuário."</li>
+          <li><b>Sênior:</b> "Desenho o modelo de autorização, as credenciais de curta duração entre serviços e a arquitetura zero trust."</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec" id="base"><div class="in">
+  <h2>Identificação, autenticação e autorização são três perguntas diferentes</h2>
+  <div class="niveis"><span class="lvl">Júnior</span></div>
+  <div class="flow">
+    <div class="node"><b>Identificação</b><small>"Sou a cliente 4821" (diz quem é)</small></div>
+    <div class="arr"><span>→</span></div>
+    <div class="node"><b>Autenticação</b><small>Prova: senha + código ou passkey</small></div>
+    <div class="arr"><span>→</span></div>
+    <div class="node hot"><b>Autorização</b><small>Pode ver esta conta? Pode transferir este valor?</small></div>
+    <div class="arr"><span>→</span></div>
+    <div class="node"><b>Auditoria</b><small>Registro de quem fez o quê e quando</small></div>
+  </div>
+  <dl class="terms">
+    <dt>Fatores de autenticação</dt><dd>Algo que você sabe (senha), algo que você tem (celular, chave física) e algo que você é (biometria). MFA combina pelo menos dois tipos diferentes.</dd>
+    <dt>Autorização por objeto</dt><dd>Não basta o usuário estar logado: a API precisa checar que aquele recurso (a conta 123) pertence a ele. Esquecer isso é a falha IDOR/BOLA, número 1 do OWASP API Security Top 10.</dd>
+    <dt>Princípio do menor privilégio</dt><dd>Cada usuário, serviço e token tem só a permissão que precisa, pelo tempo que precisa.</dd>
+  </dl>
+</div></section>
+
+<section class="sec" id="mfa"><div class="in">
+  <h2>MFA e passkeys: senha sozinha não segura uma conta bancária</h2>
+  <div class="niveis"><span class="lvl">Júnior</span><span class="lvl p">Pleno</span></div>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Fator</th><th>Como funciona</th><th>Resiste a phishing?</th></tr></thead>
+    <tbody>
+      <tr><th>SMS com código</th><td>Código enviado por mensagem</td><td class="n">Não; sujeito a troca de chip (SIM swap)</td></tr>
+      <tr><th>App autenticador (TOTP)</th><td>Código de 6 dígitos que muda a cada 30 segundos</td><td class="n">Não; o golpista pede o código na página falsa</td></tr>
+      <tr><th>Push com confirmação</th><td>Notificação no app pedindo aprovar</td><td>Parcial; sujeito a "fadiga de MFA" se não mostrar número</td></tr>
+      <tr><th>Passkey / FIDO2</th><td>Par de chaves no dispositivo, liberado por biometria ou PIN</td><td class="y">Sim; a chave só responde ao domínio verdadeiro</td></tr>
+    </tbody>
+  </table></div>
+  <div class="split">
+    <div>
+      <div class="box note"><span class="tag">Anote no caderno</span><ul>
+        <li>Passkey é a evolução do FIDO2/WebAuthn: a chave privada fica no aparelho e nunca trafega.</li>
+        <li>É resistente a phishing porque a assinatura é amarrada ao domínio do site.</li>
+        <li>Para ações de alto risco (novo dispositivo, PIX alto, troca de senha), peça autenticação de novo: step-up.</li>
+      </ul></div>
+    </div>
+    <div>
+      <div class="box analogy"><span class="tag">Analogia</span><p>O código TOTP é uma senha que muda a cada 30 segundos: se você digitar no site falso, o golpista usa na hora. A passkey é uma chave que só gira na fechadura certa: na porta falsa, ela simplesmente não encaixa.</p></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec" id="tokens"><div class="in">
+  <h2>Sessões e tokens: onde o "estou logado" fica guardado</h2>
+  <div class="niveis"><span class="lvl p">Pleno</span></div>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th></th><th>Sessão no servidor</th><th>Token autocontido (JWT)</th></tr></thead>
+    <tbody>
+      <tr><th>O que o cliente guarda</th><td>Id aleatório da sessão, em cookie</td><td>O token assinado com as informações</td></tr>
+      <tr><th>Onde fica o estado</th><td>No servidor (Redis, banco)</td><td>Dentro do token</td></tr>
+      <tr><th>Revogar na hora</th><td class="y">Fácil: apaga a sessão</td><td class="n">Difícil: vale até expirar, a não ser com lista de bloqueio</td></tr>
+      <tr><th>Escala entre serviços</th><td>Precisa de armazenamento compartilhado</td><td class="y">Cada serviço valida sozinho com a chave pública</td></tr>
+      <tr><th>Uso típico</th><td>Aplicação web tradicional</td><td>APIs e microsserviços</td></tr>
+    </tbody>
+  </table></div>
+  <h3>Validações obrigatórias de um JWT</h3>
+  <ol class="steps">
+    <li><h4>Assinatura com algoritmo fixo</h4><p>A API decide o algoritmo aceito (ex.: RS256). Nunca aceite <code>"alg": "none"</code> nem deixe o token escolher.</p></li>
+    <li><h4>Emissor (iss) e audiência (aud)</h4><p>O token veio do servidor de autorização certo e foi emitido para esta API, não para outra.</p></li>
+    <li><h4>Validade (exp, nbf)</h4><p>Access tokens curtos, de minutos. Renovação por refresh token, que pode ser revogado.</p></li>
+    <li><h4>Escopo e permissões</h4><p>O token tem o escopo para esta ação, e o recurso pedido pertence ao sujeito (<code>sub</code>).</p></li>
+  </ol>
+  <div class="box warn"><span class="tag">Armadilha</span><p>JWT não é cifrado, é só assinado: qualquer um decodifica o conteúdo em Base64. Não coloque CPF, saldo ou dado sensível dentro dele.</p></div>
+</div></section>
+
+<section class="sec" id="oauth"><div class="in">
+  <h2>OAuth 2.0 e OIDC: autorização delegada e login, cada um com seu papel</h2>
+  <div class="niveis"><span class="lvl p">Pleno</span><span class="lvl s">Sênior</span></div>
+  <div class="split">
+    <div>
+      <dl class="terms">
+        <dt>OAuth 2.0</dt><dd>Protocolo de <b>autorização delegada</b>: o cliente autoriza um app a acessar recursos em seu nome, com escopo limitado, sem entregar a senha. O Open Finance Brasil é construído sobre ele.</dd>
+        <dt>OpenID Connect (OIDC)</dt><dd>Camada de <b>autenticação</b> sobre o OAuth. Acrescenta o id token, um JWT com quem é o usuário (<code>sub</code>, <code>email</code>), para o app saber quem logou.</dd>
+        <dt>Access token</dt><dd>Credencial para chamar a API, com escopo e validade curta. É para a API, não para o app ler.</dd>
+        <dt>Refresh token</dt><dd>Renova o access token sem novo login. Precisa de proteção forte; a RFC 9700 recomenda rotação ou amarração ao cliente para clientes públicos.</dd>
+        <dt>Escopo</dt><dd>O que o token permite, como <code>contas:leitura</code> ou <code>pagamentos:escrita</code>. Peça o mínimo.</dd>
+        <dt>PKCE</dt><dd>O app gera um segredo aleatório (verifier), envia o hash dele no início e o segredo na troca do code. Impede que um code interceptado seja usado por outro app.</dd>
+      </dl>
+    </div>
+    <div>
+      <div class="tbl"><table class="stack">
+        <thead><tr><th>Fluxo</th><th>Quando usar</th></tr></thead>
+        <tbody>
+          <tr><th>Authorization code + PKCE</th><td>App mobile, web e SPA com usuário. É o padrão.</td></tr>
+          <tr><th>Client credentials</th><td>Serviço chamando serviço, sem usuário.</td></tr>
+          <tr><th>Device authorization</th><td>TV ou terminal sem teclado.</td></tr>
+          <tr><th>Implicit</th><td class="n">Não usar: a RFC 9700 recomenda evitar.</td></tr>
+          <tr><th>Resource owner password</th><td class="n">Não usar: o app recebe a senha do usuário.</td></tr>
+        </tbody>
+      </table></div>
+      <div class="box note"><span class="tag">Anote no caderno: RFC 9700 (jan 2025)</span><ul>
+        <li>PKCE para todos os clientes que usam authorization code.</li>
+        <li>Sem implicit e sem password grant.</li>
+        <li>Redirect URI comparado de forma exata.</li>
+        <li>Tokens com audiência restrita e, quando possível, amarrados ao remetente (mTLS ou DPoP).</li>
+      </ul></div>
+    </div>
+  </div>
+  <p class="small">Federação: SAML 2.0 é o padrão mais antigo, baseado em XML, ainda comum para login corporativo único (SSO) com provedores como o Microsoft Entra ID. Em sistemas novos, OIDC costuma ser a escolha.</p>
+</div></section>
+
+<section class="sec" id="autorizacao"><div class="in">
+  <h2>RBAC e ABAC: papéis para o geral, atributos para as regras de banco</h2>
+  <div class="niveis"><span class="lvl p">Pleno</span><span class="lvl s">Sênior</span></div>
+  <div class="split">
+    <div>
+      <dl class="terms">
+        <dt>RBAC</dt><dd>Controle por papel: <code>GERENTE</code>, <code>ATENDENTE</code>, <code>CLIENTE</code>. Simples de entender e auditar. Sofre quando as regras dependem de contexto e os papéis se multiplicam.</dd>
+        <dt>ABAC</dt><dd>Controle por atributos do usuário, do recurso e do contexto: "gerente pode aprovar crédito até R$ 50 mil, da própria agência, em horário comercial".</dd>
+        <dt>ReBAC</dt><dd>Controle por relação: "pode ver a conta de quem é titular ou procurador". Popularizado pelo modelo Zanzibar, do Google.</dd>
+        <dt>Segregação de funções</dt><dd>Quem pede não aprova. Num banco, o analista que cadastra um limite não pode ser o mesmo que o aprova.</dd>
+      </dl>
+    </div>
+    <div>
+      <div class="code" style="margin-top:0"><div class="code-h"><span>Java · Spring Security</span><button type="button">Copiar</button></div><pre><code class="language-java">@PreAuthorize("hasAuthority('SCOPE_contas:leitura') " +
+              "and @acessoConta.ehTitular(#contaId, authentication)")
+@GetMapping("/contas/{contaId}/extrato")
+public Extrato extrato(@PathVariable String contaId) {
+    // o escopo diz o tipo de ação; o bean confere a posse do recurso
+    return extratoService.buscar(contaId);
+}</code></pre></div>
+      <p class="small">O escopo sozinho não impede ver a conta de outra pessoa. A segunda condição, a checagem de posse, é o que fecha o IDOR.</p>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec" id="segredos"><div class="in">
+  <h2>Segredos: a melhor senha de serviço é a que nem existe</h2>
+  <div class="niveis"><span class="lvl p">Pleno</span><span class="lvl s">Sênior</span></div>
+  <ol class="tl">
+    <li><div class="v">Ruim<small>evite</small></div><div><h4>Segredo no código ou no repositório</h4><p>Vaza com o histórico do Git, vai para todo clone e não tem dono nem rotação.</p></div></li>
+    <li><div class="v">Melhor<small>cofre</small></div><div><h4>Cofre de segredos</h4><p>HashiCorp Vault, AWS Secrets Manager ou Parameter Store: acesso por identidade do serviço, auditoria e rotação automática.</p></div></li>
+    <li class="hot"><div class="v">Ideal<small>sem segredo</small></div><div><h4>Credenciais de curta duração</h4><p>O serviço prova quem é pela plataforma (papel IAM na AWS, service account no Kubernetes, OIDC no GitHub Actions) e recebe credenciais que expiram em minutos. Segredos dinâmicos do Vault geram um usuário de banco por instância, com prazo.</p></div></li>
+  </ol>
+  <div class="box tip"><span class="tag">Visão sênior</span><p>Contas de serviço (identidades não humanas) já são mais numerosas que pessoas na maioria das empresas e são alvo frequente. Elas precisam de inventário, dono, menor privilégio e expiração, como qualquer funcionário. O <a href="37-devsecops.html">módulo 37</a> mostra como detectar segredos vazados na esteira.</p></div>
+</div></section>
+
+<section class="sec" id="zerotrust"><div class="in">
+  <h2>Zero trust: nunca confiar pela localização, sempre verificar a cada acesso</h2>
+  <div class="niveis"><span class="lvl s">Sênior</span></div>
+  <p class="kicker">O NIST SP 800-207 define zero trust como um conjunto de princípios em que nenhuma confiança é dada só por estar na rede interna. Cada pedido é autenticado, autorizado e avaliado com o contexto disponível.</p>
+  <figure class="diagram"><div class="scroll">
+    <svg viewBox="0 0 900 250" role="img" aria-label="Arquitetura zero trust: sujeito, ponto de aplicação da política, motor de política e recurso">
+      <defs><marker id="a35-3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="s-arrow"/></marker></defs>
+      <rect x="20" y="130" width="180" height="80" rx="12" class="s-box"/><text x="110" y="164" text-anchor="middle" class="s-tb">Sujeito</text><text x="110" y="186" text-anchor="middle" class="s-t">usuário ou serviço</text>
+      <path d="M200 170H300" class="s-line" marker-end="url(#a35-3)"/>
+      <rect x="305" y="130" width="250" height="80" rx="12" class="s-hot"/><text x="430" y="164" text-anchor="middle" class="s-tb s-ton">Ponto de aplicação (PEP)</text><text x="430" y="186" text-anchor="middle" class="s-t s-ton">gateway, sidecar, filtro</text>
+      <path d="M555 170H690" class="s-line" marker-end="url(#a35-3)"/>
+      <rect x="695" y="130" width="185" height="80" rx="12" class="s-box"/><text x="787" y="164" text-anchor="middle" class="s-tb">Recurso</text><text x="787" y="186" text-anchor="middle" class="s-t">API de contas</text>
+      <path d="M430 130V92" class="s-line" marker-end="url(#a35-3)"/>
+      <rect x="305" y="20" width="250" height="70" rx="12" class="s-mist"/><text x="430" y="50" text-anchor="middle" class="s-tb">Motor de política (PDP)</text><text x="430" y="72" text-anchor="middle" class="s-t">decide com identidade e contexto</text>
+      <text x="720" y="46" class="s-tm">sinais: MFA, dispositivo,</text>
+      <text x="720" y="66" class="s-tm">localização, risco, horário</text>
+      <text x="450" y="238" text-anchor="middle" class="s-t">Toda requisição passa pelo PEP, que consulta o PDP. Nada é liberado por estar "dentro da rede".</text>
+    </svg>
+  </div><figcaption>Componentes lógicos de uma arquitetura zero trust, adaptados do NIST SP 800-207.</figcaption></figure>
+  <div class="split">
+    <ul>
+      <li>Autenticação forte de usuários e de serviços (mTLS entre microsserviços, tokens com audiência restrita).</li>
+      <li>Menor privilégio por requisição, com decisões que consideram contexto e risco.</li>
+      <li>Microssegmentação: cada serviço só fala com quem precisa.</li>
+      <li>Monitoramento contínuo de todos os acessos.</li>
+    </ul>
+    <div class="box warn"><span class="tag">Armadilha</span><p>Achar que zero trust é um produto que se compra. É uma forma de desenhar acesso, aplicada aos poucos, começando pelos recursos mais críticos.</p></div>
+  </div>
+</div></section>
+
+<section class="sec tint" id="exemplos"><div class="in">
+  <h2>Exemplos práticos</h2>
+  <div class="niveis"><span class="lvl p">Pleno</span><span class="lvl s">Sênior</span></div>
+
+  <div class="example">
+    <h3>Exemplo 1: API de contas como resource server no Spring</h3>
+    <ol class="steps">
+      <li><h4>Configure o emissor e a audiência</h4>
+        <div class="code"><div class="code-h"><span>application.yml</span><button type="button">Copiar</button></div><pre><code class="language-yaml">spring:
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: https://auth.banco.com.br/realms/clientes
+          audiences: api-contas   # recusa token feito para outra API</code></pre></div></li>
+      <li><h4>Feche tudo por padrão</h4>
+        <div class="code"><div class="code-h"><span>Java</span><button type="button">Copiar</button></div><pre><code class="language-java">@Bean
+SecurityFilterChain api(HttpSecurity http) throws Exception {
+    http.authorizeHttpRequests(a -&gt; a
+            .requestMatchers("/actuator/health").permitAll()
+            .anyRequest().authenticated())      // default seguro
+        .oauth2ResourceServer(o -&gt; o.jwt(Customizer.withDefaults()))
+        .sessionManagement(s -&gt; s.sessionCreationPolicy(STATELESS));
+    return http.build();
+}</code></pre></div></li>
+      <li><h4>Cheque a posse do recurso</h4><p>Em cada endpoint que recebe um id, confira que o recurso pertence ao <code>sub</code> do token, como no exemplo de <code>@PreAuthorize</code>. Escreva um teste que tenta acessar a conta de outro usuário e espera 403 ou 404.</p></li>
+    </ol>
+  </div>
+
+  <div class="example">
+    <h3>Exemplo 2: serviço de antifraude chamando a API de limites</h3>
+    <ol class="steps">
+      <li><h4>Use client credentials</h4><p>O antifraude pede um token ao servidor de autorização com sua credencial de cliente e escopo <code>limites:leitura</code>. Não há usuário envolvido.</p></li>
+      <li><h4>Tire o segredo do código</h4><p>Melhor ainda: autentique o cliente com certificado (mTLS) ou com a identidade da plataforma, sem segredo fixo.</p></li>
+      <li><h4>Restrinja o token</h4><p>Audiência <code>api-limites</code>, validade de minutos, só o escopo necessário. A API de limites recusa qualquer outro serviço.</p></li>
+    </ol>
+  </div>
+
+  <div class="example">
+    <h3>Exemplo 3: step-up para PIX acima do limite habitual</h3>
+    <ol class="steps">
+      <li><h4>Avalie o risco</h4><p>Valor, horário, dispositivo novo e destinatário novo alimentam uma regra ou o antifraude.</p></li>
+      <li><h4>Peça autenticação de novo</h4><p>Se o risco é alto, a API responde pedindo autenticação mais forte (biometria ou passkey). O token resultante carrega quando e como o usuário se autenticou (claims <code>auth_time</code> e <code>acr</code> do OIDC).</p></li>
+      <li><h4>Confira no backend</h4><p>A API de pagamentos verifica essas claims antes de aceitar. Nunca confie só no app dizendo que pediu a biometria.</p></li>
+    </ol>
+  </div>
+</div></section>
+
+<section class="sec" id="armadilhas"><div class="in">
+  <h2>Armadilhas que viram incidente</h2>
+  <div class="niveis"><span class="lvl">Júnior</span><span class="lvl p">Pleno</span></div>
+  <div class="box warn"><span class="tag">Autenticar e esquecer de autorizar o objeto</span><p>O usuário está logado, então a API devolve a conta pelo id da URL. Troca-se o id e se vê a conta de outra pessoa. Sempre confira a posse.</p></div>
+  <div class="box warn"><span class="tag">Aceitar o algoritmo que o JWT diz</span><p>Token com <code>alg: none</code> ou trocado de RS256 para HS256 passa em bibliotecas mal configuradas. Fixe o algoritmo esperado.</p></div>
+  <div class="box warn"><span class="tag">Token de vida longa sem revogação</span><p>Um access token de 30 dias roubado vale 30 dias. Access curto, refresh com rotação.</p></div>
+  <div class="box warn"><span class="tag">Escopo "admin" para tudo</span><p>O serviço pede todos os escopos "para não dar erro". Se vazar, vaza tudo. Peça o mínimo.</p></div>
+  <div class="box warn"><span class="tag">Confiar no cabeçalho X-User-Id vindo de dentro</span><p>Se qualquer serviço interno aceita o usuário informado num cabeçalho, quem invadir um serviço vira qualquer usuário. Propague e valide o token.</p></div>
+</div></section>
+
+<section class="sec" id="checklist"><div class="in">
+  <h2>O que dominar antes da entrevista</h2>
+  <div class="niveis"><span class="lvl">Júnior</span><span class="lvl p">Pleno</span><span class="lvl s">Sênior</span></div>
+  <ul class="check">
+    <li>Diferenciar identificação, autenticação e autorização.</li>
+    <li>Explicar os fatores de MFA e por que passkey resiste a phishing.</li>
+    <li>Comparar sessão no servidor com JWT.</li>
+    <li>Listar as validações obrigatórias de um JWT.</li>
+    <li>Desenhar o fluxo authorization code com PKCE.</li>
+    <li>Diferenciar OAuth 2.0 de OIDC, access token de id token.</li>
+    <li>Escolher o fluxo OAuth certo para cada caso.</li>
+    <li>Explicar IDOR/BOLA e como evitar.</li>
+    <li>Comparar RBAC, ABAC e ReBAC.</li>
+    <li>Explicar credenciais de curta duração para serviços.</li>
+    <li>Explicar zero trust com PEP e PDP.</li>
+  </ul>
+</div></section>
+
+<section class="sec tint" id="perguntas"><div class="in">
+  <h2>Perguntas para saber responder</h2>
+  <p class="kicker">Tente responder em voz alta antes de abrir. Marque "Sei responder" quando conseguir explicar sem olhar.</p>
+  <div class="qbar">
+    <div class="qmeter"><div class="track"><div class="fill"></div></div><p>0 de 17</p></div>
+    <button class="btn pri" id="q-random" type="button">Sortear uma pergunta</button>
+    <button class="btn" id="q-all" type="button">Abrir todas as respostas</button>
+    <button class="btn" id="q-reset" type="button">Zerar</button>
+  </div>
+  <div class="qlist">
+    <div class="q" id="q-35-1"><details><summary><span class="lvl">Júnior</span><span>Qual a diferença entre autenticação e autorização?</span></summary><div class="a"><p>Autenticação prova quem você é, com senha, biometria ou passkey. Autorização decide o que você pode fazer depois de autenticado: ver esta conta, transferir este valor. Uma falha comum é autenticar direito e esquecer de autorizar o acesso a um recurso específico.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-35-2"><details><summary><span class="lvl">Júnior</span><span>O que é MFA e por que SMS é o fator mais fraco?</span></summary><div class="a"><p>MFA exige dois ou mais fatores de tipos diferentes: algo que você sabe, tem ou é. SMS é fraco porque o número pode ser transferido para outro chip (SIM swap) e o código pode ser pedido numa página falsa. Apps autenticadores são melhores, e passkeys são as mais fortes, porque resistem a phishing.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-35-3"><details><summary><span class="lvl">Júnior</span><span>O que é uma passkey?</span></summary><div class="a"><p>É uma credencial baseada no padrão FIDO2/WebAuthn: um par de chaves em que a privada fica no dispositivo e é liberada por biometria ou PIN. O site guarda só a pública. Não há senha para vazar e a assinatura vale só para o domínio verdadeiro, então um site falso não consegue usá-la.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-35-4"><details><summary><span class="lvl">Júnior</span><span>O conteúdo de um JWT é secreto?</span></summary><div class="a"><p>Não. Um JWT comum é assinado, não cifrado: o cabeçalho e o conteúdo são Base64 e qualquer um lê. A assinatura só garante que ninguém alterou. Por isso não se coloca dado sensível dentro dele.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-35-5"><details><summary><span class="lvl">Júnior</span><span>O que é IDOR e como evitar?</span></summary><div class="a"><p>IDOR (ou BOLA, em APIs) é acessar um objeto de outra pessoa só trocando o id na requisição, porque a API não confere a posse. Evita-se checando, em toda operação, que o recurso pertence ao usuário do token, com testes que tentam acessar recursos alheios. Ids aleatórios ajudam, mas não substituem a checagem.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-35-6"><details><summary><span class="lvl">Júnior</span><span>Sessão no servidor ou JWT: qual a diferença?</span></summary><div class="a"><p>Na sessão, o cliente guarda só um id e o estado fica no servidor, o que facilita revogar na hora. No JWT, o estado vai dentro do token assinado, e cada serviço valida sozinho, o que escala bem em microsserviços, mas o token vale até expirar. Por isso JWTs devem ser curtos.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-35-7"><details><summary><span class="lvl p">Pleno</span><span>Quais validações uma API deve fazer num JWT recebido?</span></summary><div class="a"><p>Assinatura com um algoritmo fixo escolhido pela API, nunca o que o token declara; emissor (<code>iss</code>) igual ao servidor esperado; audiência (<code>aud</code>) igual a esta API; validade (<code>exp</code> e <code>nbf</code>); e os escopos ou permissões para a ação. Depois, a regra de negócio confere a posse do recurso pelo <code>sub</code>.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-35-8"><details><summary><span class="lvl p">Pleno</span><span>Explique o fluxo authorization code com PKCE.</span></summary><div class="a"><p>O app gera um verifier aleatório e manda o hash dele (code_challenge) ao redirecionar o usuário para o servidor de autorização. O usuário faz login e consente; o servidor devolve um code de uso único. O app troca o code mais o verifier original por tokens. Como só o app que gerou o verifier o conhece, um code interceptado não serve para mais ninguém.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-35-9"><details><summary><span class="lvl p">Pleno</span><span>Qual a diferença entre OAuth 2.0 e OpenID Connect?</span></summary><div class="a"><p>OAuth 2.0 é autorização delegada: dá a um app um access token para chamar APIs em nome do usuário, com escopo limitado. Ele não diz quem é o usuário. OIDC é uma camada de autenticação sobre o OAuth que adiciona o id token, um JWT com a identidade do usuário. Access token é para a API; id token é para o app saber quem logou.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-35-10"><details><summary><span class="lvl p">Pleno</span><span>Qual fluxo OAuth você usa para um serviço chamar outro?</span></summary><div class="a"><p>Client credentials, porque não há usuário. O serviço se autentica no servidor de autorização, de preferência com certificado (mTLS) ou com a identidade da plataforma em vez de um segredo fixo, e recebe um token curto com audiência e escopo restritos à API chamada.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-35-11"><details><summary><span class="lvl p">Pleno</span><span>Por que a RFC 9700 manda evitar o fluxo implicit?</span></summary><div class="a"><p>No implicit, o access token volta direto na URL de redirecionamento do navegador, onde pode vazar pelo histórico, por logs e por cabeçalhos de referência, e não há como amarrar o token a quem pediu. O authorization code com PKCE resolve isso trocando um code de uso único por token numa chamada direta. A RFC 9700, de janeiro de 2025, também manda evitar o password grant.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-35-12"><details><summary><span class="lvl p">Pleno</span><span>Onde ficam as senhas de banco de dados e chaves de API de um microsserviço?</span></summary><div class="a"><p>Nunca no código ou no repositório. Ficam num cofre (Vault, Secrets Manager) acessado pela identidade do serviço, com auditoria e rotação. O ideal é evitar segredo fixo: papel IAM, service account do Kubernetes ou segredos dinâmicos do Vault, que geram credenciais que expiram em minutos.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-35-13"><details><summary><span class="lvl s">Sênior</span><span>RBAC ou ABAC para as regras de aprovação de crédito de um banco?</span></summary><div class="a"><p>Normalmente os dois. RBAC dá a base, como o papel de gerente. Mas regras como "aprova até R$ 50 mil, só da própria agência, e não a própria solicitação" dependem de atributos do usuário, do recurso e do contexto, o que é ABAC, com segregação de funções. Centralizo a decisão num motor de políticas versionado e testado (como OPA ou Cedar), em vez de espalhar <code>if</code>s pelo código.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-35-14"><details><summary><span class="lvl s">Sênior</span><span>O que é zero trust e como você começaria a aplicar num banco?</span></summary><div class="a"><p>É não dar confiança por localização na rede: cada acesso é autenticado, autorizado e avaliado com contexto, segundo o NIST SP 800-207. Começaria pelos recursos mais críticos: MFA resistente a phishing para funcionários com acesso a produção, mTLS e tokens com audiência entre serviços, microssegmentação e menor privilégio, e logs de todos os acessos. É um caminho gradual, não um produto.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-35-15"><details><summary><span class="lvl s">Sênior</span><span>Como você revoga o acesso de um usuário que usa JWT, já que o token vale até expirar?</span></summary><div class="a"><p>Combino access tokens curtos, de poucos minutos, com refresh tokens revogáveis no servidor de autorização: ao revogar, o usuário perde acesso no próximo refresh. Para casos urgentes, como fraude confirmada, mantenho uma lista de bloqueio de tokens ou de sessões consultada pela API, ou uso introspecção do token nos endpoints mais sensíveis. É um equilíbrio entre desempenho e tempo de resposta.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-35-16"><details><summary><span class="lvl s">Sênior</span><span>O que é um token amarrado ao remetente e quando usar?</span></summary><div class="a"><p>É um token que só funciona para quem prova ter uma chave, além de apresentar o token: com mTLS (o token fica ligado ao certificado do cliente) ou com DPoP (o cliente assina cada requisição). Se o token vazar sozinho, não serve. A RFC 9700 recomenda esse tipo de proteção, e ela é usada em ecossistemas de alto risco, como o Open Finance.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-35-17"><details><summary><span class="lvl s">Sênior</span><span>Como você gerencia identidades de máquina (contas de serviço) em escala?</span></summary><div class="a"><p>Trato como identidades de primeira classe: inventário com dono, finalidade e permissões; menor privilégio por serviço; credenciais de curta duração emitidas pela plataforma em vez de segredos fixos; rotação automática quando segredos forem inevitáveis; detecção de segredos vazados na esteira; e revisão periódica para remover contas sem uso. Tudo com logs que mostram qual serviço fez cada ação.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+  </div>
+</div></section>
+
+<section class="sec tint" id="aulas"><div class="in">
+  <h2>Aulas de universidades para ir além</h2>
+  <p class="kicker">Material aberto de cursos universitários: notas de aula, slides e listas de exercícios. Os links levam ao site de cada instituição; nada aqui é cópia do conteúdo.</p>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Material</th><th>Instituição</th><th>Formato</th><th>O que estudar ali</th></tr></thead>
+    <tbody>
+      <tr><td><a href="https://web.stanford.edu/class/cs253/">CS253 Web Security</a></td><td>Stanford University</td><td>Slides e vídeos · 2021</td><td>Aulas de autenticação, sessões, cookies e gerenciamento de senhas em aplicações web.</td></tr>
+      <tr><td><a href="https://css.csail.mit.edu/6.5660/2024/">6.5660 Computer Systems Security</a></td><td>MIT</td><td>Notas de aula e labs · 2024</td><td>Aulas de autenticação de usuários, privilege separation e controle de acesso em sistemas reais.</td></tr>
+      <tr><td><a href="https://cs155.stanford.edu/syllabus.html">CS155 Computer and Network Security</a></td><td>Stanford University</td><td>Slides em PDF · 2026</td><td>Controle de acesso, isolamento e princípios de menor privilégio aplicados a sistemas.</td></tr>
+    </tbody>
+  </table></div>
+</div></section>
+
+<section class="sec" id="fontes"><div class="in">
+  <h2>Fontes para aprofundar</h2>
+  <ol class="src">
+    <li><a href="https://www.rfc-editor.org/rfc/rfc9700.html">RFC 9700: Best Current Practice for OAuth 2.0 Security</a> <span>IETF, janeiro de 2025</span></li>
+    <li><a href="https://www.rfc-editor.org/rfc/rfc7636">RFC 7636: PKCE</a> <span>IETF: Proof Key for Code Exchange</span></li>
+    <li><a href="https://www.rfc-editor.org/rfc/rfc7519">RFC 7519: JSON Web Token</a> <span>IETF: estrutura e claims do JWT</span></li>
+    <li><a href="https://openid.net/specs/openid-connect-core-1_0.html">OpenID Connect Core 1.0</a> <span>OpenID Foundation: id token e claims</span></li>
+    <li><a href="https://pages.nist.gov/800-63-4/sp800-63b.html">NIST SP 800-63B-4</a> <span>NIST, julho de 2025: autenticadores e MFA</span></li>
+    <li><a href="https://csrc.nist.gov/pubs/sp/800/207/final">NIST SP 800-207: Zero Trust Architecture</a> <span>NIST: princípios e componentes de zero trust</span></li>
+    <li><a href="https://fidoalliance.org/passkeys/">Passkeys</a> <span>FIDO Alliance: como funcionam e por que resistem a phishing</span></li>
+    <li><a href="https://owasp.org/API-Security/editions/2023/en/0x11-t10/">OWASP API Security Top 10 (2023)</a> <span>OWASP: BOLA e outras falhas de autorização em APIs</span></li>
+    <li><a href="https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html">Authorization Cheat Sheet</a> <span>OWASP: RBAC, ABAC, ReBAC e negar por padrão</span></li>
+    <li><a href="https://docs.spring.io/spring-security/reference/servlet/oauth2/resource-server/jwt.html">OAuth 2.0 Resource Server JWT</a> <span>Spring Security: validação de JWT na API</span></li>
+    <li><a href="https://developer.hashicorp.com/vault/docs/secrets/databases">Vault database secrets engine</a> <span>HashiCorp: credenciais dinâmicas de banco</span></li>
+  </ol>
+</div></section>
+</main>
+
+<nav class="pager" data-current="35"></nav>
+<footer class="foot">Trilha Backend Java · material de estudo. Confira versões e detalhes nas fontes oficiais.</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="trilha.js"></script>
+</body>
+</html>

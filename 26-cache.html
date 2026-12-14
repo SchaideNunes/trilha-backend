@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cache sob pressão</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="trilha.css">
+</head>
+<body data-mod="26">
+
+<header class="hero">
+  <nav class="line" data-current="26"><a href="index.html">← Trilha</a></nav>
+  <div class="in">
+    <h1>Cache sob pressão: invalidação, thundering herd e hot keys</h1>
+    <p class="lede">Colocar um Redis na frente do banco é coisa de júnior. Saber o que acontece quando a chave expira com 50 mil pessoas pedindo ao mesmo tempo, quando o cache devolve saldo velho ou quando uma única conta recebe metade do tráfego é o que a entrevista de sênior pergunta.</p>
+    <div class="facts">
+      <div><b>~10 h</b><span>de estudo estimado</span></div>
+      <div><b>17</b><span>perguntas de entrevista</span></div>
+      <div><b>4 conceitos</b><span>da lista júnior → sênior</span></div>
+    </div>
+    <figure class="pic">
+      <div class="diagram"><div class="scroll">
+        <svg viewBox="0 0 900 330" role="img" aria-label="Comparação: chave popular expira e mil requisições vão ao banco, contra a mesma situação com coalescência, em que só uma vai">
+          <defs>
+            <marker id="a26-1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="s-arrow"/></marker>
+            <marker id="a26-2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="s-garrow"/></marker>
+          </defs>
+          <text x="20" y="26" class="s-tb">Sem proteção: a chave expira</text>
+          <text x="470" y="26" class="s-tb">Com coalescência (single-flight)</text>
+          <g>
+            <rect x="20" y="44" width="110" height="200" rx="12" class="s-mist"/>
+            <text x="75" y="140" text-anchor="middle" class="s-tb">1.000</text>
+            <text x="75" y="160" text-anchor="middle" class="s-tm">pedidos no</text>
+            <text x="75" y="176" text-anchor="middle" class="s-tm">mesmo segundo</text>
+            <rect x="170" y="110" width="100" height="70" rx="12" class="s-box s-dash"/>
+            <text x="220" y="141" text-anchor="middle" class="s-t">cache</text>
+            <text x="220" y="160" text-anchor="middle" class="s-tc">MISS</text>
+            <path d="M130 80C180 80 300 80 330 120" class="s-rline" marker-end="url(#a26-1)"/>
+            <path d="M130 120C190 120 290 120 330 135" class="s-rline" marker-end="url(#a26-1)"/>
+            <path d="M130 160C200 160 290 160 330 150" class="s-rline" marker-end="url(#a26-1)"/>
+            <path d="M130 200C190 200 300 200 330 165" class="s-rline" marker-end="url(#a26-1)"/>
+            <path d="M130 238C180 238 300 238 330 178" class="s-rline" marker-end="url(#a26-1)"/>
+            <rect x="335" y="100" width="100" height="90" rx="12" class="s-warn"/>
+            <text x="385" y="138" text-anchor="middle" class="s-tb">Banco</text>
+            <text x="385" y="160" text-anchor="middle" class="s-tc">1.000 queries</text>
+            <text x="225" y="284" text-anchor="middle" class="s-tc">CPU do banco a 100%, latência explode,</text>
+            <text x="225" y="304" text-anchor="middle" class="s-tc">timeouts geram retries e mais carga</text>
+          </g>
+          <g>
+            <rect x="470" y="44" width="110" height="200" rx="12" class="s-mist"/>
+            <text x="525" y="140" text-anchor="middle" class="s-tb">1.000</text>
+            <text x="525" y="160" text-anchor="middle" class="s-tm">pedidos no</text>
+            <text x="525" y="176" text-anchor="middle" class="s-tm">mesmo segundo</text>
+            <rect x="620" y="100" width="120" height="90" rx="12" class="s-hot"/>
+            <text x="680" y="134" text-anchor="middle" class="s-tb s-ton">cache +</text>
+            <text x="680" y="154" text-anchor="middle" class="s-tb s-ton">1 carregador</text>
+            <text x="680" y="174" text-anchor="middle" class="s-t s-ton">999 esperam</text>
+            <path d="M580 145H612" class="s-gline" marker-end="url(#a26-2)"/>
+            <path d="M740 145H782" class="s-gline" marker-end="url(#a26-2)"/>
+            <rect x="790" y="110" width="96" height="70" rx="12" class="s-box"/>
+            <text x="838" y="141" text-anchor="middle" class="s-tb">Banco</text>
+            <text x="838" y="160" text-anchor="middle" class="s-tm">1 query</text>
+            <text x="680" y="284" text-anchor="middle" class="s-t" style="fill:var(--green-ink);font-weight:700">Uma ida ao banco, todos recebem o mesmo valor</text>
+          </g>
+        </svg>
+      </div></div>
+      <figcaption>Thundering herd, também chamado de cache stampede: quando uma chave muito lida expira, todo mundo erra o cache ao mesmo tempo e vai junto ao banco. A coalescência faz só um carregar e os outros esperarem o resultado.</figcaption>
+    </figure>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Seções"><div class="in scroll">
+  <a href="#porque">Por que importa</a>
+  <a href="#invalidacao">Invalidação</a>
+  <a href="#corrida">A corrida do dado velho</a>
+  <a href="#cdc">CDC</a>
+  <a href="#stampede">Thundering herd</a>
+  <a href="#hotkeys">Hot keys</a>
+  <a href="#fanout">Celebrity problem</a>
+  <a href="#exemplos">Exemplos práticos</a>
+  <a href="#armadilhas">Armadilhas</a>
+  <a href="#checklist">Checklist</a>
+  <a href="#perguntas">Perguntas</a>
+  <a href="#fontes">Fontes</a>
+</div></nav>
+
+<main>
+<section class="sec" id="porque"><div class="in">
+  <h2>Cache não é velocidade grátis: é uma segunda cópia do dado que pode mentir</h2>
+  <p class="kicker">O básico de cache (cache-aside, TTL, Redis) está no <a href="10-system-design.html">System Design</a> e no <a href="05-sql-nosql.html">SQL e NoSQL</a>. Aqui o foco é o que dá errado em produção.</p>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Conceito</th><th>Resposta de júnior</th><th>Resposta de sênior</th></tr></thead>
+    <tbody>
+      <tr><th>Invalidação de cache</th><td>"Coloca um TTL de 5 minutos."</td><td>Define quanto tempo de dado velho o negócio tolera por tipo de dado, invalida por evento (de preferência via CDC) e usa o TTL só como rede de segurança.</td></tr>
+      <tr><th>Thundering herd</th><td>Não conhece, ou "aumenta o banco".</td><td>Coalescência por chave, lock ou lease para um só recarregar, expiração com jitter, refresh antecipado e servir o valor velho enquanto recarrega.</td></tr>
+      <tr><th>Hot key / hot shard</th><td>"Redis aguenta tudo."</td><td>Sabe que uma chave vive num único nó e num único shard; usa cache local L1, cópias da chave, divisão da chave e coalescência na frente do banco.</td></tr>
+      <tr><th>Celebrity problem</th><td>Pré-calcula o feed de todo mundo.</td><td>Abordagem híbrida: fan-out na escrita para contas comuns, na leitura para contas gigantes, com merge na hora de ler.</td></tr>
+    </tbody>
+  </table></div>
+  <div class="split">
+    <div>
+      <div class="box analogy"><span class="tag">Analogia</span><p>Cache é o quadro de avisos na porta da agência com a cotação do dólar. Poupa todo mundo de perguntar no caixa, mas se ninguém apagar o quadro quando a cotação muda, a fila inteira negocia com o valor errado. E se o quadro cai de uma vez, a fila toda corre para o mesmo caixa.</p></div>
+    </div>
+    <div>
+      <div class="box tip"><span class="tag">Na entrevista</span><p>Quando você propuser cache num desenho, o entrevistador vai perguntar "e a invalidação?" e "e se essa chave for muito acessada?". Responda antes de ele perguntar: diga o tempo de dado velho aceitável, como invalida e como protege o banco no miss.</p></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec" id="invalidacao"><div class="in">
+  <h2>Invalidar é decidir quanto tempo o dado pode estar errado</h2>
+  <p>A frase famosa atribuída a Phil Karlton diz que só existem duas coisas difíceis em ciência da computação: invalidação de cache e dar nome às coisas. É difícil porque cache e banco são duas cópias atualizadas em momentos diferentes, sem transação entre elas.</p>
+  <dl class="terms">
+    <dt>TTL</dt><dd>A chave expira sozinha depois de um tempo. Simples e limita o dado velho a no máximo o TTL. Sozinho, obriga a escolher entre dado velho por muito tempo (TTL longo) ou muitos misses (TTL curto).</dd>
+    <dt>Invalidação explícita</dt><dd>Quem escreve no banco apaga a chave logo depois. Reduz a janela de dado velho, mas depende de todo código que escreve lembrar de apagar.</dd>
+    <dt>Cache-aside (lazy loading)</dt><dd>A aplicação lê o cache; no miss, lê o banco e grava no cache. Na escrita, atualiza o banco e <b>apaga</b> a chave. É o padrão mais comum e o que a documentação do Redis e o paper do Facebook descrevem.</dd>
+    <dt>Write-through</dt><dd>Toda escrita passa pelo cache e vai junto para o banco. Cache sempre quente, mas escreve no cache dado que talvez nunca seja lido.</dd>
+    <dt>Write-behind</dt><dd>Escreve no cache e grava no banco depois, em lote. Muito rápido e arriscado: se o cache cair antes de gravar, o dado se perde. Não use para saldo.</dd>
+    <dt>Versão ou geração na chave</dt><dd>Em vez de apagar, muda o nome: <code>extrato:v42:conta:123</code>. Ao mudar a versão, as chaves antigas viram lixo que o TTL limpa. Bom para invalidar grupos de chaves de uma vez.</dd>
+    <dt>Delete, não set</dt><dd>Na escrita, apague a chave em vez de gravar o valor novo. Duas escritas concorrentes que fazem set podem terminar com o valor mais antigo no cache; delete é idempotente e o próximo leitor carrega do banco.</dd>
+  </dl>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Dado no banco</th><th>Tolerância a dado velho</th><th>Estratégia razoável</th></tr></thead>
+    <tbody>
+      <tr><th>Saldo para autorizar PIX</th><td class="n">Nenhuma</td><td>Não use cache para decidir. Leia do banco ou do serviço dono, com lock ou versão.</td></tr>
+      <tr><th>Saldo exibido na home do app</th><td>Segundos</td><td>Cache-aside, delete após commit, TTL curto como rede de segurança.</td></tr>
+      <tr><th>Extrato dos últimos 90 dias</th><td>Segundos a minutos</td><td>Cache por página, invalidação por evento de nova transação.</td></tr>
+      <tr><th>Lista de bancos participantes, feriados</th><td>Horas</td><td>TTL longo ou refresh periódico.</td></tr>
+      <tr><th>Taxa de câmbio exibida</th><td>Definida pelo negócio</td><td>Refresh agendado e timestamp visível ao cliente.</td></tr>
+    </tbody>
+  </table></div>
+  <div class="box note"><span class="tag">Anote no caderno</span><ul>
+    <li>Primeira pergunta sobre cache: quanto tempo de dado velho o negócio aceita?</li>
+    <li>Escrita: atualiza o banco, depois <b>apaga</b> a chave. Nunca o contrário.</li>
+    <li>TTL é rede de segurança, não estratégia de invalidação.</li>
+    <li>Decisão que mexe com dinheiro não lê de cache.</li>
+  </ul></div>
+</div></section>
+
+<section class="sec" id="corrida"><div class="in">
+  <h2>Mesmo fazendo certo, cache-aside tem uma corrida que grava dado velho</h2>
+  <p>O paper do Facebook sobre memcache chama isso de <em>stale set</em>. Um leitor busca o valor antigo no banco, um escritor muda o banco e apaga a chave, e só depois o leitor grava no cache o valor antigo. Agora o cache tem dado velho sem prazo para corrigir, exceto o TTL.</p>
+  <figure class="diagram"><div class="scroll">
+    <svg viewBox="0 0 900 330" role="img" aria-label="Linha do tempo da corrida stale set entre leitor e escritor">
+      <defs><marker id="a26-3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="s-arrow"/></marker></defs>
+      <text x="20" y="60" class="s-tb">Leitor A</text>
+      <text x="20" y="160" class="s-tb">Banco</text>
+      <text x="20" y="260" class="s-tb">Escritor B</text>
+      <path d="M110 55H880" class="s-line s-dash"/>
+      <path d="M110 155H880" class="s-line"/>
+      <path d="M110 255H880" class="s-line s-dash"/>
+      <path d="M140 55V145" class="s-line" marker-end="url(#a26-3)"/>
+      <text x="148" y="40" class="s-t">1. miss no cache</text>
+      <text x="148" y="100" class="s-tm">lê saldo</text>
+      <rect x="150" y="160" width="110" height="34" rx="8" class="s-mist"/>
+      <text x="205" y="182" text-anchor="middle" class="s-t">R$ 500</text>
+      <path d="M380 255V165" class="s-line" marker-end="url(#a26-3)"/>
+      <text x="388" y="290" class="s-t">2. grava R$ 200</text>
+      <rect x="390" y="120" width="110" height="34" rx="8" class="s-hot"/>
+      <text x="445" y="142" text-anchor="middle" class="s-t s-ton">R$ 200</text>
+      <text x="560" y="290" class="s-t">3. apaga a chave</text>
+      <path d="M555 255V215" class="s-line" marker-end="url(#a26-3)"/>
+      <text x="530" y="205" class="s-tm">cache vazio</text>
+      <rect x="700" y="72" width="170" height="40" rx="8" class="s-warn"/>
+      <text x="785" y="97" text-anchor="middle" class="s-tc">4. grava R$ 500 no cache</text>
+      <path d="M720 55V70" class="s-rline"/>
+      <text x="700" y="140" class="s-tc">cache fica com R$ 500</text>
+      <text x="700" y="160" class="s-tc">até o TTL vencer</text>
+    </svg>
+  </div><figcaption>O leitor A estava lento (GC, rede) entre ler o banco e gravar no cache. A escrita de B veio no meio e o delete aconteceu antes do set de A.</figcaption></figure>
+  <h3>Como as empresas mitigam</h3>
+  <ul>
+    <li><b>Lease ou token de carga (Facebook):</b> no miss, o cache entrega um token ao leitor. Se a chave for apagada antes do set, o token é invalidado e o set de A é recusado. O mesmo mecanismo limita quantos clientes podem recarregar a chave, o que também segura o thundering herd.</li>
+    <li><b>Set condicional com versão:</b> grava junto do valor a versão da linha no banco (coluna <code>version</code> ou o <code>updated_at</code>) e só aceita sobrescrever versão menor por versão maior. No Redis, faz isso num script Lua.</li>
+    <li><b>Delete atrasado (double delete):</b> apaga, espera um pouco e apaga de novo. Reduz a janela, mas é paliativo e depende de um tempo mágico.</li>
+    <li><b>TTL curto como teto:</b> aceita que a corrida existe e limita o estrago a poucos segundos.</li>
+    <li><b>CDC:</b> o invalidador lê o log do banco na ordem do commit, o que tira a dependência da aplicação lembrar de apagar (próxima seção).</li>
+  </ul>
+  <div class="box warn"><span class="tag">Armadilha</span><p>Apagar a chave <b>dentro</b> da transação, antes do commit. Outro leitor carrega o valor antigo do banco (o commit ainda não aconteceu) e grava no cache. Em Spring, apague em <code>@TransactionalEventListener(phase = AFTER_COMMIT)</code>.</p></div>
+</div></section>
+
+<section class="sec" id="cdc"><div class="in">
+  <h2>Invalidação por CDC: o próprio log do banco avisa o cache</h2>
+  <p>Change Data Capture lê o log de transações do banco (WAL no PostgreSQL, binlog no MySQL) e publica cada mudança confirmada como evento, normalmente no Kafka. Um serviço pequeno consome esses eventos e apaga as chaves afetadas. O README do Debezium cita invalidação de cache como um dos usos principais.</p>
+  <div class="flow">
+    <div class="node"><b>Serviço de contas</b><small>UPDATE saldo e COMMIT</small></div>
+    <div class="arr"><span>→</span></div>
+    <div class="node"><b>WAL do PostgreSQL</b><small>Só o que foi confirmado, na ordem do commit</small></div>
+    <div class="arr"><span>→</span><small>Debezium</small></div>
+    <div class="node"><b>Tópico Kafka</b><small>contas.saldo alterado</small></div>
+    <div class="arr"><span>→</span></div>
+    <div class="node hot"><b>Invalidador</b><small>DEL saldo:conta:123</small></div>
+  </div>
+  <div class="split">
+    <div>
+      <h3 style="margin-top:0">Ganhos</h3>
+      <ul>
+        <li>Qualquer escrita invalida: aplicação, script de DBA, batch noturno.</li>
+        <li>Só invalida depois do commit, então não sofre a armadilha do delete dentro da transação.</li>
+        <li>A lógica de invalidação fica num lugar só.</li>
+      </ul>
+    </div>
+    <div>
+      <h3 style="margin-top:0">Custos</h3>
+      <ul>
+        <li>Mais uma peça para operar (conector, Kafka).</li>
+        <li>Atraso de milissegundos a segundos entre o commit e a invalidação.</li>
+        <li>Se o invalidador parar, o cache envelhece: monitore o atraso de consumo.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="box analogy"><span class="tag">Analogia</span><p>Em vez de confiar que cada caixa lembre de apagar o quadro de cotação, a agência põe uma pessoa lendo o livro de registro oficial: toda linha nova no livro, ela corrige o quadro.</p></div>
+</div></section>
+
+<section class="sec" id="stampede"><div class="in">
+  <h2>Thundering herd: a chave popular expira e o banco leva a pancada</h2>
+  <p>Também chamado de cache stampede ou dog-piling. Acontece em três situações: uma chave muito lida expira; muitas chaves criadas juntas expiram juntas (todas com o mesmo TTL depois de um deploy ou de um aquecimento); ou o cache inteiro reinicia e começa vazio. O Google SRE book trata o caso do cache frio como causa comum de falha em cascata: com o cache vazio, quase toda requisição fica cara.</p>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Técnica</th><th>Como funciona</th><th>Quando usar</th></tr></thead>
+    <tbody>
+      <tr><th>Coalescência (single-flight)</th><td>Pedidos simultâneos pela mesma chave esperam um único carregamento e recebem o mesmo resultado.</td><td>Sempre, dentro de cada instância. Caffeine faz isso por padrão num cache de carregamento. O Discord pôs essa ideia num serviço inteiro na frente do banco.</td></tr>
+      <tr><th>Lock ou lease distribuído</th><td>Só quem consegue <code>SET chave:lock NX PX 5000</code> recarrega; os outros esperam um pouco e releem, ou recebem o valor velho.</td><td>Muitas instâncias e recarga cara.</td></tr>
+      <tr><th>TTL com jitter</th><td>TTL base mais um valor aleatório (ex.: 300 s mais ou menos 10%).</td><td>Sempre que muitas chaves são criadas juntas.</td></tr>
+      <tr><th>Refresh antecipado probabilístico (XFetch)</th><td>Cada leitura sorteia se recarrega antes do vencimento; a chance cresce perto do fim e é maior quando recalcular é caro.</td><td>Chaves quentes, sem coordenação entre servidores.</td></tr>
+      <tr><th>Stale-while-revalidate</th><td>Depois de "vencer", a chave ainda é servida enquanto um único processo recarrega em segundo plano.</td><td>Dados que toleram alguns segundos de atraso.</td></tr>
+      <tr><th>Aquecimento e rampa</th><td>Pré-carrega as chaves mais lidas e libera tráfego aos poucos.</td><td>Deploy, restart do Redis, nova região.</td></tr>
+    </tbody>
+  </table></div>
+  <h3>XFetch em uma linha</h3>
+  <p>O paper de Vattani, Chierichetti e Lowenstein (VLDB 2015) prova que a melhor regra sem coordenação é recarregar antes quando <code>agora - delta × beta × ln(rand()) ≥ vencimento</code>. Aqui <code>delta</code> é quanto tempo a última recarga levou e <code>beta</code> (1 por padrão) regula o quanto antes. Como <code>ln(rand())</code> é negativo, cada leitor sorteia um "adiantamento" diferente, e quase sempre só um recarrega.</p>
+  <div class="box note"><span class="tag">Anote no caderno</span><ul>
+    <li>Três gatilhos: chave quente expira, muitas expiram juntas, cache reinicia frio.</li>
+    <li>Defesa básica: coalescência na instância + jitter no TTL.</li>
+    <li>Defesa forte: lock/lease distribuído, refresh antecipado, servir valor velho.</li>
+    <li>Cache que o sistema não aguenta perder é "cache de capacidade": planeje o dia em que ele estiver vazio.</li>
+  </ul></div>
+</div></section>
+
+<section class="sec" id="hotkeys"><div class="in">
+  <h2>Hot keys e hot shards: quando o problema é uma chave só</h2>
+  <p>Redis Cluster, DynamoDB, Kafka e Cassandra distribuem dados por hash da chave. Isso espalha bem a carga média, mas uma chave fica sempre no mesmo lugar. Se uma única chave recebe uma fatia enorme do tráfego, um nó trabalha no limite enquanto os outros ficam ociosos, e adicionar nós não ajuda.</p>
+  <figure class="diagram"><div class="scroll">
+    <svg viewBox="0 0 900 260" role="img" aria-label="Quatro shards, um deles sobrecarregado pela chave da conta de um grande varejista">
+      <text x="20" y="26" class="s-tb">Carga por shard numa Black Friday</text>
+      <g>
+        <rect x="40" y="200" width="150" height="30" rx="6" class="s-box"/>
+        <rect x="40" y="170" width="150" height="30" rx="6" class="s-mist"/>
+        <text x="115" y="250" text-anchor="middle" class="s-t">shard 1</text>
+        <rect x="250" y="200" width="150" height="30" rx="6" class="s-box"/>
+        <rect x="250" y="160" width="150" height="40" rx="6" class="s-mist"/>
+        <text x="325" y="250" text-anchor="middle" class="s-t">shard 2</text>
+        <rect x="460" y="50" width="150" height="180" rx="6" class="s-warn"/>
+        <text x="535" y="110" text-anchor="middle" class="s-tc">conta:varejista</text>
+        <text x="535" y="130" text-anchor="middle" class="s-tc">recebendo PIX</text>
+        <text x="535" y="250" text-anchor="middle" class="s-t">shard 3</text>
+        <rect x="670" y="200" width="150" height="30" rx="6" class="s-box"/>
+        <rect x="670" y="175" width="150" height="25" rx="6" class="s-mist"/>
+        <text x="745" y="250" text-anchor="middle" class="s-t">shard 4</text>
+        <path d="M30 60H880" class="s-rline s-dash"/>
+        <text x="880" y="52" text-anchor="end" class="s-tc">limite do nó</text>
+      </g>
+    </svg>
+  </div><figcaption>Média de carga baixa, um shard no limite. O DynamoDB, por exemplo, limita cada partição a 3.000 leituras e 1.000 escritas por segundo; uma chave nunca passa disso, por mais nós que a tabela tenha.</figcaption></figure>
+  <dl class="terms">
+    <dt>Cache local (L1)</dt><dd>Cópia em memória em cada instância (Caffeine) com TTL de poucos segundos, na frente do Redis (L2). Mil instâncias leem da própria memória em vez de baterem na mesma chave do Redis. Custo: cada instância pode ver um valor diferente por alguns segundos.</dd>
+    <dt>Réplicas da chave</dt><dd>Grava a mesma chave N vezes com sufixo (<code>cotacao:usd#0</code> a <code>#7</code>) e cada leitura escolhe uma aleatória. As cópias caem em shards diferentes. Escrita fica N vezes mais cara.</dd>
+    <dt>Divisão da chave (salting)</dt><dd>Para escrita quente, divide o valor em pedaços. Um contador de recebimentos vira 16 contadores <code>recebidos:varejista:0..15</code>; cada escrita incrementa um aleatório e a leitura soma os 16.</dd>
+    <dt>Coalescência na frente do banco</dt><dd>O Discord criou serviços intermediários de dados que juntam pedidos iguais: quando milhares de usuários abrem o mesmo canal ao mesmo tempo, sai uma consulta só para o banco.</dd>
+    <dt>Capacidade adaptativa</dt><dd>O DynamoDB redistribui throughput para partições mais acessadas e pode isolar um item muito acessado numa partição só, mas o teto por chave continua. Não substitui uma boa chave.</dd>
+  </dl>
+  <div class="box analogy"><span class="tag">Analogia</span><p>Um supermercado com 20 caixas, mas o único caixa que aceita um certo cartão fica com fila dobrando o quarteirão. Abrir mais caixas comuns não resolve; é preciso ensinar outros caixas a atender aquele cartão.</p></div>
+</div></section>
+
+<section class="sec" id="fanout"><div class="in">
+  <h2>Celebrity problem: o perfil famoso quebra o feed pré-calculado</h2>
+  <p>Num feed (ou numa notificação em massa), há duas formas de montar a timeline de cada usuário:</p>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th></th><th>Fan-out na escrita (push)</th><th>Fan-out na leitura (pull)</th></tr></thead>
+    <tbody>
+      <tr><th>Como</th><td>Ao publicar, grava o post na timeline pré-calculada de cada seguidor.</td><td>Ao abrir o app, busca os posts de quem a pessoa segue e junta.</td></tr>
+      <tr><th>Leitura</th><td class="y">Barata: lê uma lista pronta</td><td class="n">Cara: várias consultas e merge</td></tr>
+      <tr><th>Escrita</th><td class="n">Cara para quem tem milhões de seguidores</td><td class="y">Barata: grava uma vez</td></tr>
+      <tr><th>Problema</th><td>Celebridade publica e gera dezenas de milhões de escritas de uma vez.</td><td>Ler o feed de quem segue muita gente fica lento.</td></tr>
+    </tbody>
+  </table></div>
+  <p>O Twitter descreveu publicamente a saída que se tornou padrão: fan-out na escrita para contas comuns (timelines em Redis) e, para contas com seguidores demais, nenhum fan-out; os posts delas são buscados e misturados à timeline no momento da leitura. Martin Kleppmann usa esse caso no capítulo 1 de <em>Designing Data-Intensive Applications</em> para explicar o que é "carga".</p>
+  <div class="box tip"><span class="tag">Versão bancária da pergunta</span><p>"Um banco vai notificar 40 milhões de clientes sobre uma mudança de tarifa" ou "um grande varejista recebe PIX de milhões de clientes na mesma hora". Mesmo padrão: um lado com volume desproporcional. Resposta: tratar o caso grande por outro caminho (fila e lotes para a notificação; divisão da chave e agregação assíncrona para o varejista).</p></div>
+</div></section>
+
+<section class="sec tint" id="exemplos"><div class="in">
+  <h2>Exemplos práticos</h2>
+
+  <div class="example">
+    <h3>Exemplo 1: saldo da home com cache-aside correto em Spring</h3>
+    <p>Objetivo: mostrar o saldo rápido na home, sem nunca usar esse cache para autorizar pagamento.</p>
+    <ol class="steps">
+      <li><h4>Leitura: cache-aside com TTL e jitter</h4>
+        <div class="code"><div class="code-h"><span>Java</span><button type="button">Copiar</button></div><pre><code class="language-java">@Service
+class SaldoHomeService {
+    private final StringRedisTemplate redis;
+    private final ContaRepository contas;
+
+    String saldoParaHome(long contaId) {
+        String chave = "saldo-home:conta:" + contaId;
+        String emCache = redis.opsForValue().get(chave);
+        if (emCache != null) return emCache;
+
+        String saldo = contas.buscarSaldo(contaId).toPlainString();
+        // TTL base de 30 s com até 5 s de jitter: chaves criadas juntas não vencem juntas
+        long ttlMs = 30_000 + ThreadLocalRandom.current().nextLong(5_000);
+        redis.opsForValue().set(chave, saldo, Duration.ofMillis(ttlMs));
+        return saldo;
+    }
+}</code></pre></div></li>
+      <li><h4>Escrita: apaga a chave só depois do commit</h4>
+        <div class="code"><div class="code-h"><span>Java</span><button type="button">Copiar</button></div><pre><code class="language-java">@Component
+class InvalidaSaldoAposCommit {
+    private final StringRedisTemplate redis;
+
+    // Roda só se a transação que publicou o evento fez commit
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    void aoMovimentar(SaldoAlterado evento) {
+        redis.delete("saldo-home:conta:" + evento.contaId()); // delete, não set
+    }
+}</code></pre></div></li>
+      <li><h4>Deixe a regra escrita</h4><p>Num comentário ou ADR: "saldo-home tolera até 35 s de atraso; autorização de PIX lê o saldo do banco com lock". É isso que impede alguém de reaproveitar o cache no lugar errado daqui a um ano.</p></li>
+    </ol>
+  </div>
+
+  <div class="example">
+    <h3>Exemplo 2: coalescência local e lock distribuído para uma chave cara</h3>
+    <p>Cenário: o ranking de tarifas de 300 bancos leva 2 segundos para calcular e é lido por todas as instâncias.</p>
+    <ol class="steps">
+      <li><h4>Coalescência dentro da instância com Caffeine</h4>
+        <div class="code"><div class="code-h"><span>Java</span><button type="button">Copiar</button></div><pre><code class="language-java">// Pedidos simultâneos pela mesma chave compartilham UM carregamento.
+// refreshAfterWrite: depois de 50 s, o próximo leitor recebe o valor atual
+// e dispara a recarga em segundo plano (parecido com stale-while-revalidate).
+AsyncLoadingCache&lt;String, Ranking&gt; ranking = Caffeine.newBuilder()
+    .expireAfterWrite(Duration.ofSeconds(60))
+    .refreshAfterWrite(Duration.ofSeconds(50))
+    .maximumSize(1_000)
+    .buildAsync(chave -&gt; calculadora.calcular(chave));</code></pre></div></li>
+      <li><h4>Lock no Redis para coordenar várias instâncias</h4>
+        <div class="code"><div class="code-h"><span>Java</span><button type="button">Copiar</button></div><pre><code class="language-java">Ranking carregar(String chave) {
+    String lock = chave + ":lock";
+    String dono = UUID.randomUUID().toString();
+    // SET NX PX: só um servidor consegue; expira sozinho se ele morrer
+    Boolean ganhei = redis.opsForValue()
+        .setIfAbsent(lock, dono, Duration.ofSeconds(5));
+    if (Boolean.TRUE.equals(ganhei)) {
+        try {
+            Ranking r = calculadora.calcularNoBanco(chave);
+            redisJson.set(chave, r, Duration.ofMinutes(5));
+            return r;
+        } finally {
+            liberarSeForDono(lock, dono); // script Lua compara o dono antes do DEL
+        }
+    }
+    // Quem perdeu: devolve o valor velho se houver, senão espera e relê
+    return redisJson.getVelhoOuEspera(chave, Duration.ofMillis(200));
+}</code></pre></div></li>
+      <li><h4>Meça</h4><p>Métrica de misses por segundo e de recargas concorrentes por chave. Se as recargas forem sempre 1, a proteção funciona.</p></li>
+    </ol>
+  </div>
+
+  <div class="example">
+    <h3>Exemplo 3: refresh antecipado probabilístico (XFetch)</h3>
+    <ol class="steps">
+      <li><h4>Guarde junto do valor quanto tempo a recarga levou</h4><p>O objeto em cache leva <code>valor</code>, <code>delta</code> (ms para recalcular) e <code>expiraEm</code>.</p></li>
+      <li><h4>Na leitura, sorteie se recarrega antes</h4>
+        <div class="code"><div class="code-h"><span>Java</span><button type="button">Copiar</button></div><pre><code class="language-java">record Entrada&lt;T&gt;(T valor, long deltaMs, long expiraEmMs) {}
+
+&lt;T&gt; T ler(String chave, Supplier&lt;T&gt; recalcular) {
+    Entrada&lt;T&gt; e = cache.get(chave);
+    long agora = System.currentTimeMillis();
+    boolean recarregar = (e == null);
+    if (!recarregar) {
+        double beta = 1.0;
+        // ln(rand) é negativo: cada leitor sorteia um adiantamento diferente
+        double adiantamento = -e.deltaMs() * beta
+            * Math.log(ThreadLocalRandom.current().nextDouble());
+        recarregar = agora + adiantamento &gt;= e.expiraEmMs();
+    }
+    if (!recarregar) return e.valor();
+
+    long ini = System.currentTimeMillis();
+    T novo = recalcular.get();
+    long delta = System.currentTimeMillis() - ini;
+    cache.put(chave, new Entrada&lt;&gt;(novo, delta, agora + 60_000));
+    return novo;
+}</code></pre></div></li>
+    </ol>
+  </div>
+
+  <div class="example">
+    <h3>Exemplo 4: o varejista que recebe milhões de PIX</h3>
+    <ol class="steps">
+      <li><h4>Identifique a chave quente</h4><p>Métrica de operações por chave no Redis e por partição no banco. A conta do varejista aparece com ordens de grandeza acima das outras.</p></li>
+      <li><h4>Não serialize recebimentos numa linha só</h4><p>Cada crédito vira um lançamento novo (inserção, não update), e o saldo agregado é recalculado de forma assíncrona. Veja partidas dobradas no módulo <a href="20-dominio-financeiro.html">Domínio financeiro</a>.</p></li>
+      <li><h4>Divida o contador de "recebido hoje"</h4>
+        <div class="code"><div class="code-h"><span>Java</span><button type="button">Copiar</button></div><pre><code class="language-java">// Escrita: incrementa um de 16 pedaços, escolhido ao acaso
+int pedaco = ThreadLocalRandom.current().nextInt(16);
+redis.opsForValue().increment("recebido:varejista:" + pedaco, valorEmCentavos);
+
+// Leitura (rara): soma os 16 pedaços
+long total = IntStream.range(0, 16)
+    .mapToObj(i -&gt; redis.opsForValue().get("recebido:varejista:" + i))
+    .filter(Objects::nonNull).mapToLong(Long::parseLong).sum();</code></pre></div></li>
+      <li><h4>Proteja a leitura do painel do varejista</h4><p>Cache local de poucos segundos em cada instância: o painel não precisa ser exato ao centavo em tempo real; o extrato oficial vem dos lançamentos.</p></li>
+    </ol>
+  </div>
+</div></section>
+
+<section class="sec" id="armadilhas"><div class="in">
+  <h2>Armadilhas que derrubam produção</h2>
+  <div class="box warn"><span class="tag">Atualizar o cache em vez de apagar</span><p>Duas escritas concorrentes fazem set fora de ordem e o cache fica com o valor mais antigo, sem ninguém perceber. Apague e deixe o próximo leitor carregar.</p></div>
+  <div class="box warn"><span class="tag">TTL igual para tudo</span><p>Um aquecimento cria 1 milhão de chaves com TTL de 10 minutos. Dez minutos depois, todas vencem juntas. Sempre adicione jitter.</p></div>
+  <div class="box warn"><span class="tag">O sistema só funciona com o cache cheio</span><p>Se o banco não aguenta a carga com o cache vazio, o cache virou peça de capacidade. Um restart do Redis vira incidente. Planeje aquecimento, rampa de tráfego e limite de carga no banco.</p></div>
+  <div class="box warn"><span class="tag">Cache usado para decisão financeira</span><p>Autorizar PIX com saldo do cache. A corrida do stale set permite gastar o mesmo dinheiro duas vezes. Decisão lê do dono do dado, com lock ou versão.</p></div>
+  <div class="box warn"><span class="tag">Escalar horizontalmente para resolver hot key</span><p>Mais nós não ajudam se a chave vive num só. Meça carga por chave antes de pedir máquina.</p></div>
+  <div class="box warn"><span class="tag">Lock sem expiração</span><p>O servidor que pegou o lock de recarga morre e ninguém mais recarrega. Lock sempre com PX e liberação só pelo dono.</p></div>
+</div></section>
+
+<section class="sec" id="checklist"><div class="in">
+  <h2>O que dominar antes da entrevista</h2>
+  <ul class="check">
+    <li>Explicar cache-aside, write-through e write-behind e quando cada um faz sentido.</li>
+    <li>Justificar delete em vez de set na escrita.</li>
+    <li>Desenhar a corrida do stale set e citar duas mitigações.</li>
+    <li>Explicar por que o delete vai depois do commit.</li>
+    <li>Explicar invalidação por CDC, com ganhos e custos.</li>
+    <li>Listar os três gatilhos do thundering herd e cinco defesas.</li>
+    <li>Explicar XFetch em uma frase.</li>
+    <li>Explicar por que hot key não se resolve com mais nós.</li>
+    <li>Propor L1 local, réplica de chave e divisão de contador.</li>
+    <li>Explicar fan-out na escrita x na leitura e a solução híbrida.</li>
+    <li>Dizer, para um dado de banco, quanto tempo de dado velho é aceitável.</li>
+  </ul>
+</div></section>
+
+<section class="sec tint" id="perguntas"><div class="in">
+  <h2>Perguntas para saber responder</h2>
+  <p class="kicker">Tente responder em voz alta antes de abrir. Marque "Sei responder" quando conseguir explicar sem olhar.</p>
+  <div class="qbar">
+    <div class="qmeter"><div class="track"><div class="fill"></div></div><p>0 de 17</p></div>
+    <button class="btn pri" id="q-random" type="button">Sortear uma pergunta</button>
+    <button class="btn" id="q-all" type="button">Abrir todas as respostas</button>
+    <button class="btn" id="q-reset" type="button">Zerar</button>
+  </div>
+  <div class="qlist">
+    <div class="q" id="q-26-1"><details><summary><span class="lvl">Júnior</span><span>O que é cache-aside e como fica a escrita nesse padrão?</span></summary>
+      <div class="a"><p>Na leitura, a aplicação consulta o cache; no miss, busca no banco e grava no cache com TTL. Na escrita, atualiza o banco e depois apaga a chave, para o próximo leitor carregar o valor novo. O cache não sabe nada do banco: quem cuida da consistência é a aplicação. É o padrão mais comum com Redis e o que o Facebook usa no paper do memcache.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-26-2"><details><summary><span class="lvl">Júnior</span><span>Por que apagar a chave em vez de gravar o valor novo no cache?</span></summary>
+      <div class="a"><p>Porque duas escritas concorrentes podem gravar no cache fora de ordem e deixar o valor mais antigo lá, sem prazo para corrigir. O delete é idempotente: não importa a ordem, o cache fica vazio e o próximo leitor carrega do banco o valor atual. O custo é um miss a mais, quase sempre aceitável.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-26-3"><details><summary><span class="lvl">Júnior</span><span>O que é thundering herd (cache stampede)?</span></summary>
+      <div class="a"><p>É quando muitas requisições erram o cache ao mesmo tempo e vão juntas ao banco pelo mesmo dado. Acontece quando uma chave muito lida expira, quando muitas chaves com o mesmo TTL vencem juntas ou quando o cache reinicia vazio. O banco recebe uma carga que nunca recebe normalmente, fica lento, gera timeouts e retries, e a coisa piora.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-26-4"><details><summary><span class="lvl">Júnior</span><span>Para que serve adicionar jitter ao TTL?</span></summary>
+      <div class="a"><p>Para que chaves criadas no mesmo momento não expirem no mesmo momento. Se um aquecimento grava 1 milhão de chaves com TTL de 10 minutos, todas vencem juntas e causam um stampede. Com TTL de 10 minutos mais ou menos alguns segundos aleatórios, os misses se espalham no tempo.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-26-5"><details><summary><span class="lvl">Júnior</span><span>O que é uma hot key?</span></summary>
+      <div class="a"><p>É uma chave que recebe uma fatia desproporcional do tráfego. Em sistemas que distribuem dados por hash (Redis Cluster, DynamoDB, Kafka), cada chave fica num único nó ou partição, então essa chave sobrecarrega um nó enquanto os outros ficam ociosos. Exemplos: a conta de um grande varejista recebendo PIX na Black Friday, a cotação do dólar, o perfil de uma celebridade.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-26-6"><details><summary><span class="lvl p">Pleno</span><span>Mesmo com cache-aside correto, o cache pode ficar com dado velho. Como?</span></summary>
+      <div class="a"><p>Pela corrida do stale set: o leitor A erra o cache e lê o valor antigo no banco; antes de A gravar no cache, o escritor B atualiza o banco e apaga a chave; aí A grava o valor antigo. O cache fica errado até o TTL vencer. Mitigações: lease ou token que o delete invalida (como o Facebook faz), set condicional com versão da linha, double delete atrasado e TTL curto como teto.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-26-7"><details><summary><span class="lvl p">Pleno</span><span>Por que o delete da chave não pode ficar dentro da transação?</span></summary>
+      <div class="a"><p>Porque entre o delete e o commit outro leitor pode errar o cache, ler o valor antigo (o commit ainda não aconteceu) e gravá-lo de volta no cache. O delete tem de acontecer depois do commit. Em Spring, publico um evento e trato com <code>@TransactionalEventListener(phase = AFTER_COMMIT)</code>; com CDC, a invalidação já nasce do log de commits.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-26-8"><details><summary><span class="lvl p">Pleno</span><span>Como funciona invalidação de cache por CDC e quando vale a pena?</span></summary>
+      <div class="a"><p>Um conector como o Debezium lê o log de transações do banco e publica cada mudança confirmada num tópico; um serviço consome e apaga as chaves afetadas. Vale quando várias fontes escrevem no banco (aplicações, batch, scripts) e é fácil esquecer de invalidar, ou quando a ordem importa. O custo é mais infraestrutura e um atraso pequeno; é preciso monitorar o lag do consumidor, porque se ele parar o cache envelhece.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-26-9"><details><summary><span class="lvl p">Pleno</span><span>Cite cinco formas de evitar cache stampede e quando usar cada uma.</span></summary>
+      <div class="a"><p>Coalescência por chave dentro da instância, sempre (Caffeine faz isso num cache de carregamento). Lock ou lease distribuído quando muitas instâncias recarregariam algo caro. Jitter no TTL quando muitas chaves nascem juntas. Refresh antecipado probabilístico (XFetch) para chaves quentes sem coordenação. Stale-while-revalidate quando o dado tolera alguns segundos de atraso. E aquecimento com rampa de tráfego depois de restart ou deploy.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-26-10"><details><summary><span class="lvl p">Pleno</span><span>Explique o XFetch (expiração antecipada probabilística).</span></summary>
+      <div class="a"><p>Cada leitura sorteia se vai recarregar a chave antes do vencimento. A chance cresce perto da expiração e é maior quando recalcular é caro: a regra é <code>agora - delta × beta × ln(rand()) ≥ vencimento</code>, com <code>delta</code> igual ao tempo da última recarga. Como cada servidor sorteia um adiantamento diferente, normalmente só um recarrega, sem lock nem coordenação. O paper de Vattani e coautores (VLDB 2015) mostra que esse formato é o ótimo entre os que não usam coordenação.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-26-11"><details><summary><span class="lvl p">Pleno</span><span>Seu Redis Cluster tem um nó a 100% de CPU e os outros a 10%. O que você investiga e como resolve?</span></summary>
+      <div class="a"><p>Suspeito de hot key ou de chave muito grande. Investigo com a métrica de comandos por chave (o <code>redis-cli --hotkeys</code> exige a política de eviction LFU) e logs de acesso da aplicação. Para leitura quente: cache local L1 com TTL curto nas instâncias, réplicas da chave com sufixo espalhadas em slots diferentes e coalescência. Para escrita quente: dividir o valor em pedaços (contador em 16 chaves). Mais nós não resolvem, porque a chave continua num só.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-26-12"><details><summary><span class="lvl p">Pleno</span><span>O que é o celebrity problem e como o Twitter resolveu?</span></summary>
+      <div class="a"><p>Com fan-out na escrita, cada post é copiado para a timeline de cada seguidor, o que deixa a leitura barata. Mas uma conta com dezenas de milhões de seguidores gera dezenas de milhões de escritas por post. A solução híbrida: fan-out na escrita para contas comuns e, para contas gigantes, nenhum fan-out; os posts delas são buscados e misturados na hora de montar a timeline. Num banco, o mesmo raciocínio vale para notificar milhões de clientes ou para uma conta que recebe volume desproporcional.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-26-13"><details><summary><span class="lvl p">Pleno</span><span>O que é um cache de capacidade e por que ele é perigoso?</span></summary>
+      <div class="a"><p>É o cache sem o qual o sistema não aguenta a carga: o banco só sobrevive porque a maioria das leituras para no cache. O perigo é o dia em que o cache esvazia (restart, failover, deploy que muda o formato da chave): toda a carga vai ao banco e ele cai. O Google SRE book recomenda superdimensionar, ou tratar cache só como redutor de latência, e liberar tráfego aos poucos para o cache aquecer.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-26-14"><details><summary><span class="lvl p">Pleno</span><span>Você colocaria o saldo da conta em cache? Responda como num banco.</span></summary>
+      <div class="a"><p>Depende de para que o saldo é usado. Para exibir na home, sim, com cache-aside, delete após commit e TTL de segundos, aceitando um atraso pequeno. Para autorizar um pagamento, não: a decisão lê do dono do dado com lock ou controle de versão, porque a corrida do stale set permitiria gastar o mesmo dinheiro duas vezes. Deixo essa regra explícita no código e na documentação.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-26-15"><details><summary><span class="lvl p">Pleno</span><span>Cache local (L1) e Redis (L2): quando usar os dois e qual o custo?</span></summary>
+      <div class="a"><p>Uso os dois quando há chaves muito lidas por muitas instâncias: o L1 em memória (Caffeine) tira a carga do Redis e corta latência de rede; o L2 compartilhado evita que cada instância vá ao banco. O custo é consistência: cada instância pode ver um valor diferente durante o TTL do L1, e invalidar exige avisar todas (pub/sub) ou aceitar o atraso. Por isso o TTL do L1 costuma ser de poucos segundos.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-26-16"><details><summary><span class="lvl p">Pleno</span><span>Write-behind é uma boa ideia para lançamentos de conta?</span></summary>
+      <div class="a"><p>Não. No write-behind a escrita confirma ao gravar no cache e só vai ao banco depois. Se o cache cair antes, o lançamento se perde, o que é inaceitável para dinheiro. Também quebra a ordem e a auditoria. Write-behind serve para dados que toleram perda pequena, como contadores de visualização. Lançamentos vão ao banco de forma síncrona, dentro da transação.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-26-17"><details><summary><span class="lvl p">Pleno</span><span>Como uma camada de coalescência protegeu o banco do Discord?</span></summary>
+      <div class="a"><p>O Discord sofria com partições quentes: quando muita gente abria o mesmo canal ao mesmo tempo, a mesma partição recebia milhares de leituras iguais e a latência subia no cluster inteiro. Eles criaram serviços de dados entre a API e o banco cuja função principal é coalescência: pedidos iguais simultâneos viram uma única consulta, e o resultado é devolvido a todos. A lição: na frente de hot spots inevitáveis, junte pedidos repetidos antes de chegarem ao banco.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+  </div>
+</div></section>
+
+<section class="sec" id="fontes"><div class="in">
+  <h2>Fontes para aprofundar</h2>
+  <ol class="src">
+    <li><a href="https://www.usenix.org/conference/nsdi13/scaling-memcache-facebook">Scaling Memcache at Facebook</a> <span>Paper da NSDI 2013 (USENIX): cache-aside com delete, stale sets, leases contra thundering herd</span></li>
+    <li><a href="https://pdos.csail.mit.edu/6.824/papers/memcache-faq.txt">FAQ do paper do memcache</a> <span>MIT 6.824/6.5840: perguntas e respostas sobre stale set e leases</span></li>
+    <li><a href="https://doi.org/10.14778/2757807.2757813">Optimal Probabilistic Cache Stampede Prevention</a> <span>Vattani, Chierichetti e Lowenstein, PVLDB 2015: o algoritmo XFetch</span></li>
+    <li><a href="https://martinfowler.com/bliki/TwoHardThings.html">Two Hard Things</a> <span>Martin Fowler: a frase de Phil Karlton e variações</span></li>
+    <li><a href="https://redis.io/docs/latest/develop/use-cases/cache-aside/">Cache-aside</a> <span>Documentação do Redis: invalidar na escrita, TTL e stampede</span></li>
+    <li><a href="https://sre.google/sre-book/addressing-cascading-failures/">Addressing Cascading Failures</a> <span>Google SRE book: cache frio e cache de capacidade</span></li>
+    <li><a href="https://discord.com/blog/how-discord-stores-trillions-of-messages">How Discord Stores Trillions of Messages</a> <span>Blog de engenharia do Discord: hot partitions e request coalescing</span></li>
+    <li><a href="https://highscalability.com/the-architecture-twitter-uses-to-deal-with-150m-active-users/">The Architecture Twitter Uses to Deal with 150M Active Users</a> <span>Resumo da palestra Timelines at Scale, de Raffi Krikorian: fan-out híbrido</span></li>
+    <li><a href="https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/burst-adaptive-capacity.html">Burst and adaptive capacity</a> <span>Documentação do DynamoDB: limite por partição e isolamento de itens quentes</span></li>
+    <li><a href="https://raw.githubusercontent.com/debezium/debezium/main/README.md">README do Debezium</a> <span>Projeto Debezium: CDC e invalidação de cache como caso de uso</span></li>
+    <li><a href="https://www.percona.com/blog/tackling-the-cache-invalidation-and-cache-stampede-problem-in-valkey-with-debezium-platform/">Cache invalidation and stampede in Valkey with Debezium</a> <span>Percona: exemplo prático de CDC contra dado velho e stampede</span></li>
+    <li><a href="https://github.com/ben-manes/caffeine/wiki">Caffeine wiki</a> <span>Ben Manes: refreshAfterWrite e carregamento assíncrono por chave</span></li>
+  </ol>
+</div></section>
+</main>
+
+<nav class="pager" data-current="26"></nav>
+<footer class="foot">Trilha Backend Java · material de estudo. Confira versões e detalhes nas fontes oficiais.</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="trilha.js"></script>
+</body>
+</html>

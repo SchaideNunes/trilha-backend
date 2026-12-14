@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>System Design</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="trilha.css">
+</head>
+<body data-mod="10">
+
+<header class="hero">
+  <nav class="line" data-current="10"><a href="index.html">← Trilha</a></nav>
+  <div class="in">
+    <h1>System Design: do primeiro cliente ao pico do PIX</h1>
+    <p class="lede">Na vaga pleno, ninguém pergunta só "como faz um CRUD". Perguntam como o sistema aguenta 10 vezes mais acessos, o que acontece quando o banco de dados cai e como evitar que um PIX seja debitado duas vezes. System design é o vocabulário para responder isso com números e trade-offs.</p>
+    <div class="facts">
+      <div><b>~12 h</b><span>de estudo estimado</span></div>
+      <div><b>16</b><span>perguntas de entrevista</span></div>
+      <div><b>Pleno</b><span>nível cobrado</span></div>
+      <div><b>319,7 mi</b><span>PIX em um dia (recorde de 06/11/2026, BCB)</span></div>
+    </div>
+    <figure class="pic">
+      <div class="diagram"><div class="scroll">
+        <svg viewBox="0 0 960 340" role="img" aria-label="Arquitetura escalável: app, CDN, load balancer, três instâncias de API stateless, cache Redis, banco primário com réplicas e fila com workers">
+          <defs><marker id="a10-1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="s-arrow"/></marker></defs>
+          <rect x="20" y="145" width="120" height="70" rx="12" class="s-box"/>
+          <text x="80" y="176" text-anchor="middle" class="s-tb">App</text>
+          <text x="80" y="198" text-anchor="middle" class="s-tm">milhões de clientes</text>
+          <path d="M140 180H166" class="s-line" marker-end="url(#a10-1)"/>
+          <rect x="170" y="145" width="120" height="70" rx="12" class="s-box"/>
+          <text x="230" y="176" text-anchor="middle" class="s-tb">CDN / WAF</text>
+          <text x="230" y="198" text-anchor="middle" class="s-tm">borda e TLS</text>
+          <path d="M290 180H316" class="s-line" marker-end="url(#a10-1)"/>
+          <rect x="320" y="145" width="125" height="70" rx="12" class="s-hot"/>
+          <text x="382" y="176" text-anchor="middle" class="s-tb s-ton">Load balancer</text>
+          <text x="382" y="198" text-anchor="middle" class="s-t s-ton">L7, health check</text>
+          <text x="555" y="40" text-anchor="middle" class="s-tm">instâncias stateless (escala horizontal)</text>
+          <rect x="480" y="54" width="150" height="56" rx="10" class="s-box"/>
+          <text x="555" y="88" text-anchor="middle" class="s-tb">API #1</text>
+          <rect x="480" y="152" width="150" height="56" rx="10" class="s-box"/>
+          <text x="555" y="186" text-anchor="middle" class="s-tb">API #2</text>
+          <rect x="480" y="250" width="150" height="56" rx="10" class="s-box"/>
+          <text x="555" y="284" text-anchor="middle" class="s-tb">API #3</text>
+          <path d="M445 172L476 86" class="s-line" marker-end="url(#a10-1)"/>
+          <path d="M445 180H476" class="s-line" marker-end="url(#a10-1)"/>
+          <path d="M445 188L476 274" class="s-line" marker-end="url(#a10-1)"/>
+          <rect x="680" y="40" width="130" height="56" rx="10" class="s-mist"/>
+          <text x="745" y="65" text-anchor="middle" class="s-tb">Redis</text>
+          <text x="745" y="85" text-anchor="middle" class="s-tm">cache</text>
+          <path d="M630 80L676 70" class="s-line" marker-end="url(#a10-1)"/>
+          <rect x="680" y="140" width="130" height="80" rx="10" class="s-box"/>
+          <text x="745" y="175" text-anchor="middle" class="s-tb">Primário</text>
+          <text x="745" y="197" text-anchor="middle" class="s-tm">recebe escritas</text>
+          <path d="M630 180H676" class="s-line" marker-end="url(#a10-1)"/>
+          <rect x="840" y="130" width="110" height="44" rx="10" class="s-mist"/>
+          <text x="895" y="157" text-anchor="middle" class="s-t">Réplica 1</text>
+          <rect x="840" y="188" width="110" height="44" rx="10" class="s-mist"/>
+          <text x="895" y="215" text-anchor="middle" class="s-t">Réplica 2</text>
+          <path d="M810 168L836 156" class="s-line s-dash" marker-end="url(#a10-1)"/>
+          <path d="M810 192L836 206" class="s-line s-dash" marker-end="url(#a10-1)"/>
+          <rect x="680" y="252" width="130" height="56" rx="10" class="s-mist"/>
+          <text x="745" y="277" text-anchor="middle" class="s-tb">Fila</text>
+          <text x="745" y="297" text-anchor="middle" class="s-tm">absorve picos</text>
+          <path d="M630 278H676" class="s-line" marker-end="url(#a10-1)"/>
+          <rect x="840" y="252" width="110" height="56" rx="10" class="s-box"/>
+          <text x="895" y="285" text-anchor="middle" class="s-tb">Workers</text>
+          <path d="M810 280H836" class="s-line" marker-end="url(#a10-1)"/>
+          <text x="895" y="118" text-anchor="middle" class="s-tm">leituras</text>
+        </svg>
+      </div></div>
+      <figcaption>O desenho clássico de entrevista: entrada protegida na borda, balanceador distribuindo para APIs sem estado, cache na frente do banco, réplicas para leitura e fila para tudo que pode ser processado depois.</figcaption>
+    </figure>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Seções"><div class="in scroll">
+  <a href="#porque">Por que importa</a>
+  <a href="#roteiro">Roteiro da entrevista</a>
+  <a href="#conceitos">Conceitos</a>
+  <a href="#caso">Estudo de caso: PIX</a>
+  <a href="#extrato">Caso curto: extrato</a>
+  <a href="#exemplos">Exemplos práticos</a>
+  <a href="#armadilhas">Armadilhas</a>
+  <a href="#checklist">Checklist</a>
+  <a href="#perguntas">Perguntas</a>
+  <a href="#aulas">Aulas de universidades</a>
+  <a href="#fontes">Fontes</a>
+</div></nav>
+
+<main>
+<section class="sec" id="porque"><div class="in">
+  <h2>Em banco, escala e correção andam juntas</h2>
+  <div class="split">
+    <div>
+      <p>Um e-commerce que mostra o preço errado por alguns segundos perde uma venda. Um banco que mostra o saldo errado pode deixar o cliente gastar dinheiro que não tem, ou debitar duas vezes o mesmo PIX. Por isso o system design em fintech tem duas metas que puxam para lados opostos: <strong>aguentar o volume</strong> (o PIX passou de 319 milhões de transações em um único dia em novembro de 2026) e <strong>nunca errar o dinheiro</strong>.</p>
+      <p>O trabalho do pleno é saber onde dá para relaxar a consistência (notificação, extrato, recomendação) e onde ela é inegociável (saldo, débito, liquidação). Cada peça do desenho acima existe para resolver um desses dois problemas.</p>
+      <div class="box analogy"><span class="tag">Analogia</span><p>Pense numa agência em dia de pagamento. Abrir mais caixas é escalar horizontalmente. O painel de senhas é o load balancer. A fila de "deixe o envelope que processamos depois" é a fila assíncrona. E o cofre central, que só um funcionário mexe por vez, é o banco de dados primário: ali não pode haver bagunça.</p></div>
+    </div>
+    <div>
+      <div class="box tip"><span class="tag">Na entrevista</span><p>Não existe resposta certa única. O entrevistador avalia se você: pergunta antes de desenhar, faz contas de ordem de grandeza, começa simples e só complica quando um número justifica, e fala dos trade-offs de cada escolha ("uso réplica de leitura aqui, mas aceito alguns segundos de atraso no extrato").</p></div>
+      <div class="box note"><span class="tag">Anote no caderno</span><ul>
+        <li>Requisito não funcional manda no desenho: latência, volume, disponibilidade, consistência.</li>
+        <li>Toda escolha tem custo. Diga qual é.</li>
+        <li>Dinheiro: consistência forte e idempotência. Resto: pode ser eventual.</li>
+      </ul></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec" id="roteiro"><div class="in">
+  <h2>Um roteiro de 45 minutos evita o desenho perdido</h2>
+  <p class="kicker">A maioria das entrevistas de system design dura de 45 a 60 minutos. Dividir o tempo assim mostra método e impede que você gaste 30 minutos num detalhe.</p>
+  <ol class="tl">
+    <li><div class="v">5 min<small>requisitos</small></div><div><h4>Pergunte antes de desenhar</h4><p>Funcionais: o que o sistema faz (enviar PIX, consultar status, receber). Não funcionais: quantos usuários, latência aceitável, disponibilidade, consistência, auditoria, restrições legais. Escreva no quadro e confirme o escopo.</p></div></li>
+    <li><div class="v">5 min<small>estimativas</small></div><div><h4>Contas de guardanapo</h4><p>Requisições por segundo (média e pico), tamanho de cada registro, armazenamento por ano, banda. Arredonde sem medo: 1 dia ≈ 100 mil segundos. O objetivo é saber se cabe numa máquina ou se precisa distribuir.</p></div></li>
+    <li><div class="v">5 min<small>API</small></div><div><h4>Contrato primeiro</h4><p>Liste 3 a 5 endpoints com verbo, recurso, campos principais e códigos de resposta. Mostre onde entra a chave de idempotência.</p></div></li>
+    <li><div class="v">5 min<small>dados</small></div><div><h4>Modelo e banco</h4><p>Entidades, chaves, índices principais. SQL ou NoSQL e por quê. Qual será a chave de particionamento se precisar dividir.</p></div></li>
+    <li class="hot"><div class="v">15 min<small>alto nível</small></div><div><h4>Desenho e fluxo principal</h4><p>Caixas e setas do caminho feliz, de ponta a ponta. Depois o caminho de erro mais importante (timeout, serviço externo fora).</p></div></li>
+    <li><div class="v">10 min<small>aprofundar</small></div><div><h4>Gargalos e trade-offs</h4><p>Onde quebra primeiro com 10 vezes o volume? Ponto único de falha? Cache, réplicas, sharding, filas, rate limiting. Feche com monitoramento e o que você faria diferente com mais tempo.</p></div></li>
+  </ol>
+  <div class="box warn"><span class="tag">Armadilha</span><p>Começar desenhando Kafka, Kubernetes e 12 microsserviços antes de saber o volume. Se o sistema faz 50 requisições por segundo, um monólito bem feito com Postgres resolve, e dizer isso mostra maturidade.</p></div>
+</div></section>
+
+<section class="sec" id="conceitos"><div class="in">
+  <h2>Os blocos que aparecem em quase todo desenho</h2>
+  <p class="kicker">Cada subtópico abaixo responde uma pergunta: como crescer, como distribuir carga, como ler rápido, como dividir dados, quanto de consistência pagar, como se proteger de abuso e como continuar de pé.</p>
+
+  <h3>1. Escalar para cima ou para os lados</h3>
+  <dl class="terms">
+    <dt>Escala vertical</dt><dd>Máquina maior: mais CPU, memória, disco. Simples (nada muda no código), mas tem teto físico e de preço, e continua sendo um ponto único de falha.</dd>
+    <dt>Escala horizontal</dt><dd>Mais máquinas iguais atrás de um balanceador. Quase sem teto e tolera a perda de uma instância, mas exige que a aplicação seja <strong>stateless</strong>.</dd>
+    <dt>Stateless</dt><dd>A instância não guarda nada do usuário entre requisições. Sessão, carrinho e uploads vão para fora: token JWT, Redis, banco, S3. Qualquer instância atende qualquer requisição.</dd>
+    <dt>Autoscaling</dt><dd>Adicionar ou remover instâncias por métrica (CPU, requisições por segundo, tamanho da fila). Só funciona bem se o serviço for stateless e subir rápido.</dd>
+  </dl>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Critério</th><th>Vertical</th><th>Horizontal</th></tr></thead>
+    <tbody>
+      <tr><th>Mudança no código</th><td class="y">Nenhuma</td><td class="n">Precisa ser stateless</td></tr>
+      <tr><th>Limite</th><td class="n">Maior máquina disponível</td><td class="y">Praticamente ilimitado</td></tr>
+      <tr><th>Falha de uma máquina</th><td class="n">Derruba tudo</td><td class="y">Outras assumem</td></tr>
+      <tr><th>Bom para</th><td>Banco de dados no início, sistemas legados</td><td>APIs, workers, serviços web</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>2. Load balancer: quem atende o próximo</h3>
+  <dl class="terms">
+    <dt>L4 (transporte)</dt><dd>Decide olhando IP e porta (TCP/UDP), sem abrir o conteúdo. Muito rápido. Exemplo: Network Load Balancer da AWS.</dd>
+    <dt>L7 (aplicação)</dt><dd>Lê HTTP: caminho, cabeçalho, cookie. Pode mandar <code>/pix/*</code> para um serviço e <code>/cartoes/*</code> para outro, terminar TLS e fazer health check por rota. Exemplo: Application Load Balancer.</dd>
+    <dt>Round robin</dt><dd>Um para cada, em ordem. Bom quando as requisições custam parecido.</dd>
+    <dt>Least connections</dt><dd>Manda para quem tem menos conexões abertas. Melhor quando algumas requisições demoram muito mais.</dd>
+    <dt>Hash de IP / sticky</dt><dd>O mesmo cliente cai sempre na mesma instância. Útil para cache local, mas atrapalha o balanceamento e esconde aplicações que não são stateless.</dd>
+    <dt>Health check</dt><dd>O balanceador chama um endpoint (ex.: <code>/actuator/health</code>) e tira do rodízio a instância que não responde.</dd>
+  </dl>
+
+  <h3>3. Cache: responder sem ir ao banco</h3>
+  <p>Cache guarda o resultado de uma consulta cara perto de quem pede. Pode morar em várias camadas: CDN (arquivos estáticos e respostas públicas), cache local em memória da instância (rápido, mas cada instância tem sua cópia) e cache distribuído como Redis (compartilhado por todas as instâncias).</p>
+  <figure class="diagram"><div class="scroll">
+    <svg viewBox="0 0 900 290" role="img" aria-label="Sequência do cache-aside: API consulta Redis, recebe miss, consulta o banco, grava no Redis com TTL">
+      <defs><marker id="a10-2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="s-arrow"/></marker></defs>
+      <rect x="80" y="14" width="140" height="44" rx="10" class="s-hot"/><text x="150" y="42" text-anchor="middle" class="s-tb s-ton">API</text>
+      <rect x="380" y="14" width="140" height="44" rx="10" class="s-mist"/><text x="450" y="42" text-anchor="middle" class="s-tb">Redis</text>
+      <rect x="680" y="14" width="140" height="44" rx="10" class="s-box"/><text x="750" y="42" text-anchor="middle" class="s-tb">Banco</text>
+      <path d="M150 58V280M450 58V280M750 58V280" class="s-line s-dash"/>
+      <path d="M150 96H446" class="s-line" marker-end="url(#a10-2)"/><text x="300" y="88" text-anchor="middle" class="s-t">1. GET dict:chave</text>
+      <path d="M450 130H154" class="s-line s-dash" marker-end="url(#a10-2)"/><text x="300" y="122" text-anchor="middle" class="s-tm">2. miss (não achou)</text>
+      <path d="M150 170H746" class="s-line" marker-end="url(#a10-2)"/><text x="600" y="162" text-anchor="middle" class="s-t">3. SELECT (lento, ~ms a dezenas de ms)</text>
+      <path d="M750 204H154" class="s-line s-dash" marker-end="url(#a10-2)"/><text x="600" y="196" text-anchor="middle" class="s-tm">4. linha</text>
+      <path d="M150 248H446" class="s-line" marker-end="url(#a10-2)"/><text x="300" y="240" text-anchor="middle" class="s-t">5. SET com TTL de 5 min</text>
+    </svg>
+  </div><figcaption>Cache-aside (lazy loading): a aplicação procura no cache, e só no "miss" vai ao banco e preenche o cache. A próxima leitura da mesma chave sai do Redis em menos de um milissegundo.</figcaption></figure>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Estratégia</th><th>Como funciona</th><th>Vantagem</th><th>Risco</th></tr></thead>
+    <tbody>
+      <tr><th>Cache-aside</th><td>App lê do cache; no miss, lê do banco e grava no cache</td><td>Simples; cache só tem o que é usado</td><td>Primeira leitura lenta; dado pode ficar velho até o TTL</td></tr>
+      <tr><th>Read-through</th><td>O próprio cache busca no banco no miss</td><td>Código da app mais limpo</td><td>Depende de suporte da biblioteca</td></tr>
+      <tr><th>Write-through</th><td>Toda escrita vai ao cache e ao banco na mesma operação</td><td>Cache sempre atualizado</td><td>Escrita mais lenta; cacheia dado que ninguém lê</td></tr>
+      <tr><th>Write-behind</th><td>Escreve no cache e grava no banco depois, em lote</td><td>Escrita muito rápida</td><td>Perde dados se o cache cair antes de gravar. Nunca para saldo</td></tr>
+    </tbody>
+  </table></div>
+  <dl class="terms">
+    <dt>TTL</dt><dd>Tempo de vida da entrada. Define quanto tempo você aceita dado desatualizado. Dados que quase não mudam (lista de bancos, chave PIX) aguentam minutos; saldo, nada.</dd>
+    <dt>Invalidação</dt><dd>Apagar ou atualizar a entrada quando o dado muda. É o problema difícil: se esquecer um caminho de escrita, o cache mente.</dd>
+    <dt>Thundering herd</dt><dd>Muitas requisições encontram o cache vazio ao mesmo tempo (expiração em massa, deploy, Redis reiniciado) e caem juntas no banco. Mitigações: TTL com variação aleatória, <em>request coalescing</em> (só uma requisição busca, as outras esperam o resultado), TTL "suave" que serve o dado velho enquanto atualiza.</dd>
+    <dt>Cache negativo</dt><dd>Guardar também o "não existe" (com TTL curto) para não martelar o banco com a mesma chave inexistente.</dd>
+  </dl>
+  <div class="box warn"><span class="tag">Armadilha</span><p>Cache vira dependência. Se o Redis cai, todo o tráfego que ele absorvia vai direto para o banco, que não foi dimensionado para isso. Planeje o que acontece sem cache: limitar carga, servir dado velho ou recusar com elegância. A AWS recomenda testar o sistema com o cache desligado.</p></div>
+
+  <h3>4. Replicação: cópias para ler mais e cair menos</h3>
+  <div class="flow">
+    <div class="node hot"><b>Escritas</b><small>débito, crédito, cadastro</small></div>
+    <div class="arr"><span>→</span></div>
+    <div class="node"><b>Primário (leader)</b><small>única fonte da verdade</small></div>
+    <div class="arr"><span>→</span><small>replicação assíncrona, com atraso</small></div>
+    <div class="node dim"><b>Réplicas (followers)</b><small>cópias só de leitura</small></div>
+    <div class="arr"><span>→</span></div>
+    <div class="node"><b>Leituras</b><small>extrato, relatórios, dashboards</small></div>
+  </div>
+  <dl class="terms">
+    <dt>Leader-follower</dt><dd>Um nó aceita escritas e repassa as mudanças aos seguidores. Se o primário cai, um seguidor é promovido (failover).</dd>
+    <dt>Replication lag</dt><dd>O atraso entre a escrita no primário e a chegada na réplica. Normalmente milissegundos, mas pode virar segundos sob carga.</dd>
+    <dt>Read-your-writes</dt><dd>Garantia de que o usuário vê o que acabou de escrever. Solução comum: depois de uma escrita, ler do primário por alguns segundos, ou sempre ler do primário para dados críticos.</dd>
+    <dt>Síncrona x assíncrona</dt><dd>Replicação síncrona só confirma a escrita quando a réplica também gravou (mais segura, mais lenta). Assíncrona confirma logo (mais rápida, pode perder as últimas escritas num failover).</dd>
+  </dl>
+  <div class="box analogy"><span class="tag">Analogia</span><p>O primário é o livro-caixa oficial. As réplicas são fotocópias que o estagiário atualiza de tempos em tempos. Para conferir o saldo antes de liberar um saque, você olha o livro oficial. Para montar o relatório do mês, a fotocópia serve.</p></div>
+
+  <h3>5. Particionamento (sharding) e consistent hashing</h3>
+  <p>Quando um único banco não aguenta o volume de escrita ou o tamanho dos dados, você divide os dados em partes (shards), cada uma num servidor. A decisão mais importante é a <strong>chave de particionamento</strong>.</p>
+  <dl class="terms">
+    <dt>Por faixa</dt><dd>Contas 1 a 1 milhão no shard A, e assim por diante. Fácil de consultar por intervalo, mas cria pontos quentes se as contas novas forem as mais ativas.</dd>
+    <dt>Por hash</dt><dd><code>hash(conta_id) mod N</code>. Distribui bem, mas consultas por intervalo viram consultas em todos os shards, e mudar N remaneja quase todos os dados.</dd>
+    <dt>Hot partition</dt><dd>Um shard recebe muito mais carga que os outros. Em banco: a conta de uma grande varejista recebendo milhares de PIX por minuto.</dd>
+    <dt>Consistent hashing</dt><dd>Nós e chaves são colocados num anel de hash. Cada chave pertence ao primeiro nó no sentido horário. Quando entra ou sai um nó, só as chaves vizinhas mudam de dono. Usado no Amazon Dynamo, no Cassandra e em clusters de cache.</dd>
+  </dl>
+  <figure class="diagram"><div class="scroll">
+    <svg viewBox="0 0 900 360" role="img" aria-label="Dois anéis de consistent hashing: antes com nós A, B e C; depois com o nó D, e só a chave k4 muda de dono">
+      <text x="220" y="30" text-anchor="middle" class="s-tb">Antes: 3 nós</text>
+      <text x="680" y="30" text-anchor="middle" class="s-tb">Depois: entra o nó D</text>
+      <circle cx="220" cy="200" r="120" class="s-line"/>
+      <circle cx="680" cy="200" r="120" class="s-line"/>
+      <circle cx="280" cy="96" r="15" class="s-hot"/><text x="296" y="72" text-anchor="middle" class="s-tb">A</text>
+      <circle cx="280" cy="304" r="15" class="s-ink"/><text x="296" y="338" text-anchor="middle" class="s-tb">B</text>
+      <circle cx="100" cy="200" r="15" class="s-mist"/><text x="64" y="205" text-anchor="middle" class="s-tb">C</text>
+      <circle cx="199" cy="82" r="7" class="s-hot"/><text x="204" y="110" text-anchor="middle" class="s-tm">k1</text>
+      <circle cx="338" cy="221" r="7" class="s-ink"/><text x="314" y="221" text-anchor="middle" class="s-tm">k2</text>
+      <circle cx="160" cy="304" r="7" class="s-mist"/><text x="172" y="284" text-anchor="middle" class="s-tm">k3</text>
+      <circle cx="104" cy="169" r="7" class="s-hot"/><text x="130" y="172" text-anchor="middle" class="s-tm">k4</text>
+      <circle cx="740" cy="96" r="15" class="s-hot"/><text x="756" y="72" text-anchor="middle" class="s-tb">A</text>
+      <circle cx="740" cy="304" r="15" class="s-ink"/><text x="756" y="338" text-anchor="middle" class="s-tb">B</text>
+      <circle cx="560" cy="200" r="15" class="s-mist"/><text x="524" y="205" text-anchor="middle" class="s-tb">C</text>
+      <circle cx="576" cy="140" r="15" class="s-warn"/><text x="546" y="124" text-anchor="middle" class="s-tb">D</text>
+      <circle cx="659" cy="82" r="7" class="s-hot"/><text x="664" y="110" text-anchor="middle" class="s-tm">k1</text>
+      <circle cx="798" cy="221" r="7" class="s-ink"/><text x="774" y="221" text-anchor="middle" class="s-tm">k2</text>
+      <circle cx="620" cy="304" r="7" class="s-mist"/><text x="632" y="284" text-anchor="middle" class="s-tm">k3</text>
+      <circle cx="564" cy="169" r="7" class="s-warn"/><text x="592" y="174" text-anchor="middle" class="s-tc">k4</text>
+    </svg>
+  </div><figcaption>A cor de cada chave indica o nó dono (primeiro nó no sentido horário). Ao entrar o nó D, só a chave k4 troca de dono (de A para D). Com <code>hash mod N</code>, mudar de 3 para 4 nós remanejaria a maioria das chaves.</figcaption></figure>
+  <div class="box note"><span class="tag">Anote no caderno</span><ul>
+    <li>Antes de shardar: índices certos, réplicas de leitura, cache e máquina maior. Sharding é o último recurso porque complica joins, transações e operações.</li>
+    <li>Em banco, <code>conta_id</code> é a chave natural: quase toda operação é "da conta X".</li>
+    <li>Transação entre dois shards deixa de ser local. Aí entram saga e outbox (módulo 14).</li>
+  </ul></div>
+
+  <h3>6. Consistência: forte, eventual, CAP e PACELC</h3>
+  <dl class="terms">
+    <dt>Consistência forte</dt><dd>Depois que uma escrita é confirmada, toda leitura vê o valor novo. Custa latência e coordenação.</dd>
+    <dt>Consistência eventual</dt><dd>As cópias convergem "em algum momento". Leituras logo após a escrita podem ver o valor antigo. Barata e muito disponível.</dd>
+    <dt>CAP</dt><dd>Quando há partição de rede (P), um sistema distribuído escolhe entre responder com dado possivelmente desatualizado (A, disponibilidade) ou recusar/esperar para não mentir (C, consistência). Partição não é opcional, então a escolha real é C ou A durante a falha.</dd>
+    <dt>PACELC</dt><dd>Completa o CAP: se há Partição, escolha A ou C; Else (operação normal), escolha Latência ou Consistência. Mesmo sem falha, consistência forte custa milissegundos de coordenação.</dd>
+  </dl>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Dado no banco</th><th>Consistência</th><th>Por quê</th></tr></thead>
+    <tbody>
+      <tr><th>Saldo antes de debitar</th><td class="n">Forte</td><td>Ler saldo velho permite gastar duas vezes o mesmo dinheiro</td></tr>
+      <tr><th>Status do PIX enviado</th><td class="n">Forte para quem enviou</td><td>Cliente não pode ver "falhou" e reenviar algo que foi liquidado</td></tr>
+      <tr><th>Extrato do mês</th><td class="y">Eventual (segundos)</td><td>Pode vir de réplica ou de um modelo de leitura</td></tr>
+      <tr><th>Notificação push</th><td class="y">Eventual</td><td>Chegar 2 segundos depois não causa dano</td></tr>
+      <tr><th>Limite pré-aprovado, ofertas</th><td class="y">Eventual (minutos)</td><td>Recalculado em lote, cacheado</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>7. Rate limiting: proteger o sistema de excesso</h3>
+  <p>Limitar quantas requisições um cliente (ou IP, ou chave de API) pode fazer por período. Protege contra abuso, robôs, bugs de cliente em loop e garante que um usuário não consuma a capacidade de todos.</p>
+  <div class="flow">
+    <div class="node"><b>Reposição</b><small>entram 100 fichas por segundo</small></div>
+    <div class="arr"><span>→</span></div>
+    <div class="node hot"><b>Balde</b><small>capacidade de 200 fichas (o "burst")</small></div>
+    <div class="arr"><span>→</span></div>
+    <div class="node"><b>Requisição</b><small>consome 1 ficha e segue</small></div>
+    <div class="arr"><span>→</span><small>balde vazio</small></div>
+    <div class="node bad"><b>429</b><small>Too Many Requests + Retry-After</small></div>
+  </div>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Algoritmo</th><th>Ideia</th><th>Comportamento</th></tr></thead>
+    <tbody>
+      <tr><th>Token bucket</th><td>Fichas entram a taxa fixa; cada requisição gasta uma</td><td>Permite rajadas até a capacidade do balde. Usado pelo API Gateway da AWS (rate + burst)</td></tr>
+      <tr><th>Leaky bucket</th><td>Requisições entram numa fila que "vaza" a taxa constante</td><td>Saída suave e constante; rajadas esperam ou são descartadas</td></tr>
+      <tr><th>Janela fixa</th><td>Contador por minuto cheio (12:00–12:01)</td><td>Simples, mas permite o dobro na virada da janela</td></tr>
+      <tr><th>Janela deslizante</th><td>Conta as requisições dos últimos 60 s a cada momento</td><td>Mais justo; um pouco mais caro de calcular (log ou contadores ponderados)</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>8. Idempotência: repetir sem duplicar</h3>
+  <p>Uma operação é idempotente quando executá-la uma ou várias vezes dá o mesmo resultado. Em pagamentos isso é obrigatório: a rede cai depois do servidor debitar, o app não recebe a resposta e tenta de novo. Sem idempotência, o cliente paga duas vezes.</p>
+  <div class="flow">
+    <div class="node"><b>App gera chave</b><small>UUID v4 por intenção de pagamento</small></div>
+    <div class="arr"><span>→</span><small>Idempotency-Key</small></div>
+    <div class="node hot"><b>API consulta</b><small>a chave já foi vista?</small></div>
+    <div class="arr"><span>→</span><small>não</small></div>
+    <div class="node"><b>Processa e salva</b><small>chave + resposta na mesma transação</small></div>
+    <div class="arr"><span>→</span><small>sim</small></div>
+    <div class="node dim"><b>Devolve a resposta salva</b><small>sem processar de novo</small></div>
+  </div>
+  <p>É exatamente o que a Stripe documenta: o cliente envia um cabeçalho <code>Idempotency-Key</code> (ela sugere UUID v4), o servidor guarda o status e o corpo da primeira resposta, devolve a mesma resposta nas repetições e recusa se a mesma chave vier com parâmetros diferentes. As chaves podem ser descartadas depois de pelo menos 24 horas.</p>
+
+  <h3>9. Filas para absorver picos</h3>
+  <p>Nem tudo precisa acontecer enquanto o cliente espera. Enviar comprovante por e-mail, atualizar o modelo antifraude, gerar o extrato em PDF: a API grava a intenção numa fila e responde. Workers consomem no ritmo que o sistema aguenta (<em>load leveling</em>). No pico, a fila cresce; depois, esvazia. Detalhes de SQS, SNS e Kafka no <a href="06-filas.html">módulo 06</a>.</p>
+  <div class="box analogy"><span class="tag">Analogia</span><p>A fila é a caixa de "deixe aqui seu malote" da agência. O cliente não espera o malote ser conferido; recebe um protocolo. A equipe de retaguarda confere no ritmo dela, e ninguém é atropelado na sexta de pagamento.</p></div>
+
+  <h3>10. Disponibilidade: os "noves" e quanto de queda eles permitem</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Disponibilidade</th><th style="text-align:right">Queda por ano</th><th style="text-align:right">Queda por mês</th></tr></thead>
+    <tbody>
+      <tr><td>99%</td><td style="text-align:right">≈ 3,65 dias</td><td style="text-align:right">≈ 7,3 h</td></tr>
+      <tr><td>99,9%</td><td style="text-align:right">≈ 8,8 h</td><td style="text-align:right">≈ 43,8 min</td></tr>
+      <tr><td>99,95%</td><td style="text-align:right">≈ 4,4 h</td><td style="text-align:right">≈ 21,9 min</td></tr>
+      <tr><td>99,99%</td><td style="text-align:right">≈ 52,6 min</td><td style="text-align:right">≈ 4,4 min</td></tr>
+      <tr><td>99,999%</td><td style="text-align:right">≈ 5,3 min</td><td style="text-align:right">≈ 26 s</td></tr>
+    </tbody>
+  </table></div>
+  <dl class="terms">
+    <dt>SLI, SLO, SLA</dt><dd>SLI é a métrica medida (ex.: % de requisições com sucesso). SLO é a meta interna (99,95% no mês). SLA é o contrato com cliente, com multa se descumprido.</dd>
+    <dt>Error budget</dt><dd>O quanto de falha a meta permite (100% menos o SLO). Enquanto sobra orçamento, o time pode arriscar deploys; quando acaba, prioriza estabilidade. Conceito do livro de SRE do Google.</dd>
+    <dt>Dependências em série</dt><dd>Disponibilidades se multiplicam: serviço de 99,9% que depende de outro de 99,9% entrega no máximo ≈ 99,8%. Cada chamada síncrona a mais baixa o teto.</dd>
+    <dt>Multi-AZ</dt><dd>Cópias em várias zonas de disponibilidade (data centers separados) da mesma região. Protege contra queda de um data center com latência baixa. É o mínimo para produção bancária.</dd>
+    <dt>Multi-região</dt><dd>Cópias em regiões diferentes. <em>Ativo-passivo</em>: a segunda região assume no desastre. <em>Ativo-ativo</em>: as duas atendem, mas escrever o mesmo saldo nas duas exige muita coordenação.</dd>
+    <dt>RTO e RPO</dt><dd>RTO: em quanto tempo o serviço volta. RPO: quanto de dado você aceita perder (medido em tempo). Para ledger bancário, o RPO desejado é zero.</dd>
+  </dl>
+</div></section>
+
+<section class="sec tint" id="caso"><div class="in">
+  <h2>Estudo de caso: o envio de PIX de um banco</h2>
+  <p class="kicker">Enunciado típico: "Projete o sistema que permite ao cliente do nosso banco enviar PIX". Siga o roteiro. Os volumes abaixo são <strong>hipotéticos</strong>, derivados do recorde público do Banco Central.</p>
+
+  <h3>Requisitos</h3>
+  <div class="split">
+    <div>
+      <h4>Funcionais</h4>
+      <ul>
+        <li>Enviar PIX por chave (CPF, e-mail, telefone, aleatória) ou QR Code.</li>
+        <li>Mostrar o nome do recebedor antes de confirmar (consulta ao DICT, o diretório de chaves do BCB).</li>
+        <li>Consultar o status: em processamento, concluído, recusado.</li>
+        <li>Debitar o saldo e lançar no extrato; notificar o cliente.</li>
+      </ul>
+    </div>
+    <div>
+      <h4>Não funcionais</h4>
+      <ul>
+        <li>Disponível 24 horas, 7 dias, inclusive feriados (o SPI liquida em regime ininterrupto).</li>
+        <li>Rápido: o Manual de Tempos do Pix rejeita um PIX não liquidado em 40 segundos e fixa meta de experiência do pagador de 10 segundos no percentil 99.</li>
+        <li>Nunca debitar duas vezes; nunca debitar sem saldo.</li>
+        <li>Auditável: todo centavo rastreável, nada é apagado.</li>
+        <li>Antifraude antes de liberar.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3>Estimativas (ordem de grandeza)</h3>
+  <ol class="steps">
+    <li><h4>Volume diário</h4><p>Recorde nacional: 319,7 milhões de PIX em 06/11/2026. Suponha que nosso banco tenha 5% desse volume: ≈ <strong>16 milhões de PIX no dia de pico</strong>.</p></li>
+    <li><h4>Transações por segundo</h4><p>16 milhões ÷ 86.400 s ≈ <strong>185 TPS de média</strong>. O tráfego não é uniforme: a hora mais cheia pode ter 5 a 10 vezes a média. Projete para <strong>≈ 2.000 TPS</strong> com folga.</p></li>
+    <li><h4>Armazenamento</h4><p>Por PIX: registro da transferência (~1 KB) + dois lançamentos de ledger (~300 B cada) ≈ 1,6 KB. 16 milhões × 1,6 KB ≈ <strong>26 GB por dia</strong>, ≈ <strong>9 TB por ano</strong> antes de réplicas e índices. Cabe em Postgres bem particionado por data, com arquivamento de anos antigos.</p></li>
+    <li><h4>Conclusão das contas</h4><p>2.000 escritas por segundo num ledger com transação é carga séria, mas não exige sharding no dia 1. Exige índices corretos, conexões controladas, escrita enxuta e tudo que não é débito tirado do caminho síncrono.</p></li>
+  </ol>
+
+  <h3>API</h3>
+  <div class="code"><div class="code-h"><span>HTTP</span><button type="button">Copiar</button></div><pre><code class="language-http">POST /v1/pix/transferencias
+Idempotency-Key: 6f1c2b7e-9d4a-4c11-8a3e-2f0b5d9e7a10
+Authorization: Bearer &lt;token&gt;
+
+{ "chave": "maria@email.com", "valor": "150.00", "descricao": "aluguel" }
+
+202 Accepted
+Location: /v1/pix/transferencias/8b0d...
+{ "id": "8b0d...", "status": "EM_PROCESSAMENTO" }
+
+GET /v1/pix/transferencias/8b0d...   →  200 { "status": "CONCLUIDA", "endToEndId": "E..." }</code></pre></div>
+  <p>Por que <code>202 Accepted</code> e não <code>201</code>? Porque a liquidação no SPI acontece depois que respondemos. O app acompanha o status por consulta ou recebe um push. O valor vai como texto decimal para não perder centavos em ponto flutuante.</p>
+
+  <h3>Modelo de dados</h3>
+  <dl class="terms">
+    <dt>conta</dt><dd><code>id</code>, <code>titular</code>, <code>saldo</code>, <code>versao</code>. O saldo é derivado dos lançamentos, mas guardado para consulta rápida.</dd>
+    <dt>transferencia_pix</dt><dd><code>id</code>, <code>conta_origem</code>, <code>chave_destino</code>, <code>valor</code>, <code>status</code>, <code>end_to_end_id</code>, <code>idempotency_key</code> (UNIQUE por conta), datas.</dd>
+    <dt>lancamento (ledger)</dt><dd>Partidas dobradas: cada PIX gera um débito na conta do cliente e um crédito numa conta de liquidação. Só INSERT, nunca UPDATE ou DELETE. Estorno é um novo lançamento.</dd>
+    <dt>outbox</dt><dd>Eventos a publicar (<code>PixSolicitado</code>, <code>PixConcluido</code>) gravados na mesma transação do débito.</dd>
+  </dl>
+
+  <h3>Desenho de alto nível</h3>
+  <figure class="diagram"><div class="scroll">
+    <svg viewBox="0 0 960 400" role="img" aria-label="Arquitetura do envio de PIX: app, API gateway, serviço PIX, cache DICT, antifraude, ledger Postgres com outbox, Kafka, notificação, worker de liquidação e SPI do Banco Central">
+      <defs><marker id="a10-3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="s-arrow"/></marker></defs>
+      <rect x="14" y="170" width="100" height="64" rx="12" class="s-box"/>
+      <text x="64" y="200" text-anchor="middle" class="s-tb">App</text><text x="64" y="221" text-anchor="middle" class="s-tm">cliente</text>
+      <path d="M114 202H146" class="s-line" marker-end="url(#a10-3)"/>
+      <rect x="150" y="170" width="130" height="64" rx="12" class="s-hot"/>
+      <text x="215" y="198" text-anchor="middle" class="s-tb s-ton">API Gateway</text><text x="215" y="220" text-anchor="middle" class="s-t s-ton">auth, rate limit</text>
+      <path d="M280 202H316" class="s-line" marker-end="url(#a10-3)"/>
+      <rect x="320" y="170" width="150" height="64" rx="12" class="s-box"/>
+      <text x="395" y="198" text-anchor="middle" class="s-tb">Serviço PIX</text><text x="395" y="220" text-anchor="middle" class="s-tm">idempotência</text>
+      <rect x="320" y="40" width="150" height="58" rx="12" class="s-mist"/>
+      <text x="395" y="65" text-anchor="middle" class="s-tb">Cache DICT</text><text x="395" y="86" text-anchor="middle" class="s-tm">chave → conta</text>
+      <path d="M395 170V102" class="s-line" marker-end="url(#a10-3)"/><text x="402" y="140" class="s-tm">1</text>
+      <rect x="520" y="40" width="150" height="58" rx="12" class="s-box"/>
+      <text x="595" y="65" text-anchor="middle" class="s-tb">Antifraude</text><text x="595" y="86" text-anchor="middle" class="s-tm">síncrono, com timeout</text>
+      <path d="M440 170L540 102" class="s-line" marker-end="url(#a10-3)"/><text x="496" y="146" class="s-tm">2</text>
+      <rect x="520" y="170" width="150" height="64" rx="12" class="s-box"/>
+      <text x="595" y="198" text-anchor="middle" class="s-tb">Ledger</text><text x="595" y="220" text-anchor="middle" class="s-tm">débito + outbox</text>
+      <path d="M470 202H516" class="s-line" marker-end="url(#a10-3)"/><text x="488" y="194" class="s-tm">3</text>
+      <rect x="720" y="170" width="120" height="64" rx="12" class="s-mist"/>
+      <text x="780" y="198" text-anchor="middle" class="s-tb">Kafka</text><text x="780" y="220" text-anchor="middle" class="s-tm">eventos</text>
+      <path d="M670 202H716" class="s-line" marker-end="url(#a10-3)"/><text x="688" y="194" class="s-tm">4</text>
+      <rect x="860" y="170" width="90" height="64" rx="12" class="s-box"/>
+      <text x="905" y="198" text-anchor="middle" class="s-tb">Push</text><text x="905" y="220" text-anchor="middle" class="s-tm">extrato</text>
+      <path d="M840 202H856" class="s-line" marker-end="url(#a10-3)"/>
+      <rect x="700" y="300" width="160" height="64" rx="12" class="s-box"/>
+      <text x="780" y="328" text-anchor="middle" class="s-tb">Worker</text><text x="780" y="350" text-anchor="middle" class="s-tm">de liquidação</text>
+      <path d="M780 234V296" class="s-line" marker-end="url(#a10-3)"/><text x="788" y="270" class="s-tm">5</text>
+      <rect x="470" y="300" width="160" height="64" rx="12" class="s-ink"/>
+      <text x="550" y="328" text-anchor="middle" class="s-tb s-tinv">SPI (BCB)</text><text x="550" y="350" text-anchor="middle" class="s-t s-tinv">liquida 24x7</text>
+      <path d="M700 324H634" class="s-line" marker-end="url(#a10-3)"/><text x="660" y="316" class="s-tm">6</text>
+      <path d="M634 344H700" class="s-line s-dash" marker-end="url(#a10-3)"/>
+      <text x="667" y="380" text-anchor="middle" class="s-tm">confirma</text>
+    </svg>
+  </div><figcaption>Os números seguem o fluxo descrito abaixo. Só os passos 1 a 3 acontecem enquanto o app espera; o resto é assíncrono.</figcaption></figure>
+  <ol class="steps">
+    <li><h4>Resolver a chave</h4><p>O serviço consulta o DICT para descobrir banco e conta do recebedor e mostrar o nome. O resultado vai para cache com TTL curto, porque muita gente paga as mesmas chaves (lojas, contas de consumo).</p></li>
+    <li><h4>Antifraude</h4><p>Chamada síncrona com timeout curto e circuit breaker. Se o antifraude não responder, a regra de negócio decide: valores baixos seguem com análise posterior, valores altos ficam retidos. Nunca "aprovar tudo" por padrão.</p></li>
+    <li><h4>Débito atômico</h4><p>Numa única transação: verifica a idempotency key, trava a linha da conta (<code>SELECT ... FOR UPDATE</code>), confere saldo, grava a transferência, os lançamentos e o evento na outbox. Commit. Responde 202.</p></li>
+    <li><h4>Publicar evento</h4><p>Um relay lê a outbox e publica no Kafka. Se o relay cair, republica depois: os consumidores precisam ser idempotentes.</p></li>
+    <li><h4>Liquidar</h4><p>O worker de liquidação envia a ordem ao SPI e trata a resposta: concluída, ou rejeitada (aí gera lançamento de estorno).</p></li>
+    <li><h4>Fechar o ciclo</h4><p>Status final gravado, push enviado, extrato atualizado. Um job de reconciliação compara periodicamente o que o banco registrou com o que o SPI liquidou.</p></li>
+  </ol>
+
+  <h3>Gargalos e trade-offs</h3>
+  <dl class="terms">
+    <dt>Conta quente</dt><dd>Uma conta de grande empresa recebe milhares de créditos por minuto e o lock da linha vira fila. Saídas: não atualizar o saldo a cada lançamento (somar lançamentos em lote), ou dividir a conta em subcontas internas.</dd>
+    <dt>Timeout com o SPI</dt><dd>Não sabemos se liquidou. Nunca reenvie às cegas: deixe "em processamento", consulte o status pelo identificador end-to-end e reconcilie.</dd>
+    <dt>Banco único</dt><dd>Ponto único de falha: primário com réplica síncrona em outra AZ e failover automático. Extrato e relatórios em réplicas de leitura.</dd>
+    <dt>Pico de sexta-feira</dt><dd>Autoscaling das APIs e workers; rate limit por cliente no gateway; notificações e e-mails via fila para não competir com o débito.</dd>
+  </dl>
+</div></section>
+
+<section class="sec" id="extrato"><div class="in">
+  <h2>Caso curto: extrato paginado que não pesa no banco</h2>
+  <div class="split">
+    <div>
+      <p><strong>Requisito:</strong> o cliente rola o extrato no app, 20 itens por vez, do mais novo para o mais antigo. O extrato é a tela mais acessada do app, muito mais lida que escrita.</p>
+      <ol>
+        <li><strong>Leitura em réplica.</strong> Extrato tolera alguns segundos de atraso; tira carga do primário.</li>
+        <li><strong>Índice composto</strong> em <code>(conta_id, data_lancamento DESC, id DESC)</code>, para a consulta já sair ordenada.</li>
+        <li><strong>Paginação por cursor</strong> (keyset), não por <code>OFFSET</code>: o cursor guarda a data e o id do último item visto.</li>
+        <li><strong>Cache da primeira página</strong> por poucos segundos, invalidada quando entra um lançamento novo da conta.</li>
+        <li><strong>Particionamento por mês</strong> da tabela de lançamentos; meses antigos vão para armazenamento mais barato.</li>
+      </ol>
+    </div>
+    <div>
+      <div class="code"><div class="code-h"><span>SQL</span><button type="button">Copiar</button></div><pre><code class="language-sql">-- Página seguinte: tudo que é mais antigo que o último item visto
+SELECT id, data_lancamento, descricao, valor
+FROM lancamento
+WHERE conta_id = :conta
+  AND (data_lancamento, id) &lt; (:ultima_data, :ultimo_id)
+ORDER BY data_lancamento DESC, id DESC
+LIMIT 20;</code></pre></div>
+      <div class="box warn"><span class="tag">Armadilha</span><p><code>OFFSET 10000</code> obriga o banco a ler e descartar 10 mil linhas. Quanto mais o cliente rola, mais lento fica, e itens novos fazem a página "pular" registros. O cursor mantém o custo constante.</p></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec tint" id="exemplos"><div class="in">
+  <h2>Exemplos práticos</h2>
+
+  <div class="example">
+    <h3>Exemplo 1: cache-aside da consulta de chave PIX no Spring</h3>
+    <p>Objetivo: evitar ir ao DICT (ou à tabela local de chaves) a cada tela de confirmação, aceitando até 5 minutos de dado velho.</p>
+    <ol class="steps">
+      <li><h4>Ativar o cache com Redis</h4><p>Com <code>spring-boot-starter-data-redis</code> e <code>spring-boot-starter-cache</code> no projeto, configure o TTL padrão.</p>
+        <div class="code"><div class="code-h"><span>application.yml</span><button type="button">Copiar</button></div><pre><code class="language-yaml">spring:
+  cache:
+    type: redis
+    redis:
+      time-to-live: 5m        # aceita até 5 minutos de dado desatualizado
+      cache-null-values: true # cache negativo: guarda também o "não encontrado"</code></pre></div>
+      </li>
+      <li><h4>Anotar o método de leitura</h4>
+        <div class="code"><div class="code-h"><span>Java</span><button type="button">Copiar</button></div><pre><code class="language-java">@Configuration
+@EnableCaching
+class CacheConfig { }
+
+@Service
+class ChavePixService {
+    private final DictClient dict;
+    ChavePixService(DictClient dict) { this.dict = dict; }
+
+    // 1ª chamada vai ao DICT; as próximas, por 5 min, saem do Redis
+    @Cacheable(cacheNames = "dict", key = "#chave")
+    public DadosRecebedor consultar(String chave) {
+        return dict.buscar(chave);
+    }
+
+    // quando o próprio banco altera uma chave, apaga a entrada
+    @CacheEvict(cacheNames = "dict", key = "#chave")
+    public void chaveAlterada(String chave) { }
+}</code></pre></div>
+      </li>
+      <li><h4>Testar o pior caso</h4><p>Derrube o Redis no ambiente de teste e veja se o serviço continua respondendo (mais lento) e se o DICT aguenta. É o teste de "cache como dependência".</p></li>
+    </ol>
+  </div>
+
+  <div class="example">
+    <h3>Exemplo 2: idempotency key no débito do PIX</h3>
+    <p>Objetivo: o mesmo pedido, repetido por retry do app, gera um único débito.</p>
+    <ol class="steps">
+      <li><h4>Tabela de controle</h4>
+        <div class="code"><div class="code-h"><span>SQL</span><button type="button">Copiar</button></div><pre><code class="language-sql">CREATE TABLE idempotencia (
+    conta_id        BIGINT       NOT NULL,
+    chave           UUID         NOT NULL,
+    hash_requisicao CHAR(64)     NOT NULL,  -- SHA-256 do corpo
+    resposta_json   TEXT,
+    criado_em       TIMESTAMPTZ  NOT NULL DEFAULT now(),
+    PRIMARY KEY (conta_id, chave)
+);</code></pre></div>
+      </li>
+      <li><h4>Registrar a chave na mesma transação do débito</h4>
+        <div class="code"><div class="code-h"><span>Java</span><button type="button">Copiar</button></div><pre><code class="language-java">@Transactional
+public RespostaPix enviar(long contaId, UUID chave, PedidoPix pedido) {
+    String hash = sha256(pedido);
+    // tenta "reservar" a chave; se já existe, a PK impede a duplicata
+    int inseriu = jdbc.update("""
+        INSERT INTO idempotencia (conta_id, chave, hash_requisicao)
+        VALUES (?, ?, ?) ON CONFLICT DO NOTHING""", contaId, chave, hash);
+
+    if (inseriu == 0) {
+        Registro r = idempotencia.buscar(contaId, chave);
+        if (!r.hash().equals(hash)) {
+            throw new ChaveReusadaException(); // mesma chave, corpo diferente → 422
+        }
+        return r.respostaSalva();             // repetição: devolve o que já respondemos
+    }
+    RespostaPix resp = debitarEGravarOutbox(contaId, pedido); // trava conta, confere saldo
+    idempotencia.salvarResposta(contaId, chave, resp);
+    return resp;
+}</code></pre></div>
+        <p>Se duas requisições com a mesma chave chegarem ao mesmo tempo, a segunda espera o lock da linha inserida pela primeira e, após o commit, cai no <code>ON CONFLICT</code>. Se a primeira der rollback, a chave some junto e a repetição processa normalmente.</p>
+      </li>
+      <li><h4>Limpar chaves antigas</h4><p>Um job apaga chaves com mais de 24 a 48 horas, o mesmo raciocínio da Stripe: depois disso, um retry é tratado como pedido novo.</p></li>
+    </ol>
+  </div>
+
+  <div class="example">
+    <h3>Exemplo 3: token bucket para entender o rate limit</h3>
+    <p>Objetivo: ver o algoritmo funcionando. Em produção, use o limite do API Gateway ou uma biblioteca com estado no Redis, porque cada instância teria seu próprio balde.</p>
+    <ol class="steps">
+      <li><h4>O balde em memória</h4>
+        <div class="code"><div class="code-h"><span>Java</span><button type="button">Copiar</button></div><pre><code class="language-java">final class TokenBucket {
+    private final long capacidade;       // rajada máxima
+    private final double fichasPorNano;  // taxa de reposição
+    private double fichas;
+    private long ultimo = System.nanoTime();
+
+    TokenBucket(long capacidade, long fichasPorSegundo) {
+        this.capacidade = capacidade;
+        this.fichasPorNano = fichasPorSegundo / 1_000_000_000.0;
+        this.fichas = capacidade;
+    }
+
+    synchronized boolean tentarConsumir() {
+        long agora = System.nanoTime();
+        fichas = Math.min(capacidade, fichas + (agora - ultimo) * fichasPorNano);
+        ultimo = agora;
+        if (fichas &gt;= 1) { fichas -= 1; return true; }
+        return false; // a API responde 429 com Retry-After
+    }
+}</code></pre></div>
+      </li>
+      <li><h4>Um balde por cliente</h4><p>Guarde um balde por <code>clienteId</code> (ex.: num <code>ConcurrentHashMap</code> com expiração). Limites diferentes por plano ou por operação: consultar extrato pode ter limite maior que enviar PIX.</p></li>
+    </ol>
+  </div>
+
+  <div class="example">
+    <h3>Exemplo 4: estimativa em voz alta, do jeito que o entrevistador quer ouvir</h3>
+    <p>Enunciado: "Notificação push para cada PIX recebido. Aguenta?"</p>
+    <ol class="steps">
+      <li><h4>Volume</h4><p>"Se recebemos o mesmo volume que enviamos, ≈ 16 milhões de PIX por dia, então ≈ 185 por segundo de média e uns 2 mil no pico."</p></li>
+      <li><h4>Custo por item</h4><p>"Cada notificação é uma chamada ao provedor de push de ~100 ms. Uma thread faz ~10 por segundo; para 2 mil por segundo preciso de ~200 chamadas em paralelo. Com virtual threads ou cliente assíncrono, cabe em poucas instâncias."</p></li>
+      <li><h4>Decisão</h4><p>"Faço isso fora do caminho do débito: consumidor do evento <code>PixRecebido</code> numa fila. Se o provedor cair, a fila acumula e eu reprocesso; o PIX em si não é afetado."</p></li>
+    </ol>
+  </div>
+</div></section>
+
+<section class="sec" id="armadilhas"><div class="in">
+  <h2>Armadilhas que derrubam produção</h2>
+  <div class="box warn"><span class="tag">Retry sem idempotência</span><p>Timeout no app, retry automático, e o cliente pagou duas vezes. Toda operação que mexe em dinheiro precisa de chave de idempotência ou de identificador natural único.</p></div>
+  <div class="box warn"><span class="tag">Saldo lido da réplica</span><p>A réplica está 2 segundos atrasada, mostra saldo antigo e o sistema autoriza um débito sem fundos. Decisão de débito lê do primário, com lock.</p></div>
+  <div class="box warn"><span class="tag">Cache sem plano B</span><p>Expirou tudo ao mesmo tempo (TTL igual para todas as chaves) ou o Redis reiniciou: thundering herd derruba o banco. Use TTL com variação aleatória, coalescing e teste sem cache.</p></div>
+  <div class="box warn"><span class="tag">Shard key escolhida pela tela</span><p>Particionar lançamentos por data parece ótimo para relatório, mas joga todas as escritas do dia no mesmo shard. Escolha pela forma de acesso dominante (conta), e trate relatórios com outro modelo de leitura.</p></div>
+  <div class="box warn"><span class="tag">Arquitetura antes do número</span><p>Desenhar 15 serviços e Kafka para 30 requisições por segundo. Mais peças significam mais falhas possíveis e mais dependências em série baixando a disponibilidade.</p></div>
+</div></section>
+
+<section class="sec" id="checklist"><div class="in">
+  <h2>O que dominar antes da entrevista</h2>
+  <ul class="check">
+    <li>Conduzir o roteiro: requisitos, estimativas, API, dados, desenho, gargalos.</li>
+    <li>Converter volume diário em TPS de média e de pico de cabeça.</li>
+    <li>Estimar armazenamento por ano a partir do tamanho de um registro.</li>
+    <li>Explicar por que serviço stateless escala e onde guardar sessão.</li>
+    <li>Diferenciar balanceador L4 e L7 e dois algoritmos de balanceamento.</li>
+    <li>Comparar cache-aside, write-through e write-behind e dizer quando não cachear.</li>
+    <li>Explicar replication lag e uma forma de garantir read-your-writes.</li>
+    <li>Escolher shard key e reconhecer hot partition.</li>
+    <li>Explicar consistent hashing com o desenho do anel.</li>
+    <li>Explicar CAP e PACELC com exemplos de dados bancários.</li>
+    <li>Descrever token bucket e responder 429 com Retry-After.</li>
+    <li>Desenhar o fluxo de idempotency key de ponta a ponta.</li>
+  </ul>
+</div></section>
+
+<section class="sec tint" id="perguntas"><div class="in">
+  <h2>Perguntas para saber responder</h2>
+  <p class="kicker">Tente responder em voz alta antes de abrir. Marque "Sei responder" quando conseguir explicar sem olhar.</p>
+  <div class="qbar">
+    <div class="qmeter"><div class="track"><div class="fill"></div></div><p>0 de 16</p></div>
+    <button class="btn pri" id="q-random" type="button">Sortear uma pergunta</button>
+    <button class="btn" id="q-all" type="button">Abrir todas as respostas</button>
+    <button class="btn" id="q-reset" type="button">Zerar</button>
+  </div>
+  <div class="qlist">
+    <div class="q" id="q-10-1">
+      <details><summary><span class="lvl">Júnior</span><span>Qual a diferença entre escalar vertical e horizontalmente?</span></summary>
+        <div class="a"><p>Vertical é colocar mais recursos na mesma máquina (CPU, memória). Não muda o código, mas tem limite físico e de custo, e a máquina continua sendo ponto único de falha. Horizontal é adicionar mais máquinas iguais atrás de um balanceador: quase sem limite e tolera perder uma instância, mas a aplicação precisa ser stateless. Na prática, APIs escalam horizontalmente e bancos de dados começam escalando verticalmente, com réplicas para leitura.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-10-2">
+      <details><summary><span class="lvl">Júnior</span><span>O que é um serviço stateless e por que isso importa para escalar?</span></summary>
+        <div class="a"><p>É um serviço que não guarda estado do usuário na memória entre requisições. Qualquer instância pode atender qualquer pedido, então o balanceador distribui livremente, o autoscaling pode criar e destruir instâncias e a queda de uma não perde dados. O estado vai para fora: token JWT para identidade, Redis para sessão ou carrinho, banco para dados de negócio, S3 para arquivos.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-10-3">
+      <details><summary><span class="lvl">Júnior</span><span>O que um load balancer faz e qual a diferença entre L4 e L7?</span></summary>
+        <div class="a"><p>Distribui requisições entre instâncias e tira do rodízio as que falham no health check. O L4 decide por IP e porta, sem ler o conteúdo, o que o torna muito rápido. O L7 entende HTTP: roteia por caminho, cabeçalho ou host, termina TLS e pode ter regras por rota. Exemplo: <code>/pix/*</code> para o serviço de PIX e <code>/cartoes/*</code> para o de cartões exige L7.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-10-4">
+      <details><summary><span class="lvl">Júnior</span><span>Como funciona o cache-aside e qual o maior cuidado?</span></summary>
+        <div class="a"><p>A aplicação procura no cache; se não acha (miss), busca no banco, grava no cache com TTL e responde. O maior cuidado é a consistência: quando o dado muda, a entrada precisa ser invalidada, ou o TTL tem de ser curto o suficiente para o negócio aceitar o atraso. Também é preciso pensar no que acontece quando o cache está vazio ou fora do ar, para o banco não ser derrubado pela enxurrada de misses.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-10-5">
+      <details><summary><span class="lvl">Júnior</span><span>Quanto tempo fora do ar 99,9% e 99,99% de disponibilidade permitem?</span></summary>
+        <div class="a"><p>99,9% permite cerca de 8,8 horas por ano ou uns 43 minutos por mês. 99,99% permite cerca de 52 minutos por ano ou uns 4 minutos por mês. Cada nove a mais divide a queda permitida por 10 e custa muito mais em redundância. Vale lembrar que dependências síncronas multiplicam: dois serviços de 99,9% em série entregam no máximo uns 99,8%.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-10-6">
+      <details><summary><span class="lvl">Júnior</span><span>O que é idempotência e por que é essencial em pagamentos?</span></summary>
+        <div class="a"><p>Uma operação é idempotente quando repeti-la não muda o resultado além da primeira execução. Em pagamentos, a rede pode cair depois que o servidor debitou e antes de o app receber a resposta; o app tenta de novo. Sem idempotência, o cliente paga duas vezes. A solução padrão é o cliente enviar uma idempotency key única por intenção de pagamento; o servidor guarda a chave com a resposta e, nas repetições, devolve a mesma resposta sem processar de novo.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-10-7">
+      <details><summary><span class="lvl p">Pleno</span><span>Como você conduz uma entrevista de system design de 45 minutos?</span></summary>
+        <div class="a"><p>Começo pelos requisitos funcionais e não funcionais e confirmo o escopo. Faço estimativas de ordem de grandeza (TPS médio e de pico, armazenamento) para saber se cabe numa máquina. Defino a API e o modelo de dados. Desenho o caminho feliz de ponta a ponta e depois o principal caminho de erro. Nos minutos finais, aponto gargalos e pontos únicos de falha, proponho cache, réplicas, filas ou particionamento só onde os números pedem, e falo de monitoramento. Durante tudo, explico os trade-offs em voz alta.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-10-8">
+      <details><summary><span class="lvl p">Pleno</span><span>Estime o volume e o armazenamento do PIX de um banco com 5% do mercado.</span></summary>
+        <div class="a"><p>O recorde nacional foi de 319,7 milhões de PIX em um dia (novembro de 2026). 5% dá uns 16 milhões por dia. Dividindo por 86.400 segundos, são uns 185 por segundo de média; com pico de hora cheia de 5 a 10 vezes, projeto para uns 2 mil por segundo. Se cada PIX gera uns 1,6 KB entre transferência e lançamentos, são uns 26 GB por dia e uns 9 TB por ano antes de réplicas e índices. Conclusão: carga alta de escrita, mas viável num Postgres bem indexado e particionado por data, sem sharding no início.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-10-9">
+      <details><summary><span class="lvl p">Pleno</span><span>Explique CAP e PACELC com um exemplo de banco.</span></summary>
+        <div class="a"><p>CAP diz que, durante uma partição de rede, um sistema distribuído precisa escolher entre continuar respondendo com dado possivelmente desatualizado (disponibilidade) ou recusar para não mentir (consistência). Para o saldo, escolho consistência: melhor recusar um PIX do que autorizar um débito sem fundos. Para o extrato ou ofertas, escolho disponibilidade. PACELC acrescenta que, mesmo sem falha, consistência forte custa latência; por isso só pago esse preço onde o negócio exige.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-10-10">
+      <details><summary><span class="lvl p">Pleno</span><span>Quais problemas as réplicas de leitura trazem e como garantir read-your-writes?</span></summary>
+        <div class="a"><p>A replicação costuma ser assíncrona, então a réplica tem um atraso (replication lag). O usuário faz um PIX, abre o extrato na réplica e não vê o lançamento, ou pior, uma decisão de débito usa saldo antigo. Para read-your-writes, posso ler do primário por alguns segundos após uma escrita daquele usuário, ler sempre do primário os dados críticos, ou usar a posição do log de replicação para esperar a réplica alcançar. Decisões de dinheiro sempre leem do primário com lock.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-10-11">
+      <details><summary><span class="lvl p">Pleno</span><span>Como escolher a chave de particionamento de um sistema de contas? O que é hot partition?</span></summary>
+        <div class="a"><p>Escolho pela forma de acesso dominante. Em banco, quase tudo é "da conta X", então <code>conta_id</code> com hash distribui bem e mantém as operações de uma conta num único shard, com transação local. Hot partition é quando um shard recebe carga desproporcional, como a conta de uma grande varejista recebendo milhares de PIX por minuto. Mitigo dividindo a conta quente em subcontas internas, agregando lançamentos em lote ou isolando esses clientes em infraestrutura própria.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-10-12">
+      <details><summary><span class="lvl p">Pleno</span><span>Que problema o consistent hashing resolve?</span></summary>
+        <div class="a"><p>Com <code>hash(chave) mod N</code>, mudar o número de nós remaneja quase todas as chaves, o que num cache significa um miss geral e num banco, uma migração enorme. No consistent hashing, nós e chaves ficam num anel e cada chave pertence ao próximo nó no sentido horário. Quando um nó entra ou sai, só as chaves daquele trecho do anel mudam de dono. Nós virtuais (cada servidor ocupa vários pontos do anel) equilibram melhor a distribuição.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-10-13">
+      <details><summary><span class="lvl p">Pleno</span><span>O que é thundering herd no cache e como mitigar?</span></summary>
+        <div class="a"><p>É quando muitas requisições encontram o cache vazio ao mesmo tempo, por expiração em massa, deploy ou reinício do Redis, e todas caem no banco juntas. Mitigações: TTL com variação aleatória para as chaves não expirarem juntas; request coalescing, em que só uma requisição busca a chave e as outras aguardam o resultado; TTL suave, que serve o dado velho enquanto atualiza em segundo plano; aquecer o cache antes de virar o tráfego; e limitar a carga que chega ao banco.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-10-14">
+      <details><summary><span class="lvl p">Pleno</span><span>Compare token bucket e janela deslizante. Onde você aplicaria rate limit?</span></summary>
+        <div class="a"><p>O token bucket repõe fichas a uma taxa fixa até uma capacidade máxima; cada requisição gasta uma ficha, então permite rajadas curtas e mantém a média. A janela deslizante conta as requisições nos últimos N segundos a cada instante, evitando o "dobro na virada" da janela fixa. Aplicaria no gateway por cliente e por operação (enviar PIX com limite menor que consultar extrato), respondendo 429 com Retry-After. Como há várias instâncias, o estado fica no gateway ou no Redis, não na memória de cada uma.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-10-15">
+      <details><summary><span class="lvl p">Pleno</span><span>O cliente tocou duas vezes em "Enviar PIX" e a rede caiu. Como garantir um único débito?</span></summary>
+        <div class="a"><p>O app gera uma idempotency key ao montar o pagamento e reenvia a mesma chave em qualquer retry. No servidor, insiro a chave numa tabela com chave primária composta (conta, chave) na mesma transação do débito; a segunda requisição esbarra na constraint e recebe a resposta já salva. Se a mesma chave vier com corpo diferente, devolvo erro. O débito em si trava a linha da conta, confere saldo e grava lançamentos e evento na outbox atomicamente. No lado do SPI, o identificador end-to-end evita liquidar a mesma ordem duas vezes.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-10-16">
+      <details><summary><span class="lvl p">Pleno</span><span>Multi-AZ, multi-região, RTO e RPO: o que você propõe para um ledger bancário?</span></summary>
+        <div class="a"><p>Multi-AZ é o mínimo: primário com réplica síncrona em outra zona e failover automático, o que protege contra queda de um data center com RPO perto de zero e RTO de minutos. Multi-região ativo-passivo protege contra desastre regional, com réplica assíncrona e um plano de virada ensaiado; o RPO deixa de ser zero, então é preciso reconciliar. Ativo-ativo para o mesmo saldo é muito difícil porque duas regiões aceitando débitos exigem coordenação global. RTO é quanto tempo para voltar; RPO é quanto dado se aceita perder, medido em tempo.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec tint" id="aulas"><div class="in">
+  <h2>Aulas de universidades para ir além</h2>
+  <p class="kicker">Material aberto de cursos universitários: notas de aula, slides e listas de exercícios. Os links levam ao site de cada instituição; nada aqui é cópia do conteúdo.</p>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Material</th><th>Instituição</th><th>Formato</th><th>O que estudar ali</th></tr></thead>
+    <tbody>
+      <tr><td><a href="https://pdos.csail.mit.edu/6.824/schedule.html">6.5840 Distributed Systems</a></td><td>MIT</td><td>Curso com vídeos e notas · 2026</td><td>Replicação, consenso (Raft), consistência e tolerância a falhas: a teoria por trás de réplicas, particionamento e CAP do System Design.</td></tr>
+      <tr><td><a href="https://cs.brown.edu/courses/csci1380/">CSCI 1380 Distributed Systems</a></td><td>Brown University</td><td>Curso com vídeos e notas · 2026</td><td>Construção de serviços em grande escala, armazenamento e processamento distribuídos, com projeto prático de um buscador distribuído.</td></tr>
+    </tbody>
+  </table></div>
+</div></section>
+
+<section class="sec" id="fontes"><div class="in">
+  <h2>Fontes para aprofundar</h2>
+  <ol class="src">
+    <li><a href="https://agenciagov.ebc.com.br/noticias/202611/pix-celebra-6-anos-como-motor-de-inclusao-e-eficiencia-financeira-em-todo-o-brasil">Pix celebra 6 anos</a> <span>Agência Gov, nov/2026: recorde diário de 319,7 milhões e números de 2026</span></li>
+    <li><a href="https://www.bcb.gov.br/content/estabilidadefinanceira/pix/Regulamento_Pix/IX_ManualdeTemposdoPix.pdf">Manual de Tempos do Pix</a> <span>Banco Central: limite de 40 s e acordos de nível de serviço</span></li>
+    <li><a href="https://sre.google/sre-book/embracing-risk/">Embracing Risk</a> <span>Livro de SRE do Google: disponibilidade, SLO e error budget</span></li>
+    <li><a href="https://builder.aws.com/content/3K9TeXp6strMiJ4vhakpRD7BQWO/caching-challenges-and-strategies">Caching challenges and strategies</a> <span>Amazon Builders' Library: cache local x externo, thundering herd, TTL suave</span></li>
+    <li><a href="https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter">Timeouts, retries and backoff with jitter</a> <span>Amazon Builders' Library</span></li>
+    <li><a href="https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-request-throttling.html">Throttle requests to your REST APIs</a> <span>AWS: token bucket com rate e burst no API Gateway</span></li>
+    <li><a href="https://docs.stripe.com/api/idempotent_requests">Idempotent requests</a> <span>Stripe: o modelo de referência de idempotency key</span></li>
+    <li><a href="https://microservices.io/patterns/data/transactional-outbox.html">Transactional outbox</a> <span>microservices.io: publicar eventos sem 2PC</span></li>
+  </ol>
+</div></section>
+</main>
+
+<nav class="pager" data-current="10"></nav>
+<footer class="foot">Trilha Backend Java · material de estudo. Volumes do estudo de caso são hipotéticos, derivados de dados públicos do Banco Central. Confira versões e detalhes nas fontes oficiais.</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="trilha.js"></script>
+</body>
+</html>

@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- MODELO DE MÓDULO. Copie este arquivo para NN-nome.html. Troque data-mod, data-current, título e conteúdo.
+     Regras:
+     - Tudo em pt-BR. Exemplos de banco/fintech (PIX, transferência, extrato, conta, cartão, antifraude).
+     - Use SÓ as classes de trilha.css. Sem <style> próprio, salvo uma regra rara e pequena.
+     - Em código HTML, escape < > & (generics Java: List&lt;Conta&gt;).
+     - Ids de perguntas únicos e estáveis: q-<mod>-<n>, ex.: q-01-3.
+     - Ids de <marker> SVG únicos na página (ex.: a01-1).
+     - SVG: viewBox com largura ~900, textos de 13–15px no viewBox; envolva em <figure class="diagram"><div class="scroll">...</div><figcaption>.
+     - Nada de emoji. Títulos de seção (h2) afirmam a ideia da seção. -->
+<title>Nome do Módulo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="trilha.css">
+</head>
+<body data-mod="00">
+
+<header class="hero">
+  <nav class="line" data-current="00"><a href="index.html">← Trilha</a></nav>
+  <div class="in">
+    <h1>Título do módulo, curto e direto</h1>
+    <p class="lede">Uma ou duas frases de "por que isso importa" para um backend Java em banco: o que quebra em produção se você não domina.</p>
+    <div class="facts">
+      <div><b>~8 h</b><span>de estudo estimado</span></div>
+      <div><b>14</b><span>perguntas de entrevista</span></div>
+      <div><b>Júnior → Pleno</b><span>nível coberto</span></div>
+    </div>
+    <!-- A FIGURA PRINCIPAL: o mecanismo do assunto desenhado grande (SVG ou .flow/.layers). -->
+    <figure class="pic">
+      <div class="flow">
+        <div class="node"><b>Cliente</b><small>App do banco envia o PIX</small></div>
+        <div class="arr"><span>→</span><small>HTTPS</small></div>
+        <div class="node hot"><b>API</b><small>Valida e grava</small></div>
+        <div class="arr"><span>→</span></div>
+        <div class="node"><b>Banco de dados</b><small>Transação ACID</small></div>
+      </div>
+      <figcaption>Legenda curta do que a figura mostra.</figcaption>
+    </figure>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Seções"><div class="in scroll">
+  <a href="#porque">Por que importa</a>
+  <a href="#conceitos">Conceitos</a>
+  <a href="#exemplos">Exemplos práticos</a>
+  <a href="#armadilhas">Armadilhas</a>
+  <a href="#checklist">Checklist</a>
+  <a href="#perguntas">Perguntas</a>
+  <a href="#fontes">Fontes</a>
+</div></nav>
+
+<main>
+<section class="sec" id="porque"><div class="in">
+  <h2>Por que isso importa num banco</h2>
+  <div class="split">
+    <div>
+      <p>Texto corrido curto.</p>
+      <div class="box analogy"><span class="tag">Analogia</span><p>Comparação do mundo real.</p></div>
+    </div>
+    <div>
+      <div class="box tip"><span class="tag">Na entrevista</span><p>O que o entrevistador quer ouvir sobre este assunto.</p></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec" id="conceitos"><div class="in">
+  <h2>Conceitos fundamentais</h2>
+  <p class="kicker">Uma linha de contexto.</p>
+  <h3>Subtópico</h3>
+  <dl class="terms">
+    <dt>Termo</dt><dd>Definição clara, 1–3 frases.</dd>
+    <dt>Outro termo</dt><dd>Definição.</dd>
+  </dl>
+  <div class="box note"><span class="tag">Anote no caderno</span><ul><li>Fato curto para memorizar.</li></ul></div>
+
+  <div class="layers">
+    <div class="hot"><b>Camada de cima</b><span>Descrição</span></div>
+    <div><b>Camada do meio</b><span>Descrição</span></div>
+    <div class="dim"><b>Base</b><span>Descrição</span></div>
+  </div>
+
+  <ol class="tl">
+    <li><div class="v">17<small>set 2021 · LTS</small></div><div><h4>Marco</h4><p>O que mudou.</p></div></li>
+    <li class="hot"><div class="v">21<small>set 2023 · LTS</small></div><div><h4>Marco</h4><p>O que mudou.</p></div></li>
+  </ol>
+
+  <figure class="diagram"><div class="scroll">
+    <svg viewBox="0 0 900 220" role="img" aria-label="Descrição do diagrama">
+      <defs><marker id="a00-1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="s-arrow"/></marker></defs>
+      <rect x="20" y="70" width="200" height="80" rx="12" class="s-box"/>
+      <text x="120" y="105" text-anchor="middle" class="s-tb">Produtor</text>
+      <text x="120" y="128" text-anchor="middle" class="s-tm">publica evento</text>
+      <path d="M220 110H340" class="s-line" marker-end="url(#a00-1)"/>
+      <rect x="350" y="70" width="200" height="80" rx="12" class="s-hot"/>
+      <text x="450" y="115" text-anchor="middle" class="s-tb s-ton">Fila</text>
+    </svg>
+  </div><figcaption>Legenda.</figcaption></figure>
+
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Critério</th><th>Opção A</th><th>Opção B</th></tr></thead>
+    <tbody><tr><th>Velocidade</th><td class="y">Alta</td><td class="n">Baixa</td></tr></tbody>
+  </table></div>
+</div></section>
+
+<section class="sec tint" id="exemplos"><div class="in">
+  <h2>Exemplos práticos</h2>
+  <div class="example">
+    <h3>Exemplo 1: título do cenário</h3>
+    <p>Objetivo do exemplo.</p>
+    <ol class="steps">
+      <li><h4>Passo</h4><p>Explicação.</p>
+        <div class="code"><div class="code-h"><span>Java</span><button type="button">Copiar</button></div><pre><code class="language-java">// comentário em pt-BR
+List&lt;Conta&gt; contas = repo.findAll();</code></pre></div>
+      </li>
+      <li><h4>Passo</h4><p>Explicação.</p></li>
+    </ol>
+  </div>
+</div></section>
+
+<section class="sec" id="armadilhas"><div class="in">
+  <h2>Armadilhas que derrubam produção</h2>
+  <div class="box warn"><span class="tag">Armadilha</span><p>Erro comum e como evitar.</p></div>
+</div></section>
+
+<section class="sec" id="checklist"><div class="in">
+  <h2>O que dominar antes da entrevista</h2>
+  <ul class="check"><li>Item verificável.</li></ul>
+</div></section>
+
+<section class="sec tint" id="perguntas"><div class="in">
+  <h2>Perguntas para saber responder</h2>
+  <p class="kicker">Tente responder em voz alta antes de abrir. Marque "Sei responder" quando conseguir explicar sem olhar.</p>
+  <div class="qbar">
+    <div class="qmeter"><div class="track"><div class="fill"></div></div><p>0 de 0</p></div>
+    <button class="btn pri" id="q-random" type="button">Sortear uma pergunta</button>
+    <button class="btn" id="q-all" type="button">Abrir todas as respostas</button>
+    <button class="btn" id="q-reset" type="button">Zerar</button>
+  </div>
+  <div class="qlist">
+    <div class="q" id="q-00-1">
+      <details><summary><span class="lvl">Júnior</span><span>Pergunta?</span></summary>
+        <div class="a"><p>Resposta modelo, 3–6 frases, com o porquê e um exemplo.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-00-2">
+      <details><summary><span class="lvl p">Pleno</span><span>Pergunta?</span></summary>
+        <div class="a"><p>Resposta.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec" id="fontes"><div class="in">
+  <h2>Fontes para aprofundar</h2>
+  <ol class="src">
+    <li><a href="https://openjdk.org/">Título da página</a> <span>Publicador oficial, o que tem lá</span></li>
+  </ol>
+</div></section>
+</main>
+
+<nav class="pager" data-current="00"></nav>
+<footer class="foot">Trilha Backend Java · material de estudo. Confira versões e detalhes nas fontes oficiais.</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="trilha.js"></script>
+</body>
+</html>

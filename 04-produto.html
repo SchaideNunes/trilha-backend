@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Convivendo com Produto</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="trilha.css">
+</head>
+<body data-mod="04">
+
+<header class="hero">
+  <nav class="line" data-current="04"><a href="index.html">← Trilha</a></nav>
+  <div class="in">
+    <h1>Convivendo com Produto (sem ninguém sair ferido)</h1>
+    <p class="lede">O item 4 da lista é piada, mas aponta um critério real de nível pleno: transformar pedido vago em entrega segura, negociar escopo e falar a língua do negócio. Em banco isso pesa mais, porque cada "só um botãozinho" mexe com dinheiro, regulação e auditoria.</p>
+    <div class="facts">
+      <div><b>~5 h</b><span>de estudo estimado</span></div>
+      <div><b>15</b><span>perguntas de entrevista</span></div>
+      <div><b>Comportamental</b><span>a rodada que cobra isso</span></div>
+    </div>
+    <figure class="pic">
+      <div class="diagram"><div class="scroll">
+        <svg viewBox="0 0 1010 266" role="img" aria-label="Ciclo de uma demanda em seis estações, com o papel de Produto acima e o do desenvolvedor abaixo">
+          <defs><marker id="a04-1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="s-garrow"/></marker></defs>
+          <text x="10" y="50" class="s-tb">Produto</text>
+          <text x="10" y="178" class="s-tb">Você</text>
+          <path d="M140 128H940" class="s-gline" stroke-width="6"/>
+          <path d="M940 196V228H140V204" class="s-gline s-dash" marker-end="url(#a04-1)"/>
+          <text x="540" y="254" text-anchor="middle" class="s-tm">O que a métrica ensina vira o próximo problema</text>
+          <g text-anchor="middle">
+            <text x="140" y="40" class="s-t">Clientes esquecem</text><text x="140" y="58" class="s-t">de pagar contas</text>
+            <text x="140" y="104" class="s-tb">Problema</text>
+            <circle cx="140" cy="128" r="11" class="s-box" stroke-width="3"/>
+            <text x="140" y="166" class="s-t">Qual a dor real?</text><text x="140" y="184" class="s-t">Quantos clientes?</text>
+
+            <text x="300" y="40" class="s-t">Hipóteses e</text><text x="300" y="58" class="s-t">protótipo</text>
+            <text x="300" y="104" class="s-tb">Discovery</text>
+            <circle cx="300" cy="128" r="11" class="s-box" stroke-width="3"/>
+            <text x="300" y="166" class="s-t">Viável? Qual o</text><text x="300" y="184" class="s-t">risco técnico?</text>
+
+            <text x="460" y="40" class="s-t">Escreve a história</text><text x="460" y="58" class="s-t">e prioriza</text>
+            <text x="460" y="104" class="s-tb">Refinamento</text>
+            <circle cx="460" cy="128" r="16" class="s-hot"/>
+            <text x="460" y="166" class="s-t">Critérios, fatias,</text><text x="460" y="184" class="s-t">dúvidas e riscos</text>
+            <text x="460" y="212" class="s-t" style="fill:var(--green-ink);font-weight:700">melhor hora para discordar</text>
+
+            <text x="620" y="40" class="s-t">Define a meta</text><text x="620" y="58" class="s-t">da sprint</text>
+            <text x="620" y="104" class="s-tb">Planejamento</text>
+            <circle cx="620" cy="128" r="11" class="s-box" stroke-width="3"/>
+            <text x="620" y="166" class="s-t">Estima e se</text><text x="620" y="184" class="s-t">compromete</text>
+
+            <text x="780" y="40" class="s-t">Tira dúvidas</text><text x="780" y="58" class="s-t">no mesmo dia</text>
+            <text x="780" y="104" class="s-tb">Construção</text>
+            <circle cx="780" cy="128" r="11" class="s-box" stroke-width="3"/>
+            <text x="780" y="166" class="s-t">Código, testes</text><text x="780" y="184" class="s-t">e feature flag</text>
+
+            <text x="940" y="40" class="s-t">Mede adoção</text><text x="940" y="58" class="s-t">e satisfação</text>
+            <text x="940" y="104" class="s-tb">Entrega</text>
+            <circle cx="940" cy="128" r="11" class="s-box" stroke-width="3"/>
+            <text x="940" y="166" class="s-t">Monitora erros</text><text x="940" y="184" class="s-t">e latência</text>
+          </g>
+        </svg>
+      </div></div>
+      <figcaption>O ciclo de uma demanda. Quase toda briga com Produto nasce de uma conversa que não aconteceu no refinamento.</figcaption>
+    </figure>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Seções"><div class="in scroll">
+  <a href="#porque">Por que importa</a>
+  <a href="#papeis">Quem é quem</a>
+  <a href="#historias">Histórias</a>
+  <a href="#ritos">Scrum e Kanban</a>
+  <a href="#estimativa">Estimativa</a>
+  <a href="#escopo">Escopo</a>
+  <a href="#debito">Débito técnico</a>
+  <a href="#nfr">Requisitos do banco</a>
+  <a href="#exemplos">Exemplos práticos</a>
+  <a href="#armadilhas">Armadilhas</a>
+  <a href="#checklist">Checklist</a>
+  <a href="#perguntas">Perguntas</a>
+  <a href="#aulas">Aulas de universidades</a>
+  <a href="#fontes">Fontes</a>
+</div></nav>
+
+<main>
+<section class="sec" id="porque"><div class="in">
+  <h2>Pleno resolve problema, não só ticket</h2>
+  <div class="split">
+    <div>
+      <p>Toda entrevista de pleno tem uma rodada comportamental: "me conta de uma vez em que...". Ali o time mede autonomia, comunicação, como você reage a prazo apertado, a uma decisão da qual discorda e a um erro em produção.</p>
+      <p>Em banco, Produto (PM ou PO) vive espremido entre cliente, compliance, jurídico, risco e prazo regulatório do Banco Central, que não se negocia. O dev que entende essa pressão faz perguntas melhores, propõe saídas e vira a pessoa que o PO procura antes de prometer algo. É assim que se ganha confiança para decidir sozinho, que é o que separa júnior de pleno.</p>
+      <div class="box analogy"><span class="tag">Analogia</span><p>Produto é o arquiteto que desenhou a casa a partir do que a família pediu; você é o engenheiro da obra. Se a planta pede uma janela onde passa a viga, você não quebra a viga calado nem joga a planta fora: mostra a viga e propõe a janela ao lado.</p></div>
+    </div>
+    <div>
+      <div class="box tip"><span class="tag">Na entrevista</span><p>Nunca fale mal de PO, gestor ou time anterior. Conte o conflito como um problema de processo ou de informação e mostre o que você fez para resolver e o que aprendeu.</p></div>
+      <div class="box note"><span class="tag">Anote no caderno</span><ul>
+        <li>Produto decide o <b>porquê</b> e o <b>quê</b>; o time decide o <b>como</b>.</li>
+        <li>Qualidade e segurança não entram na negociação. Escopo e prazo entram.</li>
+        <li>Discordar cedo é barato; discordar na véspera da entrega é caro.</li>
+      </ul></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec" id="papeis"><div class="in">
+  <h2>Quem é quem num squad de banco</h2>
+  <p class="kicker">Os nomes variam de empresa para empresa. O que importa é saber quem decide o quê e a quem levar cada dúvida.</p>
+  <dl class="terms">
+    <dt>Product Manager (PM)</dt><dd>Responde pelo porquê e pelo quê: qual problema do cliente atacar, a visão do produto e a métrica que diz se deu certo. Olha mercado, concorrentes e dados de uso.</dd>
+    <dt>Product Owner (PO)</dt><dd>No Scrum, é quem responde por maximizar o valor do produto e cuida do Product Backlog: ordena, explica e deixa os itens claros. Em muitas empresas brasileiras, PM e PO são a mesma pessoa.</dd>
+    <dt>Tech Lead</dt><dd>Referência técnica do squad. Ajuda a decidir arquitetura, revisa riscos e costuma ser quem negocia com Produto quando o assunto é técnico pesado.</dd>
+    <dt>Designer (UX)</dt><dd>Desenha a experiência e testa com usuários. Bom parceiro para descobrir o problema por trás do pedido.</dd>
+    <dt>QA</dt><dd>Qualidade. Ajuda a escrever critérios de aceite testáveis e cenários de borda. Em muitos times, todo dev divide esse papel.</dd>
+    <dt>Stakeholders</dt><dd>Áreas que não estão no squad mas são afetadas ou têm poder de veto: compliance, jurídico, risco, segurança da informação, atendimento, operações.</dd>
+    <dt>Developers</dt><dd>No Scrum Guide de 2020, o time Scrum tem um Scrum Master, um Product Owner e Developers. "Developers" são todos que constroem o incremento, não só quem programa.</dd>
+  </dl>
+  <div class="layers">
+    <div class="dim"><b>Porquê</b><span>Problema do cliente, objetivo de negócio, prazo regulatório. Dono: PM/PO.</span></div>
+    <div><b>O quê</b><span>Comportamento esperado, regras, critérios de aceite. Construído junto, no refinamento.</span></div>
+    <div class="hot"><b>Como</b><span>Arquitetura, código, testes, deploy. Dono: o time de desenvolvimento.</span></div>
+  </div>
+</div></section>
+
+<section class="sec" id="historias"><div class="in">
+  <h2>Do pedido vago ao ticket que dá para construir</h2>
+  <p class="kicker">Ninguém pede "uma tabela nova com três colunas". Pedem "quero que o cliente não esqueça de pagar a conta". Seu trabalho começa nessa tradução.</p>
+  <div class="flow">
+    <div class="node dim"><b>Pedido</b><small>"Põe um botão de agendar PIX"</small></div>
+    <div class="arr"><span>→</span></div>
+    <div class="node"><b>Problema</b><small>Cliente esquece contas fixas e paga multa</small></div>
+    <div class="arr"><span>→</span></div>
+    <div class="node"><b>História</b><small>Como cliente, quero agendar PIX recorrente</small></div>
+    <div class="arr"><span>→</span></div>
+    <div class="node hot"><b>Critérios</b><small>Dado / Quando / Então testáveis</small></div>
+    <div class="arr"><span>→</span></div>
+    <div class="node"><b>Tarefas</b><small>Tabela, job, API, tela, alerta</small></div>
+  </div>
+
+  <h3>História de usuário</h3>
+  <p>Formato clássico: <b>Como</b> [quem], <b>quero</b> [o quê], <b>para</b> [porquê]. A parte mais importante é o "para": é ela que deixa você propor uma solução mais simples que atende o mesmo objetivo.</p>
+
+  <h3>INVEST: o teste de uma boa história</h3>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Letra</th><th>Significa</th><th>Pergunta para fazer no refinamento</th></tr></thead>
+    <tbody>
+      <tr><th>I</th><td>Independente</td><td>Dá para entregar sem esperar outra história?</td></tr>
+      <tr><th>N</th><td>Negociável</td><td>Os detalhes ainda podem ser conversados, ou já veio como contrato fechado?</td></tr>
+      <tr><th>V</th><td>Valiosa</td><td>Quem ganha o quê quando isso for para produção?</td></tr>
+      <tr><th>E</th><td>Estimável</td><td>O time entende o suficiente para estimar? Se não, precisa de um spike.</td></tr>
+      <tr><th>S</th><td>Pequena (Small)</td><td>Cabe com folga numa sprint?</td></tr>
+      <tr><th>T</th><td>Testável</td><td>Como vamos saber que está pronta?</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>Critérios de aceite, DoR e DoD</h3>
+  <dl class="terms">
+    <dt>Critérios de aceite</dt><dd>Condições específicas daquela história para ela ser aceita. Bons critérios são testáveis e cobrem o caminho feliz e os casos de borda (saldo insuficiente, feriado, horário noturno).</dd>
+    <dt>Gherkin</dt><dd>Formato <b>Dado</b> (contexto) / <b>Quando</b> (ação) / <b>Então</b> (resultado). Aceita palavras-chave em português e pode virar teste automatizado com Cucumber.</dd>
+    <dt>Definition of Done</dt><dd>Lista de qualidade que vale para <b>todas</b> as histórias: código revisado, testes passando, documentação, monitoramento, deploy em homologação. Está no Scrum Guide.</dd>
+    <dt>Definition of Ready</dt><dd>Prática comum (não faz parte do Scrum Guide) com o mínimo para uma história entrar na sprint: critérios escritos, dependências resolvidas, layout pronto.</dd>
+  </dl>
+  <div class="box analogy"><span class="tag">Analogia</span><p>Critério de aceite é o gabarito da prova daquela questão. Definition of Done é a regra geral da prova, como "à caneta, com nome e sem rasura". Vale para todas as questões.</p></div>
+</div></section>
+
+<section class="sec" id="ritos"><div class="in">
+  <h2>Scrum e Kanban: cada ritual existe por um motivo</h2>
+  <div class="split">
+    <div>
+      <p>No Scrum Guide de 2020, a Sprint tem no máximo um mês e contém quatro eventos: Planning, Daily, Review e Retrospective. O refinamento do backlog é uma atividade contínua, não um evento formal. São três artefatos, cada um com um compromisso: Product Backlog (Meta do Produto), Sprint Backlog (Meta da Sprint) e Incremento (Definition of Done).</p>
+      <ol class="tl">
+        <li><div class="v">Dia 1<small>até 8 h numa sprint de 1 mês</small></div><div><h4>Sprint Planning</h4><p>Por que esta sprint vale a pena, o que entra e como será feito. Sai a Meta da Sprint.</p></div></li>
+        <li><div class="v">Todo dia<small>15 minutos</small></div><div><h4>Daily Scrum</h4><p>Os Developers inspecionam o progresso rumo à meta e ajustam o plano. Não é relatório para chefe.</p></div></li>
+        <li class="hot"><div class="v">Meio<small>contínuo</small></div><div><h4>Refinamento</h4><p>Quebrar, detalhar e estimar o que vem nas próximas sprints. Onde você mais influencia o produto.</p></div></li>
+        <li><div class="v">Fim<small>review + retro</small></div><div><h4>Review e Retrospectiva</h4><p>Review: mostrar o incremento aos stakeholders e adaptar o backlog. Retro: melhorar o jeito de trabalhar.</p></div></li>
+      </ol>
+    </div>
+    <div>
+      <div class="tbl"><table class="stack">
+        <thead><tr><th></th><th>Scrum</th><th>Kanban</th></tr></thead>
+        <tbody>
+          <tr><th>Ritmo</th><td>Sprints de tamanho fixo</td><td>Fluxo contínuo</td></tr>
+          <tr><th>Compromisso</th><td>Meta da Sprint</td><td>Limite de trabalho em andamento (WIP)</td></tr>
+          <tr><th>Papéis</th><td>PO, Scrum Master, Developers</td><td>Não define papéis</td></tr>
+          <tr><th>Métricas típicas</th><td>Velocidade, burndown</td><td>Lead time, cycle time, vazão</td></tr>
+          <tr><th>Bom para</th><td>Produto em construção, metas por ciclo</td><td>Sustentação, suporte, demandas que chegam a qualquer hora</td></tr>
+        </tbody>
+      </table></div>
+      <div class="box note"><span class="tag">Anote no caderno</span><ul>
+        <li>Lead time: do pedido até a entrega. Cycle time: do início do trabalho até a entrega.</li>
+        <li>Limitar WIP faz o time terminar antes de começar coisa nova.</li>
+      </ul></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec" id="estimativa"><div class="in">
+  <h2>Estimativa é previsão com incerteza, não promessa</h2>
+  <div class="split">
+    <div>
+      <dl class="terms">
+        <dt>Story points</dt><dd>Medida relativa que mistura esforço, complexidade e incerteza. "Esta história é o dobro daquela." Não é hora: dois devs levam tempos diferentes, mas tendem a concordar no tamanho relativo.</dd>
+        <dt>Planning poker</dt><dd>Todos mostram a carta ao mesmo tempo. Se der 2 e 13, quem deu os extremos explica: geralmente alguém sabe de um risco que o resto não sabe.</dd>
+        <dt>Fibonacci</dt><dd>Escala 1, 2, 3, 5, 8, 13... Os saltos crescem porque a incerteza cresce com o tamanho. Um 13 costuma ser sinal de que dá para quebrar.</dd>
+        <dt>Spike</dt><dd>Investigação com tempo fechado (ex.: dois dias) para reduzir incerteza antes de estimar. Entrega conhecimento, não funcionalidade.</dd>
+      </dl>
+    </div>
+    <div>
+      <div class="flow col">
+        <div class="node bad"><b>Ideia solta</b><small>Incerteza enorme: qualquer número é chute</small></div>
+        <div class="arr"><span>→</span></div>
+        <div class="node"><b>História refinada</b><small>Regras e critérios conhecidos</small></div>
+        <div class="arr"><span>→</span></div>
+        <div class="node"><b>Spike feito</b><small>Integração e dados entendidos</small></div>
+        <div class="arr"><span>→</span></div>
+        <div class="node hot"><b>Em construção</b><small>Estimativa fica confiável</small></div>
+      </div>
+    </div>
+  </div>
+  <div class="box tip"><span class="tag">Quando perguntarem "quanto tempo leva?"</span><p>Responda com faixa, premissas e o que reduziria a incerteza: "Entre 3 e 5 dias, supondo que a API do parceiro já tem ambiente de teste. Se não tiver, some mais 2. Consigo te dar um número firme amanhã depois de olhar o código."</p></div>
+</div></section>
+
+<section class="sec" id="escopo"><div class="in">
+  <h2>Negociar escopo: troque o "não" por "sim, se..."</h2>
+  <p class="kicker">Escopo, prazo e qualidade se puxam. Em banco, qualidade e segurança são fixas, então a conversa é sempre sobre escopo e prazo.</p>
+  <div class="split">
+    <div>
+      <h3 style="margin-top:0">A frase que desarma a maioria das tretas</h3>
+      <div class="code"><div class="code-h"><span>Modelo de resposta</span><button type="button">Copiar</button></div><pre><code class="language-plaintext">Sim, consigo entregar o agendamento de PIX único até sexta.
+A recorrência mensal fica para a próxima sprint.
+Se a recorrência for obrigatória agora,
+a entrega vai para o dia 20.
+Qual das duas opções é melhor para o cliente?</code></pre></div>
+      <p>Você não disse "não": deu duas saídas com custo claro e devolveu a decisão de negócio para quem decide negócio.</p>
+    </div>
+    <div>
+      <h3 style="margin-top:0">MVP e feature flags</h3>
+      <p>MVP é a menor versão que já ensina algo ou já resolve o problema principal. Feature flag é um liga e desliga no código: você sobe a funcionalidade desligada, liga para funcionários, depois para 1% dos clientes, e desliga em segundos se der problema, sem novo deploy.</p>
+    </div>
+  </div>
+  <figure class="diagram"><div class="scroll">
+      <svg viewBox="0 0 900 270" role="img" aria-label="Comparação entre fatiamento horizontal por camada e fatiamento vertical por fatia de valor">
+        <text x="20" y="28" class="s-tb">Horizontal: uma camada por sprint</text>
+        <rect x="20" y="44" width="400" height="46" rx="10" class="s-box"/><text x="220" y="72" text-anchor="middle" class="s-t">Sprint 3 · tela do app</text>
+        <rect x="20" y="100" width="400" height="46" rx="10" class="s-box"/><text x="220" y="128" text-anchor="middle" class="s-t">Sprint 2 · API e regras</text>
+        <rect x="20" y="156" width="400" height="46" rx="10" class="s-box"/><text x="220" y="184" text-anchor="middle" class="s-t">Sprint 1 · banco de dados</text>
+        <text x="220" y="236" text-anchor="middle" class="s-tc">Cliente só vê valor no fim</text>
+        <text x="480" y="28" class="s-tb">Vertical: uma fatia de valor</text>
+        <rect x="480" y="44" width="400" height="46" rx="10" class="s-mist"/>
+        <rect x="480" y="100" width="400" height="46" rx="10" class="s-mist"/>
+        <rect x="480" y="156" width="400" height="46" rx="10" class="s-mist"/>
+        <rect x="488" y="38" width="122" height="170" rx="12" class="s-hot"/>
+        <text x="549" y="112" text-anchor="middle" class="s-tb s-ton">Fatia 1</text>
+        <text x="549" y="134" text-anchor="middle" class="s-t s-ton">Agendar</text><text x="549" y="152" text-anchor="middle" class="s-t s-ton">PIX único</text>
+        <rect x="619" y="38" width="122" height="170" rx="12" class="s-box"/>
+        <text x="680" y="112" text-anchor="middle" class="s-tb">Fatia 2</text>
+        <text x="680" y="134" text-anchor="middle" class="s-t">Recorrência</text><text x="680" y="152" text-anchor="middle" class="s-t">mensal</text>
+        <rect x="750" y="38" width="122" height="170" rx="12" class="s-box"/>
+        <text x="811" y="112" text-anchor="middle" class="s-tb">Fatia 3</text>
+        <text x="811" y="134" text-anchor="middle" class="s-t">Editar e</text><text x="811" y="152" text-anchor="middle" class="s-t">cancelar</text>
+        <text x="680" y="236" text-anchor="middle" class="s-t" style="fill:var(--green-ink);font-weight:700">Cada fatia já vai para produção</text>
+      </svg>
+    </div><figcaption>Fatia vertical atravessa todas as camadas (tela, API, banco) e entrega algo usável. Fatia horizontal só gera valor quando a última camada fica pronta.</figcaption></figure>
+</div></section>
+
+<section class="sec" id="debito"><div class="in">
+  <h2>Débito técnico: traduza para risco e dinheiro</h2>
+  <div class="split">
+    <div>
+      <p>Débito técnico é todo atalho no código que deixa as próximas mudanças mais lentas ou mais arriscadas. Martin Fowler organiza o débito em dois eixos: se foi <b>deliberado ou inadvertido</b>, e se foi <b>prudente ou imprudente</b>. Só um dos quatro tipos é uma escolha saudável.</p>
+      <div class="box analogy"><span class="tag">Analogia</span><p>Débito técnico é o cheque especial do código. Resolve o aperto de hoje, mas cobra juros todo mês: cada feature nova naquele módulo demora mais. Ninguém quebra por usar o especial uma vez; quebra quem vive nele.</p></div>
+    </div>
+    <div>
+      <h3 style="margin-top:0">Como vender a refatoração para Produto</h3>
+      <ul>
+        <li>Fale do efeito, não da técnica: "cada mudança no cálculo de tarifa leva uma semana e já gerou dois incidentes" convence mais que "o código está acoplado".</li>
+        <li>Mostre números que o time já tem: tempo de entrega das últimas histórias naquele módulo, incidentes, horas de suporte.</li>
+        <li>Proponha fatiado, junto de uma feature que já mexe ali, em vez de "duas sprints paradas para refatorar".</li>
+        <li>Mostre o risco de não fazer, principalmente regulatório e de segurança.</li>
+      </ul>
+    </div>
+  </div>
+  <figure class="diagram"><div class="scroll">
+      <svg viewBox="0 0 700 400" role="img" aria-label="Quadrante do débito técnico de Martin Fowler">
+        <text x="275" y="26" text-anchor="middle" class="s-tb">Imprudente</text>
+        <text x="545" y="26" text-anchor="middle" class="s-tb">Prudente</text>
+        <text x="126" y="124" text-anchor="end" class="s-tb">Deliberado</text>
+        <text x="126" y="284" text-anchor="end" class="s-tb">Inadvertido</text>
+        <rect x="140" y="40" width="266" height="158" rx="12" class="s-warn"/>
+        <text x="273" y="102" text-anchor="middle" class="s-t">"Não dá tempo de fazer</text>
+        <text x="273" y="122" text-anchor="middle" class="s-t">direito, vai assim mesmo"</text>
+        <text x="273" y="150" text-anchor="middle" class="s-tc">Costuma sair caro</text>
+        <rect x="414" y="40" width="266" height="158" rx="12" class="s-hot"/>
+        <text x="547" y="102" text-anchor="middle" class="s-t s-ton">"Entregamos agora e</text>
+        <text x="547" y="122" text-anchor="middle" class="s-t s-ton">pagamos depois, sabendo"</text>
+        <text x="547" y="150" text-anchor="middle" class="s-t s-ton" style="font-weight:700">Escolha consciente</text>
+        <rect x="140" y="206" width="266" height="158" rx="12" class="s-box"/>
+        <text x="273" y="268" text-anchor="middle" class="s-t">"Nem sabia que existia</text>
+        <text x="273" y="288" text-anchor="middle" class="s-t">jeito melhor"</text>
+        <text x="273" y="316" text-anchor="middle" class="s-tm">Falta de conhecimento</text>
+        <rect x="414" y="206" width="266" height="158" rx="12" class="s-box"/>
+        <text x="547" y="268" text-anchor="middle" class="s-t">"Agora sabemos como</text>
+        <text x="547" y="288" text-anchor="middle" class="s-t">devia ter sido"</text>
+        <text x="547" y="316" text-anchor="middle" class="s-tm">Inevitável, até em time bom</text>
+      </svg>
+    </div><figcaption>Quadrante do débito técnico, adaptado de Martin Fowler. O verde é o único tipo que se assume de propósito e com plano de pagar.</figcaption></figure>
+</div></section>
+
+<section class="sec" id="nfr"><div class="in">
+  <h2>Requisitos que Produto esquece e o banco cobra</h2>
+  <p class="kicker">Requisitos não funcionais raramente aparecem na história. Levantá-los no refinamento é um dos sinais mais claros de senioridade.</p>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Requisito</th><th>Pergunta para fazer</th><th>Exemplo no PIX agendado</th></tr></thead>
+    <tbody>
+      <tr><th>Idempotência</th><td>E se o cliente clicar duas vezes ou a rede repetir a chamada?</td><td>Chave de idempotência no agendamento para não criar duas cobranças.</td></tr>
+      <tr><th>Auditoria</th><td>Precisamos saber quem fez o quê e quando?</td><td>Registrar criação, edição e cancelamento com usuário, canal e horário.</td></tr>
+      <tr><th>LGPD</th><td>Que dados pessoais guardamos, por quanto tempo e para quê?</td><td>Não gravar CPF do recebedor em log; mascarar na tela.</td></tr>
+      <tr><th>Segurança</th><td>Precisa de autenticação forte? Tem limite de valor?</td><td>Confirmação com senha ou biometria; respeitar limites de PIX, inclusive os do período noturno.</td></tr>
+      <tr><th>Disponibilidade</th><td>O que acontece se o job das 6h falhar?</td><td>Reprocessamento automático e alerta para o time de plantão.</td></tr>
+      <tr><th>Desempenho</th><td>Quantos agendamentos rodam no mesmo minuto?</td><td>Pico no dia 5 de cada mês, quando vencem contas.</td></tr>
+      <tr><th>Calendário</th><td>E feriado, fim de semana, dia 31?</td><td>Agendamento do dia 31 em mês de 30 dias: roda no dia 30 ou no 1º?</td></tr>
+      <tr><th>Observabilidade</th><td>Como saberemos que está funcionando?</td><td>Métrica de agendamentos executados, falhos e atrasados.</td></tr>
+    </tbody>
+  </table></div>
+</div></section>
+
+<section class="sec" id="comunicacao"><div class="in">
+  <h2>Comunicação que evita surpresa</h2>
+  <div class="split">
+    <div>
+      <ul>
+        <li><b>Avise cedo.</b> Atraso comunicado no 3º dia é ajuste de plano; no último dia é crise.</li>
+        <li><b>Fale de impacto.</b> "O PIX agendado das 6h falhou para 200 clientes" e não "deu timeout no pool".</li>
+        <li><b>Leve opções, não só problema.</b> Mesmo que imperfeitas.</li>
+        <li><b>Registre decisões.</b> Um parágrafo no ticket ou num ADR evita a discussão "mas não era isso que combinamos".</li>
+        <li><b>Discorde e se comprometa.</b> Depois de argumentar e a decisão sair diferente, execute bem. Se der errado, os dados vão mostrar, sem "eu avisei".</li>
+      </ul>
+    </div>
+    <div class="code" style="margin-top:0"><div class="code-h"><span>Mensagem de atraso</span><button type="button">Copiar</button></div><pre><code class="language-plaintext">Oi, Ana. Atualização do PIX agendado:
+- Situação: a integração com o serviço de limites
+  responde diferente do documentado.
+- Impacto: a entrega de sexta fica em risco.
+- Opções:
+  1) Sexta, sem validação de limite noturno
+     (a flag fica desligada para clientes).
+  2) Terça, completo.
+- Minha sugestão: opção 2, porque a 1 não pode ir
+  para cliente mesmo.
+Consegue decidir até amanhã às 12h?</code></pre></div>
+  </div>
+</div></section>
+
+<section class="sec tint" id="exemplos"><div class="in">
+  <h2>Exemplos práticos</h2>
+
+  <div class="example">
+    <h3>Exemplo 1: refinar "quero PIX agendado recorrente"</h3>
+    <p>O PO chega com uma frase. Você sai do refinamento com uma história pequena e testável.</p>
+    <ol class="steps">
+      <li><h4>Pergunte pelo problema</h4><p>"Qual dor isso resolve? Quem pediu? Como vamos medir sucesso?" Resposta: clientes esquecem contas fixas (aluguel, escola) e pedem esse recurso no atendimento. Meta: aumentar o uso entre clientes ativos nos próximos 3 meses.</p></li>
+      <li><h4>Encontre as bordas</h4><p>Saldo insuficiente no dia, feriado, dia 31, limite noturno, conta de destino encerrada, cliente cancela no mesmo dia.</p></li>
+      <li><h4>Fatie</h4><p>Fatia 1: agendar um PIX único para uma data. Fatia 2: recorrência mensal. Fatia 3: editar e cancelar. A fatia 1 já resolve parte da dor e vai para produção sozinha.</p></li>
+      <li><h4>Escreva os critérios da fatia 1</h4>
+        <div class="code"><div class="code-h"><span>Gherkin</span><button type="button">Copiar</button></div><pre><code class="language-plaintext"># language: pt
+Funcionalidade: Agendar PIX para uma data futura
+
+  Cenário: Agendamento executado com saldo
+    Dado que tenho R$ 1.500,00 de saldo
+    E agendei um PIX de R$ 1.200,00 para 05/01
+    Quando chega 05/01 às 6h
+    Então o PIX é enviado
+    E recebo uma notificação de sucesso
+
+  Cenário: Saldo insuficiente no dia
+    Dado que tenho R$ 300,00 de saldo
+    E agendei um PIX de R$ 1.200,00 para 05/01
+    Quando chega 05/01 às 6h
+    Então o PIX não é enviado
+    E recebo uma notificação explicando o motivo
+
+  Cenário: Data em feriado bancário
+    Dado que agendei um PIX para 01/01
+    Então o app me avisa no momento do agendamento
+    E sugere o próximo dia útil</code></pre></div>
+      </li>
+      <li><h4>Liste os requisitos não funcionais</h4><p>Idempotência na criação, trilha de auditoria, alerta se o job das 6h falhar, nada de dado pessoal no log. Use a tabela da seção anterior como roteiro.</p></li>
+    </ol>
+  </div>
+
+  <div class="example">
+    <h3>Exemplo 2: "é só um botãozinho de exportar o extrato em PDF"</h3>
+    <ol class="steps">
+      <li><h4>Descubra o que há atrás do botão</h4><p>Qual período? Cinco anos de extrato de uma empresa podem ter centenas de milhares de lançamentos. Gerar isso na hora trava a API e o banco de dados.</p></li>
+      <li><h4>Mostre o custo com clareza</h4><p>"O botão leva uma hora. Gerar PDF de 90 dias leva dois dias. Gerar de 5 anos exige processamento assíncrono com fila e envio por e-mail ou notificação: umas duas semanas."</p></li>
+      <li><h4>Proponha a fatia de maior valor</h4><p>Pergunte de onde vem o pedido. Se for do atendimento, que recebe pedidos de comprovante para financiamento, os últimos 90 dias resolvem quase tudo. Entregue isso primeiro e meça.</p></li>
+      <li><h4>Registre a decisão</h4><p>Escreva no ticket o que ficou fora e por quê. Daqui a três meses ninguém lembra.</p></li>
+    </ol>
+  </div>
+
+  <div class="example">
+    <h3>Exemplo 3: pedir espaço para pagar débito técnico</h3>
+    <ol class="steps">
+      <li><h4>Junte evidência</h4><p>Nas últimas 5 histórias que mexeram no cálculo de tarifas, o tempo médio foi o dobro do estimado, e houve 2 incidentes em produção no trimestre.</p></li>
+      <li><h4>Monte a proposta em linguagem de negócio</h4>
+        <div class="code"><div class="code-h"><span>Proposta</span><button type="button">Copiar</button></div><pre><code class="language-plaintext">Problema: mudar tarifa hoje leva ~2 semanas e
+gerou 2 incidentes no trimestre.
+Proposta: isolar o cálculo de tarifas em um módulo
+com testes, aproveitando a história de tarifa
+do PIX empresarial que já está no backlog.
+Custo: +3 dias nessa história.
+Ganho esperado: próximas mudanças de tarifa em dias,
+com testes cobrindo as regras do regulador.
+Risco de não fazer: novo incidente na próxima
+mudança regulatória.</code></pre></div>
+      </li>
+      <li><h4>Combine como medir</h4><p>Volte depois com o tempo das próximas mudanças. É isso que faz o PO confiar no próximo pedido.</p></li>
+    </ol>
+  </div>
+
+  <div class="example">
+    <h3>Exemplo 4: responder "me conta de um conflito com Produto" no formato STAR</h3>
+    <p>STAR é Situação, Tarefa, Ação e Resultado. A resposta abaixo é um exemplo fictício só para mostrar a forma. Monte a sua com uma história real: os apps que você entregou para outras áreas no estágio, em que a área pediu uma coisa e precisava de outra, são material ótimo.</p>
+    <ol class="steps">
+      <li><h4>Situação</h4><p>"A área de operações pediu um relatório diário em planilha com 40 colunas, para ontem."</p></li>
+      <li><h4>Tarefa</h4><p>"Eu era o responsável pela entrega e achava que 40 colunas iam virar uma planilha que ninguém lê."</p></li>
+      <li><h4>Ação</h4><p>"Pedi 30 minutos com a coordenadora e perguntei que decisão ela tomava com o relatório. Eram três números. Entreguei um painel com esses três no mesmo dia e deixei a planilha completa para a semana seguinte, se ainda fizesse falta."</p></li>
+      <li><h4>Resultado</h4><p>"A planilha completa nunca foi pedida de novo, e a área passou a me chamar antes de definir o próximo pedido. Aprendi a perguntar pela decisão antes de discutir a solução."</p></li>
+    </ol>
+    <div class="box tip"><span class="tag">Na entrevista</span><p>Prepare de 3 a 5 histórias reais e adapte cada uma a várias perguntas: conflito, prazo apertado, erro seu, algo que você melhorou sem pedirem, feedback difícil.</p></div>
+  </div>
+</div></section>
+
+<section class="sec" id="armadilhas"><div class="in">
+  <h2>Armadilhas que viram incidente ou atrito</h2>
+  <div class="box warn"><span class="tag">Aceitar história sem critério de aceite</span><p>Sem critério, "pronto" vira opinião. No fim da sprint, PO e dev discutem o que foi combinado. Não puxe para a sprint o que não dá para testar.</p></div>
+  <div class="box warn"><span class="tag">Dar prazo no corredor</span><p>"Uns dois dias" dito no café vira compromisso no slide da diretoria. Responda "te dou um número até amanhã" e olhe o código antes.</p></div>
+  <div class="box warn"><span class="tag">Projeto melancia</span><p>Verde por fora, vermelho por dentro: o status diz "no prazo" até a véspera. Avise do risco assim que ele aparecer, com opções.</p></div>
+  <div class="box warn"><span class="tag">Gold plating</span><p>Fazer além do pedido porque "ficaria mais bonito". Gasta tempo, aumenta a superfície de bug e ninguém pediu. Sugira como próxima história.</p></div>
+  <div class="box warn"><span class="tag">Jargão com quem não é técnico</span><p>"O pool do Hikari esgotou" não ajuda o PO a decidir nada. Traduza para impacto no cliente, tempo e risco.</p></div>
+  <div class="box warn"><span class="tag">Tratar Produto como inimigo</span><p>O item 4 levado a sério. Produto também é cobrado por prazo e resultado. Quem entra no refinamento querendo ganhar a discussão perde a confiança do time.</p></div>
+</div></section>
+
+<section class="sec" id="checklist"><div class="in">
+  <h2>O que dominar antes da entrevista</h2>
+  <ul class="check">
+    <li>Explicar a diferença entre PM, PO e Tech Lead.</li>
+    <li>Escrever uma história com "para" que faça sentido.</li>
+    <li>Escrever critérios de aceite em Dado/Quando/Então com casos de borda.</li>
+    <li>Diferenciar critério de aceite, DoD e DoR.</li>
+    <li>Listar os eventos e artefatos do Scrum e o propósito de cada um.</li>
+    <li>Explicar story points sem confundir com horas.</li>
+    <li>Fatiar uma feature na vertical.</li>
+    <li>Negociar escopo com o modelo "sim, se...".</li>
+    <li>Explicar débito técnico com o quadrante e com impacto de negócio.</li>
+    <li>Listar requisitos não funcionais de uma feature de pagamento.</li>
+    <li>Ter 3 a 5 histórias reais prontas no formato STAR.</li>
+    <li>Explicar um problema técnico para alguém de fora da área em duas frases.</li>
+  </ul>
+</div></section>
+
+<section class="sec tint" id="perguntas"><div class="in">
+  <h2>Perguntas para saber responder</h2>
+  <p class="kicker">Tente responder em voz alta antes de abrir. Nas comportamentais, responda com uma história sua. Marque "Sei responder" quando conseguir sem olhar.</p>
+  <div class="qbar">
+    <div class="qmeter"><div class="track"><div class="fill"></div></div><p>0 de 15</p></div>
+    <button class="btn pri" id="q-random" type="button">Sortear uma pergunta</button>
+    <button class="btn" id="q-all" type="button">Abrir todas as respostas</button>
+    <button class="btn" id="q-reset" type="button">Zerar</button>
+  </div>
+  <div class="qlist">
+    <div class="q" id="q-04-1"><details><summary><span class="lvl">Júnior</span><span>Qual a diferença entre Product Manager e Product Owner?</span></summary>
+      <div class="a"><p>O PM cuida da estratégia: qual problema do cliente atacar, visão do produto e métricas de sucesso. O PO é uma responsabilidade definida no Scrum: maximizar o valor do produto gerindo e ordenando o Product Backlog e deixando os itens claros para o time. Na prática, muitas empresas juntam as duas coisas numa pessoa só. O importante é saber quem decide prioridade e a quem levar dúvida de regra de negócio.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-04-2"><details><summary><span class="lvl">Júnior</span><span>O que é uma user story e o que faz uma ser boa?</span></summary>
+      <div class="a"><p>É a descrição de uma necessidade do ponto de vista de quem usa: "como [quem], quero [o quê], para [porquê]". Uma boa história passa no INVEST: independente, negociável, valiosa, estimável, pequena e testável. O "para" é o que mais importa, porque deixa o time propor soluções mais simples para o mesmo objetivo. Ela vem acompanhada de critérios de aceite.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-04-3"><details><summary><span class="lvl">Júnior</span><span>Qual a diferença entre critério de aceite e Definition of Done?</span></summary>
+      <div class="a"><p>Critério de aceite é específico de uma história: as condições para aquela funcionalidade ser aceita, como "se o saldo for insuficiente, o PIX não é enviado e o cliente é avisado". A Definition of Done vale para todo incremento: código revisado, testes passando, monitoramento configurado e assim por diante. Uma história só está pronta quando cumpre os dois. A Definition of Ready, se o time usar, é outra coisa: o mínimo para a história entrar na sprint.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-04-4"><details><summary><span class="lvl">Júnior</span><span>Quais são os eventos do Scrum e para que serve cada um?</span></summary>
+      <div class="a"><p>A Sprint é o contêiner, de no máximo um mês. Dentro dela: Sprint Planning (definir a Meta da Sprint, o que entra e como fazer), Daily Scrum (15 minutos para os Developers inspecionarem o progresso e ajustarem o plano), Sprint Review (mostrar o incremento a stakeholders e adaptar o backlog) e Sprint Retrospective (melhorar o processo do time). O refinamento do backlog é uma atividade contínua, não um evento formal.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-04-5"><details><summary><span class="lvl">Júnior</span><span>O que são story points e por que não são horas?</span></summary>
+      <div class="a"><p>São uma medida relativa de tamanho que mistura esforço, complexidade e incerteza: "esta história é o dobro daquela". Não são horas porque pessoas diferentes levam tempos diferentes para a mesma tarefa, mas costumam concordar sobre o tamanho relativo. Com o histórico, a velocidade do time (pontos por sprint) vira uma previsão razoável. Converter ponto em hora destrói essa vantagem e vira cobrança individual.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-04-6"><details><summary><span class="lvl">Júnior</span><span>Scrum ou Kanban: quando usar cada um?</span></summary>
+      <div class="a"><p>Scrum funciona bem quando o time constrói um produto em ciclos com metas claras: sprints fixas, planning, review e retro. Kanban funciona bem para fluxo contínuo com demanda imprevisível, como sustentação, suporte e incidentes: não tem sprint, limita o trabalho em andamento (WIP) e mede lead time e vazão. Muitos times misturam, por exemplo sprints com quadro Kanban e limite de WIP.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-04-7"><details><summary><span class="lvl p">Pleno</span><span>O PO quer a feature para sexta e você estima duas semanas. O que você faz?</span></summary>
+      <div class="a"><p>Primeiro entendo de onde vem a data: prazo regulatório, evento de marketing ou desejo. Depois mostro onde está o esforço e proponho opções: entregar uma fatia menor até sexta (por exemplo, o agendamento único sem recorrência), mover a data, ou trazer mais gente se o trabalho permitir paralelizar. Qualidade e segurança não entram na troca. A decisão de negócio fica com o PO, mas com custo e risco de cada opção na mesa, e registro o que foi combinado.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-04-8"><details><summary><span class="lvl p">Pleno</span><span>Me conte de uma vez em que você discordou de uma decisão de produto.</span></summary>
+      <div class="a"><p>Responda em STAR com uma história real. O entrevistador procura quatro coisas: você trouxe dados ou argumentos, não opinião; discordou no momento certo e com a pessoa certa; respeitou a decisão final mesmo quando foi diferente da sua ("discordo e me comprometo"); e tirou um aprendizado. Feche com o resultado concreto e o que você faria igual ou diferente. Nunca coloque a outra pessoa como vilã.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-04-9"><details><summary><span class="lvl p">Pleno</span><span>Como você convence o PO a priorizar pagamento de débito técnico?</span></summary>
+      <div class="a"><p>Traduzindo para impacto de negócio com dados que o time já tem: quanto mais tempo leva cada mudança naquele módulo, quantos incidentes ele gerou, quanto suporte consome, qual risco regulatório existe. Proponho de forma fatiada, de preferência junto de uma história que já mexe naquela área, com custo claro. E combino como vamos medir o ganho, para ganhar crédito no próximo pedido. "O código está feio" não convence ninguém.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-04-10"><details><summary><span class="lvl p">Pleno</span><span>O que é fatiamento vertical e por que ele importa?</span></summary>
+      <div class="a"><p>É quebrar uma funcionalidade em partes que atravessam todas as camadas (tela, API, banco) e entregam algo usável, em vez de fazer uma camada por vez. Assim cada fatia pode ir para produção, gera feedback cedo, reduz o risco de integração no fim e permite parar quando o valor já foi entregue. Exemplo: agendar um PIX único antes de construir recorrência e edição.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-04-11"><details><summary><span class="lvl p">Pleno</span><span>Que requisitos não funcionais você levanta no refinamento de uma feature de pagamento?</span></summary>
+      <div class="a"><p>Idempotência (clique duplo ou retry não podem gerar dois pagamentos), auditoria (quem fez o quê e quando), LGPD (quais dados pessoais guardamos e se aparecem em log), segurança (autenticação forte, limites de valor, antifraude), disponibilidade e reprocessamento (o que acontece se o job falhar), desempenho no pico, calendário (feriado, fim de semana, dia 31) e observabilidade (como saberemos que funciona). Citar dois ou três com exemplo concreto já mostra maturidade.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-04-12"><details><summary><span class="lvl p">Pleno</span><span>No meio da sprint você percebe que a história não vai caber. Quando e como avisa?</span></summary>
+      <div class="a"><p>Avisa assim que percebe, não no fim, porque quanto antes, mais opções existem. Leva a situação, o impacto na Meta da Sprint e alternativas: tirar parte do escopo, trocar com outra história, pedir ajuda a outro dev. A Daily é o lugar natural para levantar, e uma conversa direta com o PO logo depois resolve. O que não pode é o status continuar verde até a véspera.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-04-13"><details><summary><span class="lvl p">Pleno</span><span>Um bug em produção afeta clientes e o PO quer um hotfix imediato, sem testes. O que você faz?</span></summary>
+      <div class="a"><p>Primeiro estanco o impacto do jeito mais seguro e rápido: desligar a feature flag ou fazer rollback costuma resolver em minutos sem código novo. Se precisar mesmo de correção, faço a menor mudança possível com pelo menos um teste que reproduz o bug, revisão rápida de outro dev e deploy acompanhado. Explico ao PO que um hotfix sem teste num sistema de pagamento pode criar um segundo incidente pior que o primeiro. Depois, pós-mortem sem culpados.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-04-14"><details><summary><span class="lvl p">Pleno</span><span>Como você explica um problema técnico para alguém que não é da área?</span></summary>
+      <div class="a"><p>Começo pelo impacto (quem foi afetado, quanto, desde quando), depois a causa em uma frase sem jargão e por fim o que vamos fazer e quando. Uma analogia ajuda: "o sistema de limites é como um caixa só atendendo uma fila enorme; vamos abrir mais caixas". Evito siglas e confirmo se a pessoa tem o que precisa para decidir.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-04-15"><details><summary><span class="lvl p">Pleno</span><span>O que é um MVP e como feature flags ajudam a entregar com segurança?</span></summary>
+      <div class="a"><p>MVP é a menor versão que já resolve o problema principal ou valida a hipótese, para aprender com uso real antes de investir mais. Feature flags deixam o código ir para produção desligado: você liga para funcionários, depois para uma porcentagem de clientes, acompanha métricas e desliga em segundos se algo der errado, sem novo deploy. Isso separa o deploy (técnico) do lançamento (decisão de negócio). O cuidado é remover flags antigas, que viram débito técnico.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+  </div>
+</div></section>
+
+<section class="sec tint" id="aulas"><div class="in">
+  <h2>Aulas de universidades para ir além</h2>
+  <p class="kicker">Material aberto de cursos universitários: notas de aula, slides e listas de exercícios. Os links levam ao site de cada instituição; nada aqui é cópia do conteúdo.</p>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Material</th><th>Instituição</th><th>Formato</th><th>O que estudar ali</th></tr></thead>
+    <tbody>
+      <tr><td><a href="https://cmu-17313q.github.io/">17-313 Foundations of Software Engineering</a></td><td>Carnegie Mellon University (campus do Qatar)</td><td>Slides · 2026</td><td>Aulas sobre processo e planejamento, trabalho em equipe, especificação de requisitos e design docs: a parte de engenharia de software que conversa com Produto.</td></tr>
+    </tbody>
+  </table></div>
+</div></section>
+
+<section class="sec" id="fontes"><div class="in">
+  <h2>Fontes para aprofundar</h2>
+  <ol class="src">
+    <li><a href="https://scrumguides.org/scrum-guide.html">The Scrum Guide (2020)</a> <span>Ken Schwaber e Jeff Sutherland. Eventos, artefatos, compromissos e responsabilidades, em 13 páginas.</span></li>
+    <li><a href="https://www.agilealliance.org/glossary/invest/">INVEST</a> <span>Agile Alliance. Os seis critérios de uma boa história e a origem no artigo de Bill Wake, de 2003.</span></li>
+    <li><a href="https://cucumber.io/docs/gherkin/reference/">Gherkin Reference</a> <span>Cucumber. Sintaxe Dado/Quando/Então e suporte a mais de 70 idiomas.</span></li>
+    <li><a href="https://martinfowler.com/bliki/TechnicalDebtQuadrant.html">Technical Debt Quadrant</a> <span>Martin Fowler. Os eixos deliberado/inadvertido e prudente/imprudente.</span></li>
+    <li><a href="https://martinfowler.com/articles/feature-toggles.html">Feature Toggles (aka Feature Flags)</a> <span>Pete Hodgson, em martinfowler.com. Tipos de flag e como evitar que virem débito.</span></li>
+    <li><a href="https://capd.mit.edu/resources/the-star-method-for-behavioral-interviews/">Using the STAR method for your next behavioral interview</a> <span>MIT CAPD. Estrutura STAR e planilha para preparar de 3 a 5 histórias.</span></li>
+  </ol>
+</div></section>
+</main>
+
+<nav class="pager" data-current="04"></nav>
+<footer class="foot">Trilha Backend Java · material de estudo. Confira versões e detalhes nas fontes oficiais.</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="trilha.js"></script>
+</body>
+</html>

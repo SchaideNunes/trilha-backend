@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>APIs e microsserviços</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="trilha.css">
+</head>
+<body data-mod="14">
+
+<header class="hero">
+  <nav class="line" data-current="14"><a href="index.html">← Trilha</a></nav>
+  <div class="in">
+    <h1>APIs e microsserviços que não derrubam uns aos outros</h1>
+    <p class="lede">Dividir um sistema em serviços resolve problemas de time e de escala, mas troca chamadas de método por chamadas de rede, que demoram, falham e se repetem. Este módulo cobre o contrato da API, quando dividir (e quando não), e os padrões que impedem uma falha no antifraude de travar o PIX do país inteiro.</p>
+    <div class="facts">
+      <div><b>~12 h</b><span>de estudo estimado</span></div>
+      <div><b>16</b><span>perguntas de entrevista</span></div>
+      <div><b>Júnior → Pleno</b><span>nível coberto</span></div>
+      <div><b>RFC 9457</b><span>padrão atual de erro em API HTTP</span></div>
+    </div>
+    <figure class="pic">
+      <div class="diagram"><div class="scroll">
+        <svg viewBox="0 0 960 380" role="img" aria-label="Microsserviços de um banco: app, API gateway, BFF mobile, serviço de pagamentos chamando antifraude via circuit breaker e contas de forma síncrona, e publicando eventos no Kafka para notificações e extrato">
+          <defs><marker id="a14-1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="s-arrow"/></marker></defs>
+          <rect x="14" y="150" width="100" height="64" rx="12" class="s-box"/>
+          <text x="64" y="178" text-anchor="middle" class="s-tb">App</text><text x="64" y="200" text-anchor="middle" class="s-tm">e web</text>
+          <path d="M114 182H146" class="s-line" marker-end="url(#a14-1)"/>
+          <rect x="150" y="150" width="130" height="64" rx="12" class="s-hot"/>
+          <text x="215" y="178" text-anchor="middle" class="s-tb s-ton">API Gateway</text><text x="215" y="200" text-anchor="middle" class="s-t s-ton">auth, rate limit</text>
+          <path d="M280 182H312" class="s-line" marker-end="url(#a14-1)"/>
+          <rect x="316" y="150" width="120" height="64" rx="12" class="s-mist"/>
+          <text x="376" y="178" text-anchor="middle" class="s-tb">BFF</text><text x="376" y="200" text-anchor="middle" class="s-tm">do app</text>
+          <path d="M436 182H470" class="s-line" marker-end="url(#a14-1)"/>
+          <rect x="474" y="150" width="150" height="64" rx="12" class="s-box"/>
+          <text x="549" y="178" text-anchor="middle" class="s-tb">Pagamentos</text><text x="549" y="200" text-anchor="middle" class="s-tm">banco próprio</text>
+          <path d="M600 150L648 98" class="s-line" marker-end="url(#a14-1)"/>
+          <rect x="650" y="62" width="124" height="40" rx="20" class="s-warn"/>
+          <text x="712" y="87" text-anchor="middle" class="s-tc">circuit breaker</text>
+          <path d="M774 82H796" class="s-line" marker-end="url(#a14-1)"/>
+          <rect x="800" y="50" width="150" height="64" rx="12" class="s-box"/>
+          <text x="875" y="78" text-anchor="middle" class="s-tb">Antifraude</text><text x="875" y="100" text-anchor="middle" class="s-tm">banco próprio</text>
+          <path d="M624 182H796" class="s-line" marker-end="url(#a14-1)"/>
+          <text x="710" y="174" text-anchor="middle" class="s-tm">síncrono, com timeout</text>
+          <rect x="800" y="150" width="150" height="64" rx="12" class="s-box"/>
+          <text x="875" y="178" text-anchor="middle" class="s-tb">Contas</text><text x="875" y="200" text-anchor="middle" class="s-tm">reserva saldo</text>
+          <path d="M549 214V266" class="s-line" marker-end="url(#a14-1)"/>
+          <text x="556" y="246" class="s-tm">outbox</text>
+          <rect x="474" y="270" width="150" height="60" rx="12" class="s-mist"/>
+          <text x="549" y="296" text-anchor="middle" class="s-tb">Kafka</text><text x="549" y="316" text-anchor="middle" class="s-tm">eventos</text>
+          <path d="M624 290L686 274" class="s-line" marker-end="url(#a14-1)"/>
+          <path d="M624 310L686 336" class="s-line" marker-end="url(#a14-1)"/>
+          <rect x="690" y="248" width="140" height="48" rx="10" class="s-box"/>
+          <text x="760" y="278" text-anchor="middle" class="s-tb">Notificações</text>
+          <rect x="690" y="312" width="140" height="48" rx="10" class="s-box"/>
+          <text x="760" y="342" text-anchor="middle" class="s-tb">Extrato</text>
+          <text x="895" y="300" text-anchor="middle" class="s-tm">assíncrono:</text>
+          <text x="895" y="318" text-anchor="middle" class="s-tm">se cair, a fila</text>
+          <text x="895" y="336" text-anchor="middle" class="s-tm">espera</text>
+        </svg>
+      </div></div>
+      <figcaption>Cada serviço tem seu banco. O que o cliente precisa esperar é síncrono e protegido por timeout e circuit breaker; o resto vira evento.</figcaption>
+    </figure>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Seções"><div class="in scroll">
+  <a href="#porque">Por que importa</a>
+  <a href="#api">Design de API</a>
+  <a href="#estilos">REST, gRPC, GraphQL</a>
+  <a href="#arquitetura">Dividir ou não</a>
+  <a href="#resiliencia">Resiliência</a>
+  <a href="#consistencia">Consistência distribuída</a>
+  <a href="#migracao">Migrar o monólito</a>
+  <a href="#exemplos">Exemplos práticos</a>
+  <a href="#armadilhas">Armadilhas</a>
+  <a href="#checklist">Checklist</a>
+  <a href="#perguntas">Perguntas</a>
+  <a href="#aulas">Aulas de universidades</a>
+  <a href="#fontes">Fontes</a>
+</div></nav>
+
+<main>
+<section class="sec" id="porque"><div class="in">
+  <h2>A rede é o novo ponto de falha</h2>
+  <div class="split">
+    <div>
+      <p>Num monólito, <code>antifraude.analisar(pix)</code> é uma chamada de método: leva microssegundos e não "cai". Num microsserviço, a mesma linha vira uma requisição HTTP que pode demorar 30 segundos, voltar erro 503, ou chegar ao destino duas vezes. Bancos grandes usam microsserviços porque centenas de times precisam entregar de forma independente, e não porque é mais simples.</p>
+      <p>O que se espera de um pleno: desenhar uma API que outros times consigam usar sem perguntar, saber quando <strong>não</strong> dividir, e aplicar timeouts, retries, circuit breaker, saga e outbox sem errar o dinheiro.</p>
+      <div class="box analogy"><span class="tag">Analogia</span><p>Monólito é uma agência onde todos trabalham na mesma sala: pedir algo ao colega é virar a cadeira. Microsserviços são agências em cidades diferentes trocando malotes. Cada uma decide seu horário e sua equipe, mas agora existe correio atrasado, malote extraviado e malote entregue em dobro. Os padrões deste módulo são as regras do correio.</p></div>
+    </div>
+    <div>
+      <div class="box tip"><span class="tag">Na entrevista</span><p>Duas frases que mostram maturidade: "Toda chamada remota tem timeout, e só repito o que é idempotente" e "Eu começaria com um monólito modular e extrairia serviços quando um time ou uma carga específica justificasse".</p></div>
+      <div class="box note"><span class="tag">Anote no caderno</span><ul>
+        <li>Contrato da API é produto: versionado, documentado, com erros padronizados.</li>
+        <li>Síncrono acopla disponibilidade; assíncrono acopla só o formato do evento.</li>
+        <li>Sem transação distribuída: saga + outbox + consumidor idempotente.</li>
+      </ul></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec" id="api"><div class="in">
+  <h2>Uma boa API REST se explica sozinha</h2>
+  <p class="kicker">Recursos são substantivos no plural (<code>/contas</code>, <code>/transferencias</code>); o verbo HTTP diz a ação. A semântica dos métodos vem da RFC 9110.</p>
+
+  <h3>Verbos e suas garantias</h3>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Método</th><th>Uso</th><th>Seguro</th><th>Idempotente</th><th>Exemplo no banco</th></tr></thead>
+    <tbody>
+      <tr><th>GET</th><td>Ler</td><td class="y">Sim</td><td class="y">Sim</td><td><code>GET /contas/42/saldo</code></td></tr>
+      <tr><th>POST</th><td>Criar ou disparar ação</td><td class="n">Não</td><td class="n">Não</td><td><code>POST /transferencias</code> (precisa de Idempotency-Key)</td></tr>
+      <tr><th>PUT</th><td>Substituir o recurso inteiro</td><td class="n">Não</td><td class="y">Sim</td><td><code>PUT /contas/42/apelido</code></td></tr>
+      <tr><th>PATCH</th><td>Alterar parte</td><td class="n">Não</td><td class="n">Não garantido</td><td><code>PATCH /cartoes/9</code> com <code>{"bloqueado": true}</code></td></tr>
+      <tr><th>DELETE</th><td>Remover</td><td class="n">Não</td><td class="y">Sim</td><td><code>DELETE /chaves-pix/abc</code></td></tr>
+    </tbody>
+  </table></div>
+  <p><strong>Seguro</strong> = não altera estado no servidor. <strong>Idempotente</strong> = repetir tem o mesmo efeito de fazer uma vez. Por isso clientes e proxies podem repetir GET, PUT e DELETE com segurança, mas nunca um POST sem idempotency key.</p>
+
+  <h3>Códigos de status que você precisa usar certo</h3>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Código</th><th>Significado</th><th>Quando usar</th></tr></thead>
+    <tbody>
+      <tr><th>200 OK</th><td>Sucesso com corpo</td><td>Consulta de saldo, extrato</td></tr>
+      <tr><th>201 Created</th><td>Recurso criado</td><td>Cadastro de chave PIX; devolva <code>Location</code></td></tr>
+      <tr><th>202 Accepted</th><td>Aceito, processamento depois</td><td>PIX que ainda vai ser liquidado</td></tr>
+      <tr><th>204 No Content</th><td>Sucesso sem corpo</td><td>DELETE de chave</td></tr>
+      <tr><th>400 Bad Request</th><td>Requisição malformada</td><td>JSON inválido, campo obrigatório ausente</td></tr>
+      <tr><th>401 / 403</th><td>Sem autenticação / sem permissão</td><td>Token ausente / conta de outro cliente</td></tr>
+      <tr><th>404 Not Found</th><td>Recurso não existe</td><td>Transferência com id desconhecido</td></tr>
+      <tr><th>409 Conflict</th><td>Conflito com o estado atual</td><td>Chave PIX já cadastrada, versão desatualizada</td></tr>
+      <tr><th>422 Unprocessable Content</th><td>Bem formada, mas viola regra</td><td>Saldo insuficiente, limite excedido</td></tr>
+      <tr><th>429 Too Many Requests</th><td>Limite de taxa</td><td>Com <code>Retry-After</code></td></tr>
+      <tr><th>500 / 502 / 503 / 504</th><td>Erro do servidor / do upstream / indisponível / timeout do upstream</td><td>Nunca use 500 para erro de negócio</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>Paginação, filtros e ordenação</h3>
+  <dl class="terms">
+    <dt>Offset</dt><dd><code>?page=3&amp;size=20</code>. Simples e permite pular para a página 50, mas fica lento em páginas altas e "pula" itens quando entram registros novos.</dd>
+    <dt>Cursor (keyset)</dt><dd><code>?after=eyJkYXRhIjoi...&amp;limit=20</code>. O cursor codifica o último item visto. Custo constante e estável com inserções. Padrão para feeds e extratos.</dd>
+    <dt>Filtros</dt><dd>Query params explícitos: <code>/transferencias?status=CONCLUIDA&amp;desde=2026-11-01</code>. Valide e limite os campos filtráveis para não virar consulta arbitrária no banco.</dd>
+    <dt>Ordenação</dt><dd><code>?sort=-data</code> (sinal de menos para decrescente) ou <code>?sort=data,desc</code>. Ordene sempre por um campo indexado e com desempate único (id).</dd>
+  </dl>
+
+  <h3>Erros padronizados: Problem Details (RFC 9457)</h3>
+  <p>A RFC 9457, de julho de 2023, substituiu a RFC 7807 e define um formato JSON único para erros de API HTTP, com tipo de mídia <code>application/problem+json</code>. Campos: <code>type</code> (URI que identifica o tipo de problema), <code>title</code>, <code>status</code>, <code>detail</code>, <code>instance</code>, e campos extras do seu domínio. O Spring tem a classe <code>ProblemDetail</code> e a propriedade <code>spring.mvc.problemdetails.enabled</code> para usar o formato também nos erros padrão do framework.</p>
+  <div class="code"><div class="code-h"><span>Resposta HTTP</span><button type="button">Copiar</button></div><pre><code class="language-json">HTTP/1.1 422
+Content-Type: application/problem+json
+
+{
+  "type": "https://api.banco.exemplo/erros/saldo-insuficiente",
+  "title": "Saldo insuficiente",
+  "status": 422,
+  "detail": "O saldo disponível é menor que o valor da transferência.",
+  "instance": "/v1/transferencias",
+  "saldoDisponivel": "80.00"
+}</code></pre></div>
+
+  <h3>Versionamento e contrato</h3>
+  <dl class="terms">
+    <dt>No caminho</dt><dd><code>/v1/transferencias</code>. O mais visível e fácil de rotear no gateway. O mais comum.</dd>
+    <dt>Em cabeçalho</dt><dd><code>API-Version: 2</code>. URLs estáveis, mas menos visível em logs e testes manuais.</dd>
+    <dt>No media type</dt><dd><code>Accept: application/json;version=2</code>. Mais "REST purista", menos prático.</dd>
+    <dt>Spring Boot 4</dt><dd>O Spring Framework 7 trouxe versionamento nativo: o mapeamento aceita um atributo de versão e o Boot 4 configura a resolução por propriedades <code>spring.mvc.apiversion.*</code> (cabeçalho, query, caminho ou media type). Versão não suportada gera 400. Há suporte a cabeçalhos <code>Deprecation</code> e <code>Sunset</code> para avisar clientes.</dd>
+    <dt>Quebra x evolução</dt><dd>Adicionar campo opcional não quebra. Remover campo, renomear, mudar tipo ou tornar obrigatório quebra: exige nova versão e um prazo de convivência.</dd>
+    <dt>OpenAPI</dt><dd>Contrato legível por máquina (versão atual da especificação: 3.2.0, de setembro de 2025). Gera documentação, clientes e testes de contrato. <em>Contract-first</em>: escreve o YAML e gera o código. <em>Code-first</em>: gera o YAML a partir das anotações (ex.: springdoc).</dd>
+  </dl>
+</div></section>
+
+<section class="sec" id="estilos"><div class="in">
+  <h2>REST, gRPC, GraphQL ou mensageria: cada um tem seu lugar</h2>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Estilo</th><th>Formato</th><th>Ponto forte</th><th>Cuidado</th><th>Uso típico no banco</th></tr></thead>
+    <tbody>
+      <tr><th>REST</th><td>JSON sobre HTTP</td><td>Universal, fácil de depurar, cache HTTP</td><td>Vários round-trips para telas complexas; contrato depende de disciplina</td><td>APIs públicas, Open Finance, parceiros</td></tr>
+      <tr><th>gRPC</th><td>Protobuf binário sobre HTTP/2</td><td>Contrato forte (<code>.proto</code>), rápido, streaming nos dois sentidos</td><td>Difícil de usar direto do navegador; payload não é legível</td><td>Chamadas internas de alta vazão entre serviços</td></tr>
+      <tr><th>GraphQL</th><td>Consulta declarada pelo cliente, um endpoint</td><td>O cliente pede exatamente os campos; uma ida busca várias fontes</td><td>Cache e rate limit mais difíceis; consultas caras precisam de limite</td><td>BFF de app com telas ricas</td></tr>
+      <tr><th>Mensageria</th><td>Eventos ou comandos numa fila/tópico</td><td>Desacopla no tempo: o consumidor pode estar fora</td><td>Consistência eventual, duplicatas, ordem</td><td>"PIX concluído" para extrato, push, contabilidade</td></tr>
+    </tbody>
+  </table></div>
+  <div class="split">
+    <div>
+      <h3>Síncrono</h3>
+      <p>Quem chama espera a resposta. Necessário quando o resultado decide o próximo passo (o antifraude aprovou?). Custo: <strong>acoplamento temporal</strong>; se o chamado cair, quem chama também falha, e as disponibilidades se multiplicam.</p>
+    </div>
+    <div>
+      <h3>Assíncrono</h3>
+      <p>Quem chama publica e segue. Ideal para efeitos colaterais (notificar, atualizar extrato, contabilizar). Custo: o resultado não é imediato, e é preciso lidar com mensagens repetidas, fora de ordem e com reprocessamento.</p>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec" id="arquitetura"><div class="in">
+  <h2>Dividir em serviços é uma decisão de organização, não de moda</h2>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Critério</th><th>Monólito (modular)</th><th>Microsserviços</th></tr></thead>
+    <tbody>
+      <tr><th>Deploy</th><td>Tudo junto</td><td class="y">Cada serviço no seu ritmo</td></tr>
+      <tr><th>Transação</th><td class="y">ACID local, simples</td><td class="n">Saga, outbox, consistência eventual</td></tr>
+      <tr><th>Escala</th><td>O sistema inteiro</td><td class="y">Só a parte quente</td></tr>
+      <tr><th>Operação</th><td class="y">Um artefato, um banco, um log</td><td class="n">Dezenas de pipelines, tracing distribuído, service mesh</td></tr>
+      <tr><th>Falhas</th><td>Bug pode derrubar tudo</td><td>Isola falhas, se houver timeouts e circuit breakers</td></tr>
+      <tr><th>Faz sentido quando</th><td>Time pequeno, domínio ainda mudando</td><td>Vários times, domínios estáveis, escalas muito diferentes</td></tr>
+    </tbody>
+  </table></div>
+  <div class="box analogy"><span class="tag">Monolith First</span><p>Martin Fowler observa que a maioria dos sistemas de microsserviços bem-sucedidos começou como monólito e foi dividida depois, enquanto projetos que já nasceram distribuídos costumam ter problemas sérios. O motivo: as fronteiras certas entre serviços são difíceis de acertar no início, e mover uma funcionalidade de um serviço para outro custa muito mais do que mover uma classe de pacote.</p></div>
+  <dl class="terms">
+    <dt>Bounded context</dt><dd>Conceito do DDD: uma fronteira onde um termo tem um significado só. "Conta" no contexto de Pagamentos é saldo e limite; em Cadastro é titular e documentos. Bons serviços seguem esses contextos: Contas, Pagamentos, Cartões, Crédito, Antifraude, Notificações.</dd>
+    <dt>Banco por serviço</dt><dd>Cada serviço é dono dos seus dados; os outros acessam só pela API ou por eventos. Banco compartilhado entre serviços cria um "monólito distribuído": deploy independente na teoria, acoplamento total na prática.</dd>
+    <dt>API Gateway</dt><dd>Porta de entrada única: autenticação, rate limit, roteamento, TLS, logs. Mantém regras transversais fora dos serviços.</dd>
+    <dt>BFF</dt><dd>Backend for Frontend: um backend por tipo de cliente (app, internet banking) que agrega chamadas e devolve exatamente o que aquela tela precisa.</dd>
+    <dt>Service discovery</dt><dd>Como um serviço acha o endereço do outro quando as instâncias mudam o tempo todo. No Kubernetes, o <code>Service</code> e o DNS interno fazem isso; fora dele, registros como Consul ou Eureka.</dd>
+    <dt>Configuração externa</dt><dd>URLs, limites e flags fora do artefato (variáveis de ambiente, ConfigMaps, Parameter Store, Spring Cloud Config), para o mesmo build rodar em homologação e produção. Segredos em cofre, nunca no repositório.</dd>
+    <dt>Observabilidade distribuída</dt><dd>Um <em>trace id</em> que atravessa todos os serviços de uma requisição. Detalhes no <a href="09-observabilidade.html">módulo 09</a>.</dd>
+  </dl>
+</div></section>
+
+<section class="sec tint" id="resiliencia"><div class="in">
+  <h2>Resiliência: falhe rápido, repita com cuidado, isole o estrago</h2>
+  <p class="kicker">Quatro ferramentas trabalham juntas. Sozinha, cada uma pode piorar a situação.</p>
+  <dl class="terms">
+    <dt>Timeout</dt><dd>Tempo máximo que você aceita esperar. Sem ele, threads ficam presas esperando um serviço lento até esgotar o pool, e a lentidão se espalha. Defina timeout de conexão e de leitura em <strong>toda</strong> chamada remota, com base na latência real (ex.: p99 do serviço chamado com folga).</dd>
+    <dt>Retry com backoff e jitter</dt><dd>Repetir só falhas transitórias (timeout de rede, 503) e só operações idempotentes. Espera crescente entre tentativas (backoff exponencial), com um teto e um componente aleatório (jitter) para que milhares de clientes não repitam todos no mesmo milissegundo. Limite o número de tentativas.</dd>
+    <dt>Circuit breaker</dt><dd>Depois de muitas falhas, para de chamar o serviço por um tempo e falha imediatamente (com fallback). Dá tempo para o serviço doente se recuperar e libera os recursos de quem chama.</dd>
+    <dt>Bulkhead</dt><dd>Compartimentos estanques, como num navio: um limite de chamadas concorrentes (ou pool de threads) por dependência. Se o antifraude travar, só aquele compartimento enche; o resto do serviço continua atendendo.</dd>
+    <dt>Fallback</dt><dd>O que fazer quando a chamada falha: valor em cache, resposta padrão, fila para depois ou erro claro. Em banco, o fallback é regra de negócio, não "aprovar tudo".</dd>
+  </dl>
+  <figure class="diagram"><div class="scroll">
+    <svg viewBox="0 0 900 340" role="img" aria-label="Estados do circuit breaker: fechado, aberto e meio-aberto, com as transições entre eles">
+      <defs><marker id="a14-2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="s-arrow"/></marker></defs>
+      <rect x="60" y="50" width="220" height="80" rx="14" class="s-hot"/>
+      <text x="170" y="84" text-anchor="middle" class="s-tb s-ton">FECHADO</text>
+      <text x="170" y="108" text-anchor="middle" class="s-t s-ton">CLOSED: chamadas passam</text>
+      <rect x="620" y="50" width="220" height="80" rx="14" class="s-warn"/>
+      <text x="730" y="84" text-anchor="middle" class="s-tb">ABERTO</text>
+      <text x="730" y="108" text-anchor="middle" class="s-tm">OPEN: falha na hora</text>
+      <rect x="340" y="220" width="220" height="80" rx="14" class="s-mist"/>
+      <text x="450" y="254" text-anchor="middle" class="s-tb">MEIO-ABERTO</text>
+      <text x="450" y="278" text-anchor="middle" class="s-tm">HALF_OPEN: poucas de teste</text>
+      <path d="M280 80H616" class="s-line" marker-end="url(#a14-2)"/>
+      <text x="448" y="70" text-anchor="middle" class="s-t">taxa de falha ≥ limite (padrão 50%)</text>
+      <path d="M700 130L562 216" class="s-line" marker-end="url(#a14-2)"/>
+      <text x="600" y="160" text-anchor="end" class="s-t">após o tempo de espera</text>
+      <text x="600" y="178" text-anchor="end" class="s-tm">(padrão 60 s)</text>
+      <path d="M352 220L214 134" class="s-line" marker-end="url(#a14-2)"/>
+      <text x="290" y="196" text-anchor="end" class="s-t">testes passaram</text>
+      <text x="290" y="214" text-anchor="end" class="s-tm">(padrão 10 chamadas)</text>
+      <path d="M560 275Q820 300 790 134" class="s-rline" marker-end="url(#a14-2)"/>
+      <text x="740" y="322" text-anchor="middle" class="s-tc">ainda falhando: abre de novo</text>
+    </svg>
+  </div><figcaption>Os padrões citados são os da Resilience4j: abre com 50% de falhas (ou 100% de chamadas lentas), espera 60 s aberto e testa com 10 chamadas no meio-aberto. A janela padrão avalia as últimas 100 chamadas, e só decide depois de 100. Em produção, ajuste por serviço.</figcaption></figure>
+  <div class="box warn"><span class="tag">Armadilha: retry em todas as camadas</span><p>App repete 3 vezes, o gateway repete 3, o BFF repete 3, o serviço repete 3: uma falha vira até 81 chamadas no serviço doente, exatamente quando ele menos aguenta. Escolha <strong>uma</strong> camada para repetir (geralmente a mais próxima da falha) e use orçamento de retry. A Amazon recomenda limitar retries com um token bucket local, o que os SDKs da AWS fazem desde 2016.</p></div>
+  <div class="box note"><span class="tag">Anote no caderno</span><ul>
+    <li>Ordem padrão dos aspectos na Resilience4j: Retry envolve CircuitBreaker, que envolve RateLimiter, TimeLimiter e Bulkhead.</li>
+    <li>O Spring Framework 7 trouxe <code>@Retryable</code> e <code>@ConcurrencyLimit</code> no núcleo (ativados com <code>@EnableResilientMethods</code>). Circuit breaker continua sendo da Resilience4j.</li>
+    <li>Timeout de quem chama deve ser maior que a soma dos retries de quem é chamado, ou as repetições são desperdício.</li>
+  </ul></div>
+</div></section>
+
+<section class="sec" id="consistencia"><div class="in">
+  <h2>Sem transação distribuída: saga, outbox e consumidor idempotente</h2>
+  <p class="kicker">Com um banco por serviço, "debitar em Contas e registrar em Pagamentos" não cabe num único <code>COMMIT</code>.</p>
+
+  <h3>Por que não usar 2PC (two-phase commit)</h3>
+  <p>O 2PC coordena vários bancos para todos confirmarem ou todos desfazerem. Na prática: exige que todos os participantes suportem o protocolo (Kafka, Redis e APIs HTTP não suportam), segura locks enquanto espera o mais lento, e se o coordenador cair no meio, os participantes ficam bloqueados. Disponibilidade e latência pioram justamente no caminho crítico.</p>
+
+  <h3>Saga: uma sequência de transações locais com compensação</h3>
+  <p>Cada passo é uma transação local num serviço. Se um passo falha por regra de negócio, os passos anteriores são desfeitos por <strong>transações de compensação</strong> escritas explicitamente (não há rollback automático).</p>
+  <h4>Caminho feliz (orquestrada pelo serviço de Pagamentos)</h4>
+  <div class="flow">
+    <div class="node"><b>Contas</b><small>reserva R$ 150</small></div>
+    <div class="arr"><span>→</span></div>
+    <div class="node"><b>Antifraude</b><small>aprova</small></div>
+    <div class="arr"><span>→</span></div>
+    <div class="node"><b>Liquidação</b><small>envia ao SPI</small></div>
+    <div class="arr"><span>→</span></div>
+    <div class="node hot"><b>Contas</b><small>confirma débito</small></div>
+  </div>
+  <h4>Se a liquidação for rejeitada</h4>
+  <div class="flow">
+    <div class="node"><b>Contas</b><small>reserva R$ 150</small></div>
+    <div class="arr"><span>→</span></div>
+    <div class="node"><b>Antifraude</b><small>aprova</small></div>
+    <div class="arr"><span>→</span></div>
+    <div class="node bad"><b>Liquidação</b><small>rejeitada</small></div>
+    <div class="arr"><span>→</span><small>compensação</small></div>
+    <div class="node bad"><b>Contas</b><small>libera a reserva</small></div>
+  </div>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Tipo</th><th>Como funciona</th><th>Bom quando</th><th>Cuidado</th></tr></thead>
+    <tbody>
+      <tr><th>Coreografada</th><td>Cada serviço reage a eventos dos outros; não há chefe</td><td>Poucos passos, fluxo simples</td><td>Difícil ver o fluxo inteiro; risco de ciclos de eventos</td></tr>
+      <tr><th>Orquestrada</th><td>Um orquestrador manda comandos e guarda o estado da saga</td><td>Muitos passos, regras de compensação, auditoria</td><td>O orquestrador concentra lógica; não deixe virar o "deus" do sistema</td></tr>
+    </tbody>
+  </table></div>
+  <p>Sagas não têm isolamento: outra operação pode ver o estado intermediário (saldo reservado, ainda não debitado). Por isso usam-se contramedidas, como estados explícitos ("reservado", "pendente") que as outras operações respeitam.</p>
+
+  <h3>Transactional outbox: gravar e publicar sem perder nada</h3>
+  <figure class="diagram"><div class="scroll">
+    <svg viewBox="0 0 900 230" role="img" aria-label="Outbox: o serviço grava a transferência e o evento na mesma transação; um relay lê a outbox e publica no Kafka">
+      <defs><marker id="a14-3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="s-arrow"/></marker></defs>
+      <rect x="20" y="80" width="150" height="70" rx="12" class="s-box"/>
+      <text x="95" y="111" text-anchor="middle" class="s-tb">Pagamentos</text><text x="95" y="133" text-anchor="middle" class="s-tm">um COMMIT</text>
+      <path d="M170 115H216" class="s-line" marker-end="url(#a14-3)"/>
+      <rect x="220" y="36" width="270" height="160" rx="14" class="s-line s-dash"/>
+      <text x="355" y="60" text-anchor="middle" class="s-tm">mesma transação local</text>
+      <rect x="245" y="74" width="220" height="44" rx="8" class="s-box"/>
+      <text x="355" y="101" text-anchor="middle" class="s-t">INSERT transferencia</text>
+      <rect x="245" y="132" width="220" height="44" rx="8" class="s-hot"/>
+      <text x="355" y="159" text-anchor="middle" class="s-t s-ton">INSERT outbox (evento)</text>
+      <path d="M465 154L556 128" class="s-line" marker-end="url(#a14-3)"/>
+      <rect x="560" y="88" width="140" height="64" rx="12" class="s-box"/>
+      <text x="630" y="116" text-anchor="middle" class="s-tb">Relay</text><text x="630" y="138" text-anchor="middle" class="s-tm">polling ou CDC</text>
+      <path d="M700 120H746" class="s-line" marker-end="url(#a14-3)"/>
+      <rect x="750" y="88" width="130" height="64" rx="12" class="s-mist"/>
+      <text x="815" y="116" text-anchor="middle" class="s-tb">Kafka</text><text x="815" y="138" text-anchor="middle" class="s-tm">consumidores</text>
+    </svg>
+  </div><figcaption>O evento só existe se a transferência foi gravada, e vice-versa. O relay publica depois; se cair antes de marcar como enviado, publica de novo, por isso o consumidor precisa ser idempotente.</figcaption></figure>
+  <dl class="terms">
+    <dt>Dual write</dt><dd>O problema que a outbox resolve: gravar no banco e depois publicar no Kafka são duas operações. Se o processo cair entre elas, o banco diz "PIX feito" e ninguém mais fica sabendo (ou o evento sai e o banco deu rollback).</dd>
+    <dt>Polling publisher</dt><dd>O relay consulta a tabela outbox a cada poucos milissegundos e publica as linhas pendentes, em ordem.</dd>
+    <dt>Transaction log tailing (CDC)</dt><dd>Uma ferramenta lê o log de transações do banco (ex.: Debezium) e publica as inserções da outbox. Menor latência, mais infraestrutura.</dd>
+    <dt>Consumidor idempotente</dt><dd>Guarda o id de cada mensagem processada (com chave única) na mesma transação do efeito. Mensagem repetida esbarra na chave e é ignorada. Brokers como Kafka e SQS entregam "pelo menos uma vez", então isso é obrigatório de qualquer forma.</dd>
+  </dl>
+</div></section>
+
+<section class="sec" id="migracao"><div class="in">
+  <h2>Migrar o monólito aos poucos, como a figueira-estranguladora</h2>
+  <p>A figueira-estranguladora cresce em volta de uma árvore até substituí-la, mantendo o formato. Martin Fowler usa a imagem para a migração gradual: em vez de reescrever o sistema legado de uma vez, você constrói as partes novas ao lado e desvia o tráfego pouco a pouco. É menos arriscado porque cada passo é pequeno, entrega valor cedo e pode ser revertido.</p>
+  <ol class="tl">
+    <li><div class="v">Fase 1<small>fachada</small></div><div><h4>Coloque um roteador na frente</h4><p>O API Gateway passa a receber todo o tráfego e repassa 100% para o monólito. Nada muda para o cliente.</p></div></li>
+    <li><div class="v">Fase 2<small>primeira fatia</small></div><div><h4>Extraia algo com fronteira clara</h4><p>Ex.: o extrato. O novo serviço lê de eventos ou de uma réplica. O gateway manda <code>/extrato</code> para ele, primeiro para 5% dos clientes, comparando resultados.</p></div></li>
+    <li class="hot"><div class="v">Fase 3<small>virada</small></div><div><h4>100% no novo, código velho removido</h4><p>Só depois de estabilizado. Remover o código antigo é parte do trabalho, ou você mantém dois sistemas para sempre.</p></div></li>
+    <li><div class="v">Fase N<small>repete</small></div><div><h4>Próxima fatia</h4><p>Notificações, cartões, cadastro... até o monólito encolher para o núcleo que talvez nem precise sair.</p></div></li>
+  </ol>
+</div></section>
+
+<section class="sec tint" id="exemplos"><div class="in">
+  <h2>Exemplos práticos</h2>
+
+  <div class="example">
+    <h3>Exemplo 1: contrato de transferência com erros em Problem Details</h3>
+    <ol class="steps">
+      <li><h4>Controller que aceita a idempotency key e responde 202</h4>
+        <div class="code"><div class="code-h"><span>Java</span><button type="button">Copiar</button></div><pre><code class="language-java">@RestController
+@RequestMapping("/v1/transferencias")
+class TransferenciaController {
+
+    private final TransferenciaService service;
+    TransferenciaController(TransferenciaService service) { this.service = service; }
+
+    @PostMapping
+    ResponseEntity&lt;TransferenciaResponse&gt; criar(
+            @RequestHeader("Idempotency-Key") UUID chave,
+            @Valid @RequestBody TransferenciaRequest req) {
+
+        TransferenciaResponse resp = service.criar(chave, req);
+        URI local = URI.create("/v1/transferencias/" + resp.id());
+        return ResponseEntity.accepted().location(local).body(resp); // 202 + Location
+    }
+
+    @GetMapping("/{id}")
+    TransferenciaResponse consultar(@PathVariable UUID id) {
+        return service.buscar(id); // 404 via exceção tratada no advice
+    }
+}
+
+// valor em BigDecimal: nunca double para dinheiro
+record TransferenciaRequest(@NotBlank String chavePix,
+                            @NotNull @Positive BigDecimal valor,
+                            @Size(max = 140) String descricao) { }</code></pre></div>
+      </li>
+      <li><h4>Erros de negócio viram ProblemDetail</h4>
+        <div class="code"><div class="code-h"><span>Java</span><button type="button">Copiar</button></div><pre><code class="language-java">@RestControllerAdvice
+class ErrosDaApi {
+
+    @ExceptionHandler(SaldoInsuficienteException.class)
+    ProblemDetail saldo(SaldoInsuficienteException ex) {
+        // 422 Unprocessable Content: requisição válida, regra de negócio violada
+        ProblemDetail pd = ProblemDetail.forStatusAndDetail(
+                HttpStatusCode.valueOf(422), "O saldo disponível é menor que o valor.");
+        pd.setType(URI.create("https://api.banco.exemplo/erros/saldo-insuficiente"));
+        pd.setTitle("Saldo insuficiente");
+        pd.setProperty("saldoDisponivel", ex.saldo()); // campo extra do domínio
+        return pd;
+    }
+
+    @ExceptionHandler(TransferenciaNaoEncontradaException.class)
+    ProblemDetail naoEncontrada(TransferenciaNaoEncontradaException ex) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ex.getMessage());
+    }
+}</code></pre></div>
+        <div class="code"><div class="code-h"><span>application.yml</span><button type="button">Copiar</button></div><pre><code class="language-yaml">spring:
+  mvc:
+    problemdetails:
+      enabled: true   # erros do próprio Spring (400 de validação etc.) no mesmo formato</code></pre></div>
+      </li>
+      <li><h4>Publique o contrato</h4><p>Com springdoc-openapi, o contrato sai das anotações em <code>/v3/api-docs</code>. Times consumidores geram clientes a partir dele e rodam testes de contrato no pipeline.</p></li>
+    </ol>
+  </div>
+
+  <div class="example">
+    <h3>Exemplo 2: chamar o antifraude com timeout, retry e circuit breaker</h3>
+    <p>Objetivo: se o antifraude ficar lento ou fora do ar, o serviço de pagamentos responde rápido e aplica a regra de negócio de contingência, sem esgotar threads.</p>
+    <ol class="steps">
+      <li><h4>Dependências (Spring Boot 3)</h4><p><code>io.github.resilience4j:resilience4j-spring-boot3</code>, <code>spring-boot-starter-aop</code> e <code>spring-boot-starter-actuator</code>, como na documentação da Resilience4j. Para Spring Boot 4 existe o artefato <code>resilience4j-spring-boot4</code>; confira as dependências na documentação da versão que usar.</p></li>
+      <li><h4>Timeouts no cliente HTTP</h4>
+        <div class="code"><div class="code-h"><span>Java</span><button type="button">Copiar</button></div><pre><code class="language-java">@Configuration
+class HttpConfig {
+    @Bean
+    RestClient antifraudeRestClient(RestClient.Builder builder) {
+        var fabrica = new SimpleClientHttpRequestFactory();
+        fabrica.setConnectTimeout(Duration.ofMillis(200)); // tempo para abrir conexão
+        fabrica.setReadTimeout(Duration.ofMillis(800));    // tempo máximo esperando resposta
+        return builder.baseUrl("http://antifraude")
+                      .requestFactory(fabrica)
+                      .build();
+    }
+}</code></pre></div>
+      </li>
+      <li><h4>Configuração do circuit breaker e do retry</h4>
+        <div class="code"><div class="code-h"><span>application.yml</span><button type="button">Copiar</button></div><pre><code class="language-yaml">resilience4j:
+  circuitbreaker:
+    instances:
+      antifraude:
+        sliding-window-type: COUNT_BASED
+        sliding-window-size: 20                 # avalia as últimas 20 chamadas
+        minimum-number-of-calls: 10             # só decide depois de 10
+        failure-rate-threshold: 50              # abre com 50% de falhas
+        slow-call-duration-threshold: 700ms
+        slow-call-rate-threshold: 50            # ...ou com 50% de chamadas lentas
+        wait-duration-in-open-state: 30s
+        permitted-number-of-calls-in-half-open-state: 3
+        register-health-indicator: true         # aparece no /actuator/health
+  retry:
+    instances:
+      antifraude:
+        max-attempts: 3                         # 1 tentativa + 2 repetições
+        wait-duration: 100ms
+        enable-exponential-backoff: true        # 100 ms, 200 ms...
+        exponential-backoff-multiplier: 2
+        retry-exceptions:
+          - org.springframework.web.client.ResourceAccessException   # timeout, conexão recusada
+          - org.springframework.web.client.HttpServerErrorException  # 5xx</code></pre></div>
+      </li>
+      <li><h4>O cliente anotado e o fallback com regra de negócio</h4>
+        <div class="code"><div class="code-h"><span>Java</span><button type="button">Copiar</button></div><pre><code class="language-java">@Component
+class AntifraudeClient {
+
+    private static final BigDecimal LIMITE_CONTINGENCIA = new BigDecimal("200.00");
+    private final RestClient http;
+
+    AntifraudeClient(RestClient antifraudeRestClient) { this.http = antifraudeRestClient; }
+
+    // ordem padrão: Retry por fora, CircuitBreaker por dentro
+    @Retry(name = "antifraude")
+    @CircuitBreaker(name = "antifraude", fallbackMethod = "contingencia")
+    public Parecer analisar(PedidoAnalise pedido) {
+        return http.post().uri("/v1/analises")
+                   .body(pedido)
+                   .retrieve()
+                   .body(Parecer.class);
+    }
+
+    // mesma assinatura + a exceção; fica na mesma classe
+    private Parecer contingencia(PedidoAnalise pedido, Throwable erro) {
+        // nunca "aprovar tudo": valor baixo segue com revisão posterior, valor alto fica retido
+        return pedido.valor().compareTo(LIMITE_CONTINGENCIA) &lt;= 0
+                ? Parecer.aprovadoComRevisaoPosterior()
+                : Parecer.retidoParaAnaliseManual();
+    }
+}</code></pre></div>
+        <p>Com o circuito aberto, o fallback é chamado na hora, sem esperar timeout. Para ver o estado, use <code>/actuator/health</code> e as métricas <code>resilience4j_circuitbreaker_state</code> no Prometheus.</p>
+      </li>
+      <li><h4>Alternativa nativa do Spring Framework 7 (só retry)</h4>
+        <div class="code"><div class="code-h"><span>Java</span><button type="button">Copiar</button></div><pre><code class="language-java">@Configuration
+@EnableResilientMethods
+class Resiliencia { }
+
+// 1 tentativa + até 2 repetições, 100 ms, 200 ms, com variação aleatória
+@Retryable(includes = ResourceAccessException.class,
+           maxRetries = 2, delay = 100, multiplier = 2, jitter = 30)
+public Parecer analisar(PedidoAnalise pedido) { ... }</code></pre></div>
+      </li>
+    </ol>
+  </div>
+
+  <div class="example">
+    <h3>Exemplo 3: saga orquestrada de PIX com outbox</h3>
+    <ol class="steps">
+      <li><h4>Iniciar a saga grava estado e comando juntos</h4>
+        <div class="code"><div class="code-h"><span>Java</span><button type="button">Copiar</button></div><pre><code class="language-java">@Transactional
+public void iniciar(Transferencia t) {
+    transferencias.save(t.comStatus(Status.INICIADA));
+    // mesmo COMMIT: se a transferência existe, o comando também existe
+    outbox.save(EventoOutbox.comando("contas.comandos", t.id(), "ReservarSaldo", t));
+}</code></pre></div>
+      </li>
+      <li><h4>Cada resposta avança ou compensa</h4>
+        <div class="code"><div class="code-h"><span>Java</span><button type="button">Copiar</button></div><pre><code class="language-java">@KafkaListener(topics = "pagamentos.respostas", groupId = "orquestrador-pix")
+@Transactional
+public void aoReceber(RespostaEtapa r) {
+    if (!processadas.registrar("orquestrador-pix", r.mensagemId())) return; // duplicata
+
+    Transferencia t = transferencias.findById(r.transferenciaId()).orElseThrow();
+    switch (r.tipo()) {
+        case "SaldoReservado"   -&gt; avancar(t, Status.SALDO_RESERVADO, "antifraude.comandos", "Analisar");
+        case "FraudeAprovada"   -&gt; avancar(t, Status.APROVADA, "liquidacao.comandos", "Liquidar");
+        case "Liquidada"        -&gt; avancar(t, Status.LIQUIDADA, "contas.comandos", "ConfirmarDebito");
+        case "FraudeRecusada",
+             "LiquidacaoFalhou" -&gt; avancar(t, Status.COMPENSANDO, "contas.comandos", "LiberarReserva");
+        case "ReservaLiberada"  -&gt; transferencias.save(t.comStatus(Status.RECUSADA));
+        default -&gt; throw new IllegalStateException("Resposta desconhecida: " + r.tipo());
+    }
+}
+
+private void avancar(Transferencia t, Status novo, String topico, String comando) {
+    transferencias.save(t.comStatus(novo));
+    outbox.save(EventoOutbox.comando(topico, t.id(), comando, t)); // publicado pelo relay
+}</code></pre></div>
+      </li>
+      <li><h4>Compensação também precisa ser idempotente</h4><p>"Liberar reserva" pode chegar duas vezes. O serviço de Contas verifica se a reserva daquela transferência ainda existe antes de liberar.</p></li>
+    </ol>
+  </div>
+
+  <div class="example">
+    <h3>Exemplo 4: consumidor idempotente do evento "PIX concluído"</h3>
+    <ol class="steps">
+      <li><h4>Tabela de mensagens processadas</h4>
+        <div class="code"><div class="code-h"><span>SQL</span><button type="button">Copiar</button></div><pre><code class="language-sql">CREATE TABLE mensagem_processada (
+    consumidor    VARCHAR(100) NOT NULL,
+    mensagem_id   UUID         NOT NULL,
+    processada_em TIMESTAMPTZ  NOT NULL DEFAULT now(),
+    PRIMARY KEY (consumidor, mensagem_id)
+);</code></pre></div>
+      </li>
+      <li><h4>Registrar e aplicar o efeito na mesma transação</h4>
+        <div class="code"><div class="code-h"><span>Java</span><button type="button">Copiar</button></div><pre><code class="language-java">@KafkaListener(topics = "pix.concluido", groupId = "extrato")
+@Transactional
+public void aoConcluir(PixConcluido evento) {
+    int novo = jdbc.update("""
+        INSERT INTO mensagem_processada (consumidor, mensagem_id)
+        VALUES ('extrato', ?) ON CONFLICT DO NOTHING""", evento.eventoId());
+
+    if (novo == 0) return;   // já processada: ignora a repetição
+    extrato.lancar(evento);  // mesmo banco, mesmo COMMIT
+}</code></pre></div>
+        <p>Se o serviço cair depois do COMMIT e antes de confirmar o offset no Kafka, a mensagem volta, esbarra na chave primária e é descartada. Resultado: efeito exatamente uma vez, mesmo com entrega "pelo menos uma vez".</p>
+      </li>
+    </ol>
+  </div>
+</div></section>
+
+<section class="sec" id="armadilhas"><div class="in">
+  <h2>Armadilhas que derrubam produção</h2>
+  <div class="box warn"><span class="tag">Chamada remota sem timeout</span><p>O padrão de muitos clientes HTTP é esperar indefinidamente. Um serviço lento prende todas as threads de quem chama, e a lentidão se espalha em cascata até o gateway.</p></div>
+  <div class="box warn"><span class="tag">Fallback que aprova pagamento</span><p>"Antifraude fora? Aprova." É a porta para fraude em massa justamente nos momentos de incidente. Fallback em banco é regra de negócio decidida com Produto e Risco.</p></div>
+  <div class="box warn"><span class="tag">Banco compartilhado entre serviços</span><p>Dois serviços escrevendo na mesma tabela: qualquer mudança de schema exige deploy conjunto. Você pagou o custo de microsserviços sem receber a independência.</p></div>
+  <div class="box warn"><span class="tag">Cadeia síncrona longa</span><p>A chama B, que chama C, que chama D. Latências somam e disponibilidades multiplicam: quatro serviços de 99,9% em série entregam ≈ 99,6%. Corte a cadeia com eventos ou dados replicados.</p></div>
+  <div class="box warn"><span class="tag">Publicar evento fora da transação</span><p><code>repository.save()</code> e depois <code>kafka.send()</code>: se cair no meio, banco e mundo discordam. Use outbox.</p></div>
+  <div class="box warn"><span class="tag">Quebrar contrato sem versionar</span><p>Renomear <code>valor</code> para <code>montante</code> numa sexta-feira derruba o app que ainda está na versão antiga na loja. Mudança incompatível exige versão nova e prazo de convivência.</p></div>
+</div></section>
+
+<section class="sec" id="checklist"><div class="in">
+  <h2>O que dominar antes da entrevista</h2>
+  <ul class="check">
+    <li>Dizer quais métodos HTTP são seguros e quais são idempotentes.</li>
+    <li>Escolher entre 200, 201, 202, 204, 400, 409, 422 e 429 para um caso dado.</li>
+    <li>Montar uma resposta de erro no formato RFC 9457 e com <code>ProblemDetail</code> no Spring.</li>
+    <li>Comparar paginação por offset e por cursor.</li>
+    <li>Explicar três formas de versionar API e o que é mudança incompatível.</li>
+    <li>Argumentar quando não usar microsserviços.</li>
+    <li>Explicar API Gateway, BFF e service discovery.</li>
+    <li>Configurar timeout, retry com backoff e circuit breaker em Spring.</li>
+    <li>Desenhar os estados do circuit breaker.</li>
+    <li>Explicar saga coreografada x orquestrada com compensação.</li>
+    <li>Explicar dual write e como a outbox resolve.</li>
+    <li>Implementar um consumidor idempotente.</li>
+  </ul>
+</div></section>
+
+<section class="sec tint" id="perguntas"><div class="in">
+  <h2>Perguntas para saber responder</h2>
+  <p class="kicker">Tente responder em voz alta antes de abrir. Marque "Sei responder" quando conseguir explicar sem olhar.</p>
+  <div class="qbar">
+    <div class="qmeter"><div class="track"><div class="fill"></div></div><p>0 de 16</p></div>
+    <button class="btn pri" id="q-random" type="button">Sortear uma pergunta</button>
+    <button class="btn" id="q-all" type="button">Abrir todas as respostas</button>
+    <button class="btn" id="q-reset" type="button">Zerar</button>
+  </div>
+  <div class="qlist">
+    <div class="q" id="q-14-1">
+      <details><summary><span class="lvl">Júnior</span><span>Qual a diferença entre POST, PUT e PATCH? Quais são idempotentes?</span></summary>
+        <div class="a"><p>POST cria um recurso ou dispara uma ação; não é idempotente, porque dois POSTs iguais podem criar dois recursos. PUT substitui o recurso inteiro no endereço indicado; é idempotente, já que mandar o mesmo PUT duas vezes deixa o mesmo estado. PATCH altera parte do recurso e não tem idempotência garantida (um "incremente o saldo em 10" não é). Pela RFC 9110, GET, HEAD, OPTIONS, PUT e DELETE são idempotentes. Por isso um POST de pagamento precisa de idempotency key.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-14-2">
+      <details><summary><span class="lvl">Júnior</span><span>Quando usar 201, 202 e 204? E 400, 409 ou 422?</span></summary>
+        <div class="a"><p>201 quando o recurso foi criado na hora, com cabeçalho Location. 202 quando o pedido foi aceito mas será processado depois, como um PIX aguardando liquidação. 204 quando deu certo e não há corpo, como um DELETE. 400 é requisição malformada (JSON inválido, campo obrigatório ausente). 409 é conflito com o estado atual (chave PIX já cadastrada, versão desatualizada). 422 é requisição válida que viola uma regra de negócio, como saldo insuficiente.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-14-3">
+      <details><summary><span class="lvl">Júnior</span><span>O que é Problem Details (RFC 9457) e como usar no Spring?</span></summary>
+        <div class="a"><p>É o padrão da IETF, de 2023, que substituiu a RFC 7807, para respostas de erro em APIs HTTP. O corpo vem como <code>application/problem+json</code> com <code>type</code>, <code>title</code>, <code>status</code>, <code>detail</code>, <code>instance</code> e campos extras do domínio. Assim todos os serviços erram do mesmo jeito e o cliente trata erros de forma genérica. No Spring, um <code>@RestControllerAdvice</code> devolve objetos <code>ProblemDetail</code>, e <code>spring.mvc.problemdetails.enabled=true</code> faz os erros padrão do framework seguirem o formato.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-14-4">
+      <details><summary><span class="lvl">Júnior</span><span>O que fazem um API Gateway e um BFF?</span></summary>
+        <div class="a"><p>O API Gateway é a porta de entrada única: autentica, aplica rate limit, termina TLS, roteia para o serviço certo e registra logs, tirando essas preocupações de cada serviço. O BFF (Backend for Frontend) é um backend dedicado a um tipo de cliente, como o app mobile, que agrega várias chamadas internas e devolve exatamente os dados de cada tela. Assim o app faz uma requisição em vez de cinco e os serviços internos não se moldam às telas.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-14-5">
+      <details><summary><span class="lvl">Júnior</span><span>Quando usar comunicação síncrona e quando assíncrona?</span></summary>
+        <div class="a"><p>Síncrona quando a resposta decide o próximo passo e o cliente está esperando, como consultar o antifraude antes de liberar o PIX. O custo é acoplamento temporal: se o outro serviço cai, você também falha. Assíncrona para efeitos colaterais que podem acontecer depois, como notificar, atualizar o extrato ou contabilizar. O custo é consistência eventual e a necessidade de tratar mensagens duplicadas ou fora de ordem.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-14-6">
+      <details><summary><span class="lvl">Júnior</span><span>Paginação por offset ou por cursor: qual escolher?</span></summary>
+        <div class="a"><p>Offset (<code>page</code> e <code>size</code>) é simples e permite pular para qualquer página, mas o banco precisa ler e descartar todas as linhas anteriores, ficando lento em páginas altas, e registros novos fazem itens repetirem ou sumirem entre páginas. Cursor guarda a posição do último item (por exemplo, data e id) e pede "os próximos depois deste", com custo constante e resultado estável. Para extrato e feeds, cursor; para telas administrativas com poucas páginas, offset serve.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-14-7">
+      <details><summary><span class="lvl p">Pleno</span><span>Quando você NÃO usaria microsserviços?</span></summary>
+        <div class="a"><p>Com time pequeno, domínio ainda mudando ou produto em validação. Microsserviços cobram um prêmio operacional (pipelines, observabilidade distribuída, consistência eventual, versionamento de contratos) que só se paga quando há vários times precisando entregar de forma independente ou partes com escalas muito diferentes. Fronteiras erradas são caras de corrigir entre serviços. Eu começaria com um monólito modular, com módulos bem separados por contexto, e extrairia um serviço quando houvesse um motivo concreto.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-14-8">
+      <details><summary><span class="lvl p">Pleno</span><span>Como você decomporia o monólito de um banco?</span></summary>
+        <div class="a"><p>Primeiro mapearia os bounded contexts: Contas, Pagamentos, Cartões, Crédito, Cadastro, Notificações. Escolheria para extrair primeiro algo com fronteira clara e pouco acoplamento transacional, como notificações ou extrato. Usaria o padrão strangler fig: um gateway na frente, o novo serviço ao lado, tráfego desviado aos poucos e comparado com o legado, e só então o código antigo removido. Cada serviço extraído ganha seu próprio banco, alimentado por eventos ou API, nunca lendo as tabelas do monólito.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-14-9">
+      <details><summary><span class="lvl p">Pleno</span><span>Explique o circuit breaker e seus estados.</span></summary>
+        <div class="a"><p>Ele monitora as chamadas a uma dependência. Fechado, as chamadas passam e ele mede falhas e lentidão numa janela. Se a taxa de falhas passa do limite (50% por padrão na Resilience4j), ele abre: as chamadas falham na hora e o fallback é executado, sem esperar timeout. Depois de um tempo (60 s por padrão), vai para meio-aberto e deixa passar algumas chamadas de teste; se forem bem, fecha, e se falharem, abre de novo. Protege quem chama de esgotar threads e dá tempo para o serviço doente se recuperar.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-14-10">
+      <details><summary><span class="lvl p">Pleno</span><span>Por que retry precisa de backoff e jitter? Quando não repetir?</span></summary>
+        <div class="a"><p>Sem espera, as repetições chegam imediatamente e aumentam a carga sobre um serviço que já está com problema. O backoff exponencial espaça as tentativas; o jitter adiciona aleatoriedade para que milhares de clientes não repitam todos ao mesmo tempo, criando picos sincronizados. Também é preciso um teto de tentativas. Não repito erros que não vão mudar (400, 422, falha de autenticação) nem operações não idempotentes, e repito em uma só camada para não multiplicar chamadas.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-14-11">
+      <details><summary><span class="lvl p">Pleno</span><span>Saga coreografada ou orquestrada? Dê um exemplo com compensação.</span></summary>
+        <div class="a"><p>Na coreografada, cada serviço reage a eventos dos outros, sem coordenador; é simples para poucos passos, mas o fluxo fica espalhado. Na orquestrada, um orquestrador envia comandos e guarda o estado da saga, o que facilita entender, auditar e compensar. Exemplo: o PIX reserva saldo em Contas, pede análise ao Antifraude e manda liquidar. Se a liquidação for rejeitada, o orquestrador envia "liberar reserva" a Contas, a transação de compensação. Toda etapa e compensação precisa ser idempotente.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-14-12">
+      <details><summary><span class="lvl p">Pleno</span><span>O que é o problema do dual write e como a transactional outbox resolve?</span></summary>
+        <div class="a"><p>Dual write é gravar no banco e publicar no broker como duas operações separadas. Se o processo cair entre elas, uma acontece e a outra não: o PIX está gravado mas nenhum evento saiu, ou o evento saiu e a transação deu rollback. Na outbox, o evento é inserido numa tabela do mesmo banco, na mesma transação do dado de negócio. Um relay (polling ou leitura do log do banco) publica depois. Como o relay pode publicar duas vezes, o consumidor precisa ser idempotente.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-14-13">
+      <details><summary><span class="lvl p">Pleno</span><span>Como implementar um consumidor idempotente?</span></summary>
+        <div class="a"><p>Cada mensagem carrega um id único. O consumidor tem uma tabela de mensagens processadas com chave primária (consumidor, id). Na mesma transação em que aplica o efeito, ele insere o id; se a inserção conflitar, a mensagem já foi processada e é descartada. Se o serviço cair depois do commit e antes de confirmar o offset, a mensagem volta e é ignorada. Outra opção é tornar o próprio efeito naturalmente idempotente, como um upsert pelo id do evento.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-14-14">
+      <details><summary><span class="lvl p">Pleno</span><span>Por que evitar two-phase commit entre microsserviços?</span></summary>
+        <div class="a"><p>O 2PC exige que todos os participantes suportem o protocolo, o que brokers e APIs HTTP geralmente não fazem. Ele segura locks em todos os bancos enquanto espera o participante mais lento, aumentando latência e reduzindo vazão. Se o coordenador cair entre as fases, os participantes ficam bloqueados sem saber se confirmam ou desfazem. Isso acopla a disponibilidade de todos. Saga com transações locais, outbox e compensação dá consistência eventual sem esses bloqueios.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-14-15">
+      <details><summary><span class="lvl p">Pleno</span><span>Como versionar uma API e aposentar uma versão antiga?</span></summary>
+        <div class="a"><p>Estratégias comuns: no caminho (<code>/v1</code>), em cabeçalho (<code>API-Version</code>) ou no media type. Evolução compatível (adicionar campo opcional) não pede versão nova; remover, renomear ou mudar o tipo de um campo pede. Para aposentar, publico a versão nova, sinalizo a antiga com cabeçalhos <code>Deprecation</code> e <code>Sunset</code>, monitoro quem ainda chama a antiga e aviso os consumidores com prazo. No Spring Boot 4, o versionamento é nativo e configurável por <code>spring.mvc.apiversion.*</code>.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-14-16">
+      <details><summary><span class="lvl p">Pleno</span><span>REST, gRPC ou GraphQL: o que você usaria entre serviços internos e para o app?</span></summary>
+        <div class="a"><p>Entre serviços internos com alto volume e contrato estável, gRPC: Protobuf binário sobre HTTP/2 é compacto e rápido, e o arquivo <code>.proto</code> gera clientes tipados. Para o app com telas que combinam muitos dados, um BFF em REST ou GraphQL, que deixa o cliente pedir exatamente os campos de que precisa, com o custo de cache e limites de consulta mais difíceis. Para APIs públicas e parceiros, REST com OpenAPI, por ser o mais universal. E para efeitos colaterais, eventos em vez de chamada.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec tint" id="aulas"><div class="in">
+  <h2>Aulas de universidades para ir além</h2>
+  <p class="kicker">Material aberto de cursos universitários: notas de aula, slides e listas de exercícios. Os links levam ao site de cada instituição; nada aqui é cópia do conteúdo.</p>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Material</th><th>Instituição</th><th>Formato</th><th>O que estudar ali</th></tr></thead>
+    <tbody>
+      <tr><td><a href="https://ics.uci.edu/~fielding/pubs/dissertation/top.htm">Architectural Styles and the Design of Network-based Software Architectures</a></td><td>University of California, Irvine</td><td>PDF de notas · 2000</td><td>A tese de Roy Fielding que definiu REST; leia o capítulo 5 para entender recursos, estado e restrições que o módulo aplica ao design de APIs.</td></tr>
+      <tr><td><a href="https://cmu-17-214.github.io/f2024/">17-214: API Design</a></td><td>Carnegie Mellon University</td><td>Slides · 2024</td><td>Duas aulas de design de APIs: como nomear, evoluir sem quebrar clientes e documentar contratos.</td></tr>
+    </tbody>
+  </table></div>
+</div></section>
+
+<section class="sec" id="fontes"><div class="in">
+  <h2>Fontes para aprofundar</h2>
+  <ol class="src">
+    <li><a href="https://www.rfc-editor.org/rfc/rfc9457.html">RFC 9457: Problem Details for HTTP APIs</a> <span>IETF, 2023, substitui a RFC 7807</span></li>
+    <li><a href="https://www.rfc-editor.org/rfc/rfc9110.html">RFC 9110: HTTP Semantics</a> <span>IETF: métodos seguros, idempotentes e códigos de status</span></li>
+    <li><a href="https://spec.openapis.org/oas/v3.2.0.html">OpenAPI Specification 3.2.0</a> <span>OpenAPI Initiative, setembro de 2025</span></li>
+    <li><a href="https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-4.0-Release-Notes">Spring Boot 4.0 Release Notes</a> <span>HTTP Service Clients e versionamento de API</span></li>
+    <li><a href="https://docs.spring.io/spring-framework/reference/core/resilience.html">Resilience Features</a> <span>Spring Framework 7: @Retryable e @ConcurrencyLimit</span></li>
+    <li><a href="https://docs.spring.io/spring-framework/reference/web/webmvc-versioning.html">API Versioning</a> <span>Spring Framework: resolução e depreciação de versões</span></li>
+    <li><a href="https://resilience4j.readme.io/docs/circuitbreaker">CircuitBreaker</a> <span>Resilience4j: estados, janelas e valores padrão</span></li>
+    <li><a href="https://resilience4j.readme.io/docs/getting-started-3">Getting started with Spring Boot</a> <span>Resilience4j: configuração, ordem dos aspectos e fallback</span></li>
+    <li><a href="https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter">Timeouts, retries and backoff with jitter</a> <span>Amazon Builders' Library</span></li>
+    <li><a href="https://microservices.io/patterns/data/saga.html">Saga</a> e <a href="https://microservices.io/patterns/data/transactional-outbox.html">Transactional outbox</a> <span>microservices.io, Chris Richardson</span></li>
+    <li><a href="https://martinfowler.com/bliki/StranglerFigApplication.html">Strangler Fig Application</a> e <a href="https://martinfowler.com/bliki/MonolithFirst.html">Monolith First</a> <span>Martin Fowler</span></li>
+    <li><a href="https://docs.stripe.com/api/idempotent_requests">Idempotent requests</a> <span>Stripe: referência de idempotency key</span></li>
+  </ol>
+</div></section>
+</main>
+
+<nav class="pager" data-current="14"></nav>
+<footer class="foot">Trilha Backend Java · material de estudo. Confira versões e detalhes nas fontes oficiais.</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="trilha.js"></script>
+</body>
+</html>

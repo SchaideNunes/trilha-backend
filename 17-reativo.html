@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Programação reativa</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="trilha.css">
+</head>
+<body data-mod="17">
+
+<header class="hero">
+  <nav class="line" data-current="17"><a href="index.html">← Trilha</a></nav>
+  <div class="in">
+    <h1>Programação reativa: WebFlux e Reactor</h1>
+    <p class="lede">Algumas vagas de banco pedem Spring WebFlux e Project Reactor. A ideia é atender milhares de requisições com poucas threads, sem deixar nenhuma parada esperando banco ou rede. Funciona muito bem quando todo o caminho é não bloqueante e vira um pesadelo quando alguém esconde um JDBC no meio.</p>
+    <div class="facts">
+      <div><b>~10 h</b><span>de estudo estimado</span></div>
+      <div><b>15</b><span>perguntas de entrevista</span></div>
+      <div><b>Júnior → Pleno</b><span>nível coberto</span></div>
+    </div>
+    <figure class="pic">
+      <div class="diagram"><div class="scroll">
+        <svg viewBox="0 0 900 300" role="img" aria-label="Comparação entre uma thread por requisição bloqueada e um event loop com poucas threads">
+          <text x="20" y="28" class="s-tb">Thread por requisição (Spring MVC clássico)</text>
+          <g>
+            <rect x="20" y="44" width="70" height="30" rx="6" class="s-hot"/><rect x="90" y="44" width="260" height="30" rx="0" class="s-warn"/><rect x="350" y="44" width="50" height="30" rx="6" class="s-hot"/>
+            <rect x="20" y="82" width="70" height="30" rx="6" class="s-hot"/><rect x="90" y="82" width="260" height="30" class="s-warn"/><rect x="350" y="82" width="50" height="30" rx="6" class="s-hot"/>
+            <rect x="20" y="120" width="70" height="30" rx="6" class="s-hot"/><rect x="90" y="120" width="260" height="30" class="s-warn"/><rect x="350" y="120" width="50" height="30" rx="6" class="s-hot"/>
+            <text x="220" y="64" text-anchor="middle" class="s-tc">thread parada esperando o banco</text>
+            <text x="220" y="102" text-anchor="middle" class="s-tc">thread parada esperando o antifraude</text>
+            <text x="220" y="140" text-anchor="middle" class="s-tc">thread parada esperando a rede</text>
+            <text x="210" y="176" text-anchor="middle" class="s-tm">1 thread presa por requisição durante toda a espera</text>
+          </g>
+          <text x="480" y="28" class="s-tb">Event loop (WebFlux + Netty)</text>
+          <circle cx="600" cy="130" r="72" class="s-mist"/>
+          <path d="M600 58A72 72 0 1 1 528 130" class="s-gline" stroke-width="5"/>
+          <path d="M524 120L528 132L538 124" class="s-gline" stroke-width="4"/>
+          <text x="600" y="124" text-anchor="middle" class="s-tb">Poucas threads</text>
+          <text x="600" y="146" text-anchor="middle" class="s-tm">~1 por núcleo de CPU</text>
+          <rect x="720" y="56" width="160" height="34" rx="8" class="s-box"/><text x="800" y="78" text-anchor="middle" class="s-t">req 1: pede saldo</text>
+          <rect x="720" y="100" width="160" height="34" rx="8" class="s-box"/><text x="800" y="122" text-anchor="middle" class="s-t">req 2: pede limite</text>
+          <rect x="720" y="144" width="160" height="34" rx="8" class="s-hot"/><text x="800" y="166" text-anchor="middle" class="s-t s-ton">req 1: saldo chegou</text>
+          <text x="690" y="216" text-anchor="middle" class="s-tm">A thread dispara a chamada e vai atender outra;</text>
+          <text x="690" y="236" text-anchor="middle" class="s-tm">quando a resposta chega, um evento continua o fluxo.</text>
+          <rect x="20" y="214" width="70" height="20" rx="5" class="s-hot"/><text x="100" y="229" class="s-tm">CPU trabalhando</text>
+          <rect x="230" y="214" width="70" height="20" rx="5" class="s-warn"/><text x="310" y="229" class="s-tm">esperando I/O</text>
+          <text x="20" y="276" class="s-t">Regra de ouro do lado direito: nada pode bloquear a thread do event loop.</text>
+        </svg>
+      </div></div>
+      <figcaption>À esquerda, cada requisição prende uma thread enquanto espera. À direita, poucas threads atendem muitas requisições porque ninguém espera parado.</figcaption>
+    </figure>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Seções"><div class="in scroll">
+  <a href="#porque">Por que importa</a>
+  <a href="#conceitos">Conceitos</a>
+  <a href="#operadores">Operadores</a>
+  <a href="#threads">Schedulers</a>
+  <a href="#webflux">WebFlux</a>
+  <a href="#vt">Virtual threads</a>
+  <a href="#exemplos">Exemplos práticos</a>
+  <a href="#armadilhas">Armadilhas</a>
+  <a href="#checklist">Checklist</a>
+  <a href="#perguntas">Perguntas</a>
+  <a href="#aulas">Aulas de universidades</a>
+  <a href="#fontes">Fontes</a>
+</div></nav>
+
+<main>
+<section class="sec" id="porque"><div class="in">
+  <h2>Reativo resolve espera, não cálculo</h2>
+  <div class="split">
+    <div>
+      <p>Um backend de banco passa a maior parte do tempo esperando: banco de dados, serviço de limites, antifraude, DICT. No modelo clássico, cada requisição ocupa uma thread durante toda essa espera. Com tráfego alto, o pool de threads acaba e as requisições fazem fila, mesmo com a CPU quase ociosa.</p>
+      <p>A programação reativa troca "esperar parado" por "avisar quando chegar". Você descreve um fluxo de dados (um pipeline) e o framework executa cada etapa quando o dado fica pronto. Ganha-se escala com poucos recursos; paga-se com código mais difícil de ler, depurar e testar.</p>
+      <div class="box analogy"><span class="tag">Analogia</span><p>Restaurante com um garçom por mesa: o garçom fica parado ao lado da mesa enquanto a cozinha prepara. Restaurante reativo: poucos garçons anotam pedidos, entregam na cozinha e vão atender outras mesas; a cozinha toca a campainha quando o prato fica pronto.</p></div>
+    </div>
+    <div>
+      <div class="box tip"><span class="tag">Na entrevista</span><p>Mostre que você sabe quando <b>não</b> usar. A própria documentação do Spring diz que, se uma aplicação Spring MVC funciona bem, não há motivo para trocar, e que com persistência bloqueante (JPA, JDBC) o MVC é a escolha natural. Com Java 21+, virtual threads resolvem boa parte do mesmo problema com código imperativo.</p></div>
+      <div class="box note"><span class="tag">Anote no caderno</span><ul>
+        <li>Reativo = não bloqueante + assíncrono + backpressure.</li>
+        <li>Nada acontece até alguém se inscrever (<code>subscribe</code>).</li>
+        <li>Um <code>block()</code> ou JDBC no event loop derruba a vantagem toda.</li>
+      </ul></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec" id="conceitos"><div class="in">
+  <h2>Conceitos fundamentais</h2>
+  <p class="kicker">Reactive Streams é a especificação; Project Reactor é a implementação que o Spring usa; WebFlux é o framework web em cima dela.</p>
+
+  <h3>Reactive Streams: quatro interfaces e um contrato</h3>
+  <dl class="terms">
+    <dt>Publisher</dt><dd>Fonte de dados que emite itens para quem se inscreve.</dd>
+    <dt>Subscriber</dt><dd>Quem consome. Recebe <code>onSubscribe</code>, depois zero ou mais <code>onNext</code>, e termina com <code>onComplete</code> ou <code>onError</code> (nunca os dois).</dd>
+    <dt>Subscription</dt><dd>O canal entre os dois. O Subscriber chama <code>request(n)</code> para dizer quantos itens aguenta receber.</dd>
+    <dt>Processor</dt><dd>É Publisher e Subscriber ao mesmo tempo; uma etapa intermediária.</dd>
+    <dt>Backpressure</dt><dd>O consumidor controla o ritmo pedindo n itens por vez. Evita que um produtor rápido afogue um consumidor lento. Desde o Java 9, as mesmas interfaces existem em <code>java.util.concurrent.Flow</code>.</dd>
+  </dl>
+
+  <figure class="diagram"><div class="scroll">
+    <svg viewBox="0 0 900 220" role="img" aria-label="Sequência de sinais entre Publisher e Subscriber com backpressure">
+      <defs><marker id="a17-1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="s-arrow"/></marker></defs>
+      <rect x="20" y="20" width="180" height="180" rx="14" class="s-hot"/>
+      <text x="110" y="104" text-anchor="middle" class="s-tb s-ton">Publisher</text>
+      <text x="110" y="126" text-anchor="middle" class="s-t s-ton">extrato do mês</text>
+      <rect x="700" y="20" width="180" height="180" rx="14" class="s-box"/>
+      <text x="790" y="104" text-anchor="middle" class="s-tb">Subscriber</text>
+      <text x="790" y="126" text-anchor="middle" class="s-tm">gera o PDF</text>
+      <path d="M210 46H690" class="s-line" marker-end="url(#a17-1)"/><text x="450" y="40" text-anchor="middle" class="s-t">1. onSubscribe(subscription)</text>
+      <path d="M690 82H210" class="s-gline" marker-end="url(#a17-1)"/><text x="450" y="76" text-anchor="middle" class="s-t">2. request(10): "aguento 10"</text>
+      <path d="M210 118H690" class="s-line" marker-end="url(#a17-1)"/><text x="450" y="112" text-anchor="middle" class="s-t">3. onNext × 10 lançamentos</text>
+      <path d="M690 154H210" class="s-gline" marker-end="url(#a17-1)"/><text x="450" y="148" text-anchor="middle" class="s-t">4. request(10) de novo</text>
+      <path d="M210 190H690" class="s-line s-dash" marker-end="url(#a17-1)"/><text x="450" y="184" text-anchor="middle" class="s-t">5. … onComplete ou onError</text>
+    </svg>
+  </div><figcaption>Backpressure: o consumidor pede o próximo lote só quando dá conta. As setas verdes são o consumidor controlando o ritmo.</figcaption></figure>
+
+  <h3>Mono e Flux</h3>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th></th><th>Mono&lt;T&gt;</th><th>Flux&lt;T&gt;</th></tr></thead>
+    <tbody>
+      <tr><th>Emite</th><td>0 ou 1 item</td><td>0 a N itens (pode ser infinito)</td></tr>
+      <tr><th>Equivale a</th><td><code>Optional</code> / <code>CompletableFuture</code> assíncrono</td><td><code>Stream</code> / <code>List</code> assíncrona</td></tr>
+      <tr><th>Exemplo de banco</th><td>Saldo de uma conta, resultado de um PIX</td><td>Lançamentos do extrato, eventos de cotação</td></tr>
+    </tbody>
+  </table></div>
+  <div class="box analogy"><span class="tag">Analogia</span><p>Um <code>Flux</code> é a receita de um bolo, não o bolo. Montar o pipeline (<code>map</code>, <code>filter</code>) só escreve a receita. O bolo só sai do forno quando alguém faz o pedido: o <code>subscribe</code>. No WebFlux, quem se inscreve é o próprio framework quando você devolve o <code>Mono</code> no controller.</p></div>
+
+  <h3>Cold x hot</h3>
+  <dl class="terms">
+    <dt>Cold</dt><dd>Cada assinante dispara a fonte do zero e recebe tudo. Ex.: um <code>WebClient.get()</code>: dois <code>subscribe</code> fazem duas chamadas HTTP. É o padrão no Reactor.</dd>
+    <dt>Hot</dt><dd>A fonte emite independentemente de assinantes; quem chega tarde perde o que passou. Ex.: um stream de cotações. Operadores como <code>share()</code> e <code>cache()</code> transformam cold em hot ou guardam o resultado.</dd>
+  </dl>
+  <div class="box warn"><span class="tag">Armadilha</span><p>Assinar duas vezes o mesmo <code>Mono</code> de "debitar conta" executa o débito duas vezes. Em código reativo, o pipeline é a operação.</p></div>
+</div></section>
+
+<section class="sec" id="operadores"><div class="in">
+  <h2>Operadores: 80% do trabalho está em dez deles</h2>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Operador</th><th>O que faz</th><th>Quando usar</th></tr></thead>
+    <tbody>
+      <tr><th><code>map</code></th><td>Transforma cada item de forma síncrona.</td><td>Converter entidade em DTO.</td></tr>
+      <tr><th><code>flatMap</code></th><td>Transforma cada item em outro Publisher e junta os resultados, <b>em paralelo e sem garantir ordem</b>.</td><td>Para cada transação, chamar o antifraude.</td></tr>
+      <tr><th><code>concatMap</code></th><td>Igual ao flatMap, mas um de cada vez, <b>preservando a ordem</b>.</td><td>Lançamentos que precisam ser aplicados em ordem.</td></tr>
+      <tr><th><code>flatMapSequential</code></th><td>Executa em paralelo, mas entrega na ordem original.</td><td>Paralelismo com resultado ordenado.</td></tr>
+      <tr><th><code>filter</code></th><td>Deixa passar só o que atende à condição.</td><td>Só lançamentos de débito.</td></tr>
+      <tr><th><code>zip</code></th><td>Combina vários Publishers e emite quando todos têm um valor.</td><td>Saldo + limite + score ao mesmo tempo.</td></tr>
+      <tr><th><code>switchIfEmpty</code></th><td>Troca por outra fonte se vier vazio.</td><td>Conta não encontrada → erro 404.</td></tr>
+      <tr><th><code>onErrorResume</code></th><td>Troca um erro por um Publisher alternativo.</td><td>Antifraude fora → resposta conservadora.</td></tr>
+      <tr><th><code>timeout</code></th><td>Gera erro se o item não chegar no prazo.</td><td>Nunca esperar um serviço externo para sempre.</td></tr>
+      <tr><th><code>retryWhen</code></th><td>Reinscreve após erro, com política (ex.: <code>Retry.backoff</code>).</td><td>Falhas transitórias de rede, só em operações idempotentes.</td></tr>
+    </tbody>
+  </table></div>
+  <div class="split">
+    <div>
+      <div class="box note"><span class="tag">Anote no caderno</span><ul>
+        <li><code>map</code> = função que devolve valor. <code>flatMap</code> = função que devolve Mono/Flux.</li>
+        <li>flatMap não garante ordem; concatMap garante e é sequencial.</li>
+        <li>Erro é um sinal terminal: depois de <code>onError</code>, o fluxo acabou.</li>
+      </ul></div>
+    </div>
+    <div>
+      <div class="box warn"><span class="tag">Armadilha</span><p>Usar <code>map</code> com uma função que devolve <code>Mono</code> gera um <code>Mono&lt;Mono&lt;T&gt;&gt;</code> que ninguém assina: a chamada interna nunca acontece e não aparece erro nenhum.</p></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec" id="threads"><div class="in">
+  <h2>Schedulers: em que thread o código roda</h2>
+  <p>Por padrão, o Reactor executa cada etapa na thread que emitiu o sinal, normalmente uma thread do event loop do Netty. Os schedulers mudam isso.</p>
+  <dl class="terms">
+    <dt>publishOn</dt><dd>Muda a thread das etapas <b>abaixo</b> dele no pipeline.</dd>
+    <dt>subscribeOn</dt><dd>Muda a thread onde a <b>fonte</b> começa a emitir, não importa onde ele aparece.</dd>
+    <dt>Schedulers.parallel()</dt><dd>Poucas threads, uma por núcleo. Para trabalho de CPU, nunca para bloquear.</dd>
+    <dt>Schedulers.boundedElastic()</dt><dd>Pool limitado e elástico, feito para isolar código bloqueante quando não há alternativa (uma biblioteca legada, um arquivo).</dd>
+  </dl>
+  <div class="layers">
+    <div class="hot"><b>Event loop</b><span>Recebe a requisição, roda operadores leves, dispara I/O não bloqueante. Nunca bloquear.</span></div>
+    <div><b>parallel</b><span>Cálculo pesado de CPU, como assinar um payload ou calcular tarifas em lote.</span></div>
+    <div class="dim"><b>boundedElastic</b><span>Válvula de escape para chamadas bloqueantes inevitáveis, isoladas com subscribeOn.</span></div>
+  </div>
+  <div class="code"><div class="code-h"><span>Java · isolando uma chamada bloqueante</span><button type="button">Copiar</button></div><pre><code class="language-java">// Biblioteca legada de um parceiro, só tem API bloqueante
+Mono&lt;Comprovante&gt; gerar(Pix pix) {
+    return Mono.fromCallable(() -&gt; legado.gerarComprovante(pix)) // não roda ainda
+               .subscribeOn(Schedulers.boundedElastic());        // roda fora do event loop
+}</code></pre></div>
+</div></section>
+
+<section class="sec" id="webflux"><div class="in">
+  <h2>Spring WebFlux: o mesmo Spring, outro motor</h2>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th></th><th>Spring MVC</th><th>Spring WebFlux</th></tr></thead>
+    <tbody>
+      <tr><th>Modelo</th><td>Servlet, bloqueante</td><td>Não bloqueante, Reactive Streams</td></tr>
+      <tr><th>Threads</th><td>Pool grande, uma por requisição</td><td>Event loop pequeno, ~uma por núcleo</td></tr>
+      <tr><th>Servidor padrão no Boot</th><td>Tomcat</td><td>Netty (também roda em Tomcat e Jetty)</td></tr>
+      <tr><th>Retorno do controller</th><td><code>Conta</code>, <code>ResponseEntity</code></td><td><code>Mono&lt;Conta&gt;</code>, <code>Flux&lt;Lancamento&gt;</code></td></tr>
+      <tr><th>Cliente HTTP</th><td>RestClient (ou WebClient)</td><td>WebClient</td></tr>
+      <tr><th>Acesso a dados</th><td>JDBC, JPA</td><td>R2DBC, drivers reativos (Mongo, Redis, Cassandra)</td></tr>
+      <tr><th>Depuração</th><td>Stack trace direto</td><td>Stack trace fragmentado; precisa de checkpoint</td></tr>
+    </tbody>
+  </table></div>
+  <h3>Duas formas de escrever endpoints</h3>
+  <p><b>Controllers anotados</b>: os mesmos <code>@RestController</code> e <code>@GetMapping</code> do MVC, mas devolvendo Mono ou Flux. <b>Endpoints funcionais</b>: <code>RouterFunction</code> e <code>HandlerFunction</code> declarando rotas como código, mais leve para microsserviços pequenos.</p>
+  <h3>R2DBC</h3>
+  <p>JDBC é bloqueante por definição, então não serve no mundo reativo. R2DBC é a especificação de acesso reativo a bancos relacionais (PostgreSQL, MySQL, Oracle, SQL Server). O Spring Data R2DBC oferece repositórios parecidos com os do JPA, mas sem lazy loading, sem cache de primeiro nível e sem mapeamento automático de relacionamentos: é mais simples e mais manual.</p>
+  <div class="box warn"><span class="tag">Armadilha</span><p>Usar Spring Data JPA dentro de uma aplicação WebFlux. Cada consulta bloqueia o event loop. Funciona em desenvolvimento com pouca carga e trava em produção.</p></div>
+</div></section>
+
+<section class="sec" id="vt"><div class="in">
+  <h2>Com virtual threads, ainda vale ir de reativo?</h2>
+  <p class="kicker">A pergunta que quase todo entrevistador faz desde o Java 21. Resposta honesta: depende, e na maioria dos CRUDs de banco, não.</p>
+  <p>Virtual threads (JEP 444, finais no Java 21) são threads baratas gerenciadas pela JVM. Quando uma delas bloqueia em I/O, a JVM a desmonta da thread do sistema operacional, que fica livre para outra. O resultado: código imperativo, com stack trace normal e JDBC comum, escalando para muitas requisições simultâneas. No Spring Boot, basta <code>spring.threads.virtual.enabled=true</code>. Desde o Java 24 (JEP 491), blocos <code>synchronized</code> também deixam de prender a thread de plataforma, que era a principal ressalva.</p>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Critério</th><th>MVC + virtual threads</th><th>WebFlux + Reactor</th></tr></thead>
+    <tbody>
+      <tr><th>Estilo de código</th><td class="y">Imperativo, fácil de ler</td><td class="n">Funcional, curva de aprendizado alta</td></tr>
+      <tr><th>Depuração</th><td class="y">Stack trace normal</td><td class="n">Precisa de checkpoint e ferramentas</td></tr>
+      <tr><th>Bibliotecas</th><td class="y">JDBC, JPA, tudo que já existe</td><td>Só drivers e clientes reativos</td></tr>
+      <tr><th>Backpressure</th><td class="n">Não tem nativo</td><td class="y">Faz parte do modelo</td></tr>
+      <tr><th>Streaming</th><td>Possível, mais manual</td><td class="y">Natural (SSE, WebSocket, Flux infinito)</td></tr>
+      <tr><th>Compor chamadas paralelas</th><td>Structured concurrency ou CompletableFuture</td><td class="y">zip, flatMap, timeout em uma linha</td></tr>
+    </tbody>
+  </table></div>
+  <div class="box tip"><span class="tag">Resposta modelo</span><p>"Para um serviço de API com banco relacional, eu começaria com Spring MVC e virtual threads: mesma escala para I/O, código mais simples e o time inteiro consegue manter. Iria de WebFlux em streaming de eventos, gateways com muitas chamadas paralelas, necessidade real de backpressure, ou quando a empresa já tem uma base reativa."</p></div>
+</div></section>
+
+<section class="sec tint" id="exemplos"><div class="in">
+  <h2>Exemplos práticos</h2>
+
+  <div class="example">
+    <h3>Exemplo 1: validar um PIX consultando três serviços em paralelo</h3>
+    <p>Antes de aprovar um PIX, o serviço precisa do saldo, do limite disponível e do score antifraude. Em sequência seriam 3 esperas somadas; em paralelo, a espera é a do mais lento.</p>
+    <ol class="steps">
+      <li><h4>Dispare as três chamadas sem bloquear</h4><p>Cada método devolve um Mono. Nada é executado até o zip se inscrever.</p></li>
+      <li><h4>Combine com zip, com timeout em cada uma</h4>
+        <div class="code"><div class="code-h"><span>Java · Reactor</span><button type="button">Copiar</button></div><pre><code class="language-java">public Mono&lt;Decisao&gt; validar(PixRequest req) {
+    Mono&lt;BigDecimal&gt; saldo  = contas.saldo(req.contaOrigem())
+                                    .timeout(Duration.ofMillis(300));
+    Mono&lt;BigDecimal&gt; limite = limites.disponivel(req.contaOrigem())
+                                    .timeout(Duration.ofMillis(300));
+    Mono&lt;Integer&gt; score     = antifraude.score(req)
+                                    .timeout(Duration.ofMillis(500))
+                                    // antifraude fora do ar: score conservador
+                                    .onErrorResume(e -&gt; Mono.just(SCORE_REVISAO_MANUAL));
+
+    // as três rodam ao mesmo tempo; zip espera todas
+    return Mono.zip(saldo, limite, score)
+               .map(t -&gt; regras.decidir(req, t.getT1(), t.getT2(), t.getT3()));
+}</code></pre></div></li>
+      <li><h4>Devolva o Mono no controller</h4><p>O WebFlux se inscreve e escreve a resposta quando o resultado chegar. Se saldo ou limite derem timeout, o erro sobe e vira 503 pelo tratador global, porque sem esses dados não dá para aprovar com segurança.</p></li>
+    </ol>
+  </div>
+
+  <div class="example">
+    <h3>Exemplo 2: endpoint e cliente HTTP reativos</h3>
+    <ol class="steps">
+      <li><h4>Controller anotado devolvendo Mono e Flux</h4>
+        <div class="code"><div class="code-h"><span>Java · Spring WebFlux</span><button type="button">Copiar</button></div><pre><code class="language-java">@RestController
+@RequestMapping("/contas/{id}")
+class ContaController {
+    @GetMapping
+    Mono&lt;ContaDto&gt; buscar(@PathVariable String id) {
+        return service.buscar(id)
+            .switchIfEmpty(Mono.error(new ContaNaoEncontrada(id))); // vira 404
+    }
+
+    // Server-Sent Events: o app recebe lançamentos conforme acontecem
+    @GetMapping(value = "/lancamentos/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    Flux&lt;Lancamento&gt; stream(@PathVariable String id) {
+        return service.lancamentosAoVivo(id);
+    }
+}</code></pre></div></li>
+      <li><h4>WebClient chamando o serviço de limites</h4>
+        <div class="code"><div class="code-h"><span>Java · WebClient</span><button type="button">Copiar</button></div><pre><code class="language-java">Mono&lt;BigDecimal&gt; disponivel(String conta) {
+    return webClient.get()
+        .uri("/limites/{conta}", conta)
+        .retrieve()
+        .bodyToMono(LimiteDto.class)
+        .map(LimiteDto::disponivel)
+        // GET é idempotente: pode tentar de novo em falha transitória
+        .retryWhen(Retry.backoff(2, Duration.ofMillis(100)));
+}</code></pre></div></li>
+    </ol>
+  </div>
+
+  <div class="example">
+    <h3>Exemplo 3: testar com StepVerifier</h3>
+    <p>Teste reativo não pode simplesmente chamar <code>block()</code> e comparar: você quer verificar a sequência de sinais, inclusive erros e timeouts.</p>
+    <ol class="steps">
+      <li><h4>Verifique valores e conclusão</h4>
+        <div class="code"><div class="code-h"><span>Java · reactor-test</span><button type="button">Copiar</button></div><pre><code class="language-java">@Test
+void aprovaQuandoSaldoLimiteEScoreOk() {
+    StepVerifier.create(validador.validar(pixDe(new BigDecimal("150.00"))))
+        .assertNext(d -&gt; assertThat(d.aprovado()).isTrue())
+        .verifyComplete();
+}
+
+@Test
+void falhaQuandoContaNaoExiste() {
+    StepVerifier.create(service.buscar("inexistente"))
+        .expectError(ContaNaoEncontrada.class)
+        .verify();
+}</code></pre></div></li>
+      <li><h4>Use tempo virtual para timeouts e retries</h4><p><code>StepVerifier.withVirtualTime(...)</code> com <code>thenAwait(Duration)</code> avança o relógio sem esperar de verdade, então um teste de timeout de 30 s roda em milissegundos.</p></li>
+    </ol>
+  </div>
+
+  <div class="example">
+    <h3>Exemplo 4: depurar um erro que "não tem stack trace"</h3>
+    <ol class="steps">
+      <li><h4>Entenda o problema</h4><p>Em código reativo, o stack trace mostra as entranhas do Reactor e do Netty, não a linha do seu serviço que montou o pipeline.</p></li>
+      <li><h4>Marque pontos com checkpoint</h4><p><code>.checkpoint("validar-pix")</code> adiciona uma descrição ao erro dizendo por onde ele passou, com custo baixo. Bom para deixar em produção nos pontos críticos.</p></li>
+      <li><h4>Em desenvolvimento, ligue o modo de montagem</h4><p><code>Hooks.onOperatorDebug()</code> registra onde cada operador foi montado, mas é caro. O <code>ReactorDebugAgent</code> (artefato reactor-tools) faz algo parecido instrumentando o bytecode, com custo bem menor.</p></li>
+      <li><h4>Use log() pontualmente</h4><p><code>.log()</code> imprime cada sinal (onSubscribe, request, onNext, onError). Ótimo para ver se algo foi assinado de fato. Não deixe em produção.</p></li>
+    </ol>
+  </div>
+</div></section>
+
+<section class="sec" id="armadilhas"><div class="in">
+  <h2>Armadilhas que derrubam produção</h2>
+  <div class="box warn"><span class="tag">block() no event loop</span><p>Chamar <code>.block()</code> dentro de um fluxo WebFlux trava a thread do Netty. Com poucas threads, bastam algumas requisições assim para o serviço inteiro parar. O Reactor até lança erro ao detectar block em thread não bloqueante, mas nem sempre detecta.</p></div>
+  <div class="box warn"><span class="tag">Nada acontece</span><p>Montar um Mono de "gravar auditoria" e não devolvê-lo nem encadeá-lo. Sem subscribe, a gravação nunca ocorre e nenhum erro aparece. Encadeie com <code>then</code>, <code>flatMap</code> ou <code>zipWith</code>.</p></div>
+  <div class="box warn"><span class="tag">Biblioteca bloqueante escondida</span><p>JDBC, JPA, SDK antigo, cliente SOAP, leitura de arquivo. Se não tiver versão reativa, isole com <code>subscribeOn(Schedulers.boundedElastic())</code> ou repense se WebFlux é a escolha certa.</p></div>
+  <div class="box warn"><span class="tag">ThreadLocal e MDC somem</span><p>Como a requisição troca de thread, o que está em ThreadLocal (MDC de log, contexto de segurança antigo) se perde. Use o <code>Context</code> do Reactor e a propagação automática do Micrometer Context Propagation.</p></div>
+  <div class="box warn"><span class="tag">retry em operação não idempotente</span><p><code>retryWhen</code> refaz a inscrição inteira. Se o pipeline envia um PIX, um retry depois de timeout pode enviar dois. Retry só com chave de idempotência ou em leitura.</p></div>
+</div></section>
+
+<section class="sec" id="checklist"><div class="in">
+  <h2>O que dominar antes da entrevista</h2>
+  <ul class="check">
+    <li>Explicar por que thread por requisição esgota com I/O lento.</li>
+    <li>Citar as 4 interfaces do Reactive Streams e o que é backpressure.</li>
+    <li>Diferenciar Mono e Flux com exemplos.</li>
+    <li>Explicar "nada acontece até o subscribe".</li>
+    <li>Diferenciar map, flatMap e concatMap.</li>
+    <li>Combinar chamadas paralelas com zip e timeout.</li>
+    <li>Explicar publishOn x subscribeOn e para que serve boundedElastic.</li>
+    <li>Dizer por que JPA não combina com WebFlux e o que é R2DBC.</li>
+    <li>Escrever um teste com StepVerifier.</li>
+    <li>Comparar MVC + virtual threads com WebFlux com trade-offs honestos.</li>
+    <li>Saber usar checkpoint e log para depurar.</li>
+  </ul>
+</div></section>
+
+<section class="sec tint" id="perguntas"><div class="in">
+  <h2>Perguntas para saber responder</h2>
+  <p class="kicker">Tente responder em voz alta antes de abrir. Marque "Sei responder" quando conseguir explicar sem olhar.</p>
+  <div class="qbar">
+    <div class="qmeter"><div class="track"><div class="fill"></div></div><p>0 de 15</p></div>
+    <button class="btn pri" id="q-random" type="button">Sortear uma pergunta</button>
+    <button class="btn" id="q-all" type="button">Abrir todas as respostas</button>
+    <button class="btn" id="q-reset" type="button">Zerar</button>
+  </div>
+  <div class="qlist">
+    <div class="q" id="q-17-1"><details><summary><span class="lvl">Júnior</span><span>O que é programação reativa e que problema ela resolve?</span></summary>
+      <div class="a"><p>É um modelo em que você descreve fluxos de dados assíncronos e não bloqueantes, e o código reage quando cada dado fica pronto. Resolve o desperdício de threads paradas esperando I/O: em vez de uma thread por requisição, poucas threads atendem muitas requisições. Inclui backpressure, para o consumidor controlar o ritmo. Não acelera cálculo de CPU; ajuda quando o gargalo é espera.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-17-2"><details><summary><span class="lvl">Júnior</span><span>Qual a diferença entre Mono e Flux?</span></summary>
+      <div class="a"><p>Mono emite zero ou um item e depois completa ou falha; Flux emite de zero a N itens, podendo ser infinito. Mono serve para "buscar uma conta" ou "resultado de um PIX"; Flux para "lançamentos do extrato" ou um stream de eventos. Os dois implementam Publisher do Reactive Streams.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-17-3"><details><summary><span class="lvl">Júnior</span><span>O que significa "nada acontece até o subscribe"?</span></summary>
+      <div class="a"><p>Montar o pipeline com operadores só descreve o que fazer; a execução começa quando alguém se inscreve. No WebFlux, o framework se inscreve no Mono devolvido pelo controller. Consequência prática: um Mono criado e não encadeado nem devolvido nunca executa, e dois subscribes executam duas vezes.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-17-4"><details><summary><span class="lvl">Júnior</span><span>O que é backpressure?</span></summary>
+      <div class="a"><p>É o mecanismo em que o consumidor diz ao produtor quantos itens consegue receber, via <code>request(n)</code> na Subscription. Evita que um produtor rápido estoure a memória de um consumidor lento. Exemplo: gerar o PDF de um extrato grande lendo os lançamentos em lotes em vez de carregar tudo de uma vez.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-17-5"><details><summary><span class="lvl">Júnior</span><span>Qual a diferença entre map e flatMap no Reactor?</span></summary>
+      <div class="a"><p><code>map</code> aplica uma função síncrona que devolve um valor. <code>flatMap</code> aplica uma função que devolve outro Publisher (Mono/Flux), se inscreve nele e achata o resultado. Para chamar outro serviço reativo a partir de cada item, é flatMap. Usar map nesse caso gera Mono&lt;Mono&lt;T&gt;&gt; e a chamada interna nunca roda.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-17-6"><details><summary><span class="lvl">Júnior</span><span>Quando usar Spring MVC e quando usar WebFlux?</span></summary>
+      <div class="a"><p>MVC quando a aplicação usa bibliotecas bloqueantes como JPA e JDBC, ou quando já funciona bem: é mais simples de escrever e depurar. WebFlux quando toda a pilha é não bloqueante, há muita concorrência de I/O, streaming ou necessidade de backpressure. A própria documentação do Spring recomenda não migrar algo que funciona só por moda.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-17-7"><details><summary><span class="lvl p">Pleno</span><span>flatMap, concatMap e flatMapSequential: qual a diferença?</span></summary>
+      <div class="a"><p>flatMap se inscreve nos Publishers internos em paralelo e emite os resultados na ordem em que chegam, sem garantir ordem. concatMap processa um por vez, mantendo a ordem, com menos vazão. flatMapSequential executa em paralelo mas reordena a saída na ordem original. Para aplicar lançamentos que dependem de ordem, concatMap; para enriquecer itens independentes, flatMap com concorrência limitada.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-17-8"><details><summary><span class="lvl p">Pleno</span><span>Qual a diferença entre publishOn e subscribeOn?</span></summary>
+      <div class="a"><p>subscribeOn define em que scheduler a fonte começa a emitir, afetando o pipeline desde a origem, não importa onde é colocado. publishOn troca a thread apenas das etapas depois dele. O uso típico de subscribeOn com boundedElastic é isolar uma chamada bloqueante inevitável; publishOn serve para mover o processamento pesado para outro pool no meio do fluxo.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-17-9"><details><summary><span class="lvl p">Pleno</span><span>Por que não usar JPA/JDBC com WebFlux, e o que usar no lugar?</span></summary>
+      <div class="a"><p>JDBC é bloqueante: cada consulta prende a thread até o banco responder. No WebFlux, as threads do event loop são poucas, então consultas bloqueantes travam todo o serviço sob carga. A alternativa é R2DBC com Spring Data R2DBC, ou drivers reativos de Mongo, Redis e Cassandra. Se o domínio depende muito de JPA, provavelmente MVC com virtual threads é a escolha melhor.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-17-10"><details><summary><span class="lvl p">Pleno</span><span>Com virtual threads no Java 21+, a programação reativa ficou obsoleta?</span></summary>
+      <div class="a"><p>Não obsoleta, mas bem menos necessária para APIs comuns. Virtual threads dão escala parecida para I/O mantendo código imperativo, JDBC e stack trace normal, o que reduz custo de manutenção. Reativo continua forte em streaming, backpressure, composição de muitas chamadas paralelas e em bases que já são reativas. Para um CRUD de banco novo, eu escolheria MVC com virtual threads e mediria.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-17-11"><details><summary><span class="lvl p">Pleno</span><span>Como chamar três serviços em paralelo e responder quando todos voltarem?</span></summary>
+      <div class="a"><p>Crio um Mono para cada chamada, cada um com seu timeout e, se fizer sentido, um fallback com onErrorResume, e combino com <code>Mono.zip</code>. O zip se inscreve nos três ao mesmo tempo e emite uma tupla quando todos têm valor; se um falhar sem fallback, o zip falha. O tempo total fica próximo do mais lento, não da soma.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-17-12"><details><summary><span class="lvl p">Pleno</span><span>Como tratar erros e retries num pipeline reativo?</span></summary>
+      <div class="a"><p>Erro é um sinal terminal. onErrorResume troca por um fluxo alternativo, onErrorReturn por um valor fixo, onErrorMap converte o tipo do erro. Para falhas transitórias, retryWhen com Retry.backoff e limite de tentativas, sempre com timeout. Retry refaz a inscrição inteira, então só em operações idempotentes ou com chave de idempotência, nunca num envio de PIX sem proteção.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-17-13"><details><summary><span class="lvl p">Pleno</span><span>Como você testa código reativo?</span></summary>
+      <div class="a"><p>Com StepVerifier do reactor-test: crio o verificador a partir do Publisher e declaro os sinais esperados (expectNext, assertNext, expectError, verifyComplete). Para timeouts e retries, uso withVirtualTime e thenAwait, que avançam o relógio virtualmente. Para controllers, WebTestClient. Evito block() nos testes porque esconde problemas de sinal e ordem.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-17-14"><details><summary><span class="lvl p">Pleno</span><span>Como depurar um erro em código reativo?</span></summary>
+      <div class="a"><p>O stack trace mostra o Reactor e o Netty, não onde o pipeline foi montado. Uso checkpoint("nome") nos pontos críticos, que custa pouco e pode ficar em produção. Em desenvolvimento, ReactorDebugAgent ou Hooks.onOperatorDebug para rastrear a montagem, e .log() para ver os sinais. Também verifico se o Mono foi realmente assinado.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-17-15"><details><summary><span class="lvl p">Pleno</span><span>O que acontece com MDC e contexto de segurança no WebFlux?</span></summary>
+      <div class="a"><p>Como a execução troca de thread ao longo do pipeline, valores em ThreadLocal se perdem. O Reactor tem o Context, um mapa imutável que viaja com a inscrição; o Spring Security reativo guarda a autenticação nele (ReactiveSecurityContextHolder). Para logs e tracing, a biblioteca Micrometer Context Propagation copia valores entre Context e ThreadLocal, e o Reactor pode fazer isso automaticamente.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+  </div>
+</div></section>
+
+<section class="sec tint" id="aulas"><div class="in">
+  <h2>Aulas de universidades para ir além</h2>
+  <p class="kicker">Material aberto de cursos universitários: notas de aula, slides e listas de exercícios. Os links levam ao site de cada instituição; nada aqui é cópia do conteúdo.</p>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Material</th><th>Instituição</th><th>Formato</th><th>O que estudar ali</th></tr></thead>
+    <tbody>
+      <tr><td><a href="https://graphsearch.epfl.ch/en/lecture/0_f31tww8s">Reactive Streams: semântica e back-pressure</a></td><td>EPFL (aula de Programming Reactive Systems)</td><td>Curso com vídeos e notas</td><td>Por que existe back-pressure e como produtor e consumidor se sincronizam: a teoria por trás de Mono, Flux e request(n).</td></tr>
+      <tr><td><a href="https://khatchad.commons.gc.cuny.edu/teaching/csci-49380-79526-fa-20/syllabus">Fundamentals of Reactive Programming Seminar</a></td><td>Hunter College, City University of New York</td><td>Programa de disciplina com leituras · 2020</td><td>Roteiro de tópicos e leituras acadêmicas sobre programação reativa e assíncrona, útil para ver o assunto além do Reactor.</td></tr>
+    </tbody>
+  </table></div>
+</div></section>
+
+<section class="sec" id="fontes"><div class="in">
+  <h2>Fontes para aprofundar</h2>
+  <ol class="src">
+    <li><a href="https://docs.spring.io/spring-framework/reference/web/webflux/new-framework.html">Spring WebFlux: Overview</a> <span>Spring Framework: por que existe, quando usar MVC ou WebFlux, modelo de concorrência</span></li>
+    <li><a href="https://docs.spring.io/spring-framework/reference/web/webflux.html">Spring WebFlux reference</a> <span>Spring Framework: controllers, endpoints funcionais, WebClient</span></li>
+    <li><a href="https://projectreactor.io/docs">Project Reactor documentation</a> <span>Reactor: Mono, Flux, schedulers, testes e depuração</span></li>
+    <li><a href="https://www.reactive-streams.org/">Reactive Streams</a> <span>Especificação: Publisher, Subscriber, Subscription, Processor</span></li>
+    <li><a href="https://docs.spring.io/spring-data/relational/reference/r2dbc.html">Spring Data R2DBC</a> <span>Spring: acesso reativo a bancos relacionais</span></li>
+    <li><a href="https://r2dbc.io/">R2DBC</a> <span>Especificação de conectividade reativa para bancos relacionais</span></li>
+    <li><a href="https://openjdk.org/jeps/444">JEP 444: Virtual Threads</a> <span>OpenJDK: virtual threads finais no Java 21</span></li>
+    <li><a href="https://openjdk.org/jeps/491">JEP 491: Synchronize Virtual Threads without Pinning</a> <span>OpenJDK: fim do pinning em synchronized no Java 24</span></li>
+  </ol>
+</div></section>
+</main>
+
+<nav class="pager" data-current="17"></nav>
+<footer class="foot">Trilha Backend Java · material de estudo. Confira versões e detalhes nas fontes oficiais.</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="trilha.js"></script>
+</body>
+</html>

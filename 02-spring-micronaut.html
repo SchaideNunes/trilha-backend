@@ -1,0 +1,820 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spring Boot e Micronaut</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="trilha.css">
+</head>
+<body data-mod="02">
+
+<header class="hero">
+  <nav class="line" data-current="02"><a href="index.html">← Trilha</a></nav>
+  <div class="in">
+    <h1>Spring Boot e Micronaut: o motor da sua API</h1>
+    <p class="lede">Quase todo serviço Java de banco roda em Spring Boot, e alguns em Micronaut. Saber o que o framework faz por você (injetar dependências, abrir transação, validar token) é o que separa um PIX que debita duas vezes de um que nunca falha.</p>
+    <div class="facts">
+      <div><b>~14 h</b><span>de estudo estimado</span></div>
+      <div><b>16</b><span>perguntas de entrevista</span></div>
+      <div><b>Boot 4.2 · MN 5</b><span>versões atuais (dez/2026)</span></div>
+    </div>
+    <figure class="pic">
+      <div class="diagram"><div class="scroll">
+        <svg viewBox="0 0 900 348" role="img" aria-label="Caminho de uma requisição PIX pelo Spring Boot: filtros de segurança, DispatcherServlet, controller, service transacional, repository e banco; erros vão para o RestControllerAdvice">
+          <defs>
+            <marker id="a02-1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="s-arrow"/></marker>
+            <marker id="a02-2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--coral)"/></marker>
+          </defs>
+          <rect x="10" y="40" width="130" height="80" rx="12" class="s-box"/>
+          <text x="75" y="75" text-anchor="middle" class="s-tb">Cliente</text>
+          <text x="75" y="97" text-anchor="middle" class="s-tm">app do banco</text>
+          <rect x="160" y="40" width="130" height="80" rx="12" class="s-box"/>
+          <text x="225" y="75" text-anchor="middle" class="s-tb">Filtros</text>
+          <text x="225" y="97" text-anchor="middle" class="s-tm">Security, JWT</text>
+          <rect x="310" y="40" width="130" height="80" rx="12" class="s-box"/>
+          <text x="375" y="75" text-anchor="middle" class="s-tb">Dispatcher</text>
+          <text x="375" y="97" text-anchor="middle" class="s-tm">Servlet</text>
+          <rect x="460" y="40" width="130" height="80" rx="12" class="s-hot"/>
+          <text x="525" y="75" text-anchor="middle" class="s-tb s-ton">Controller</text>
+          <text x="525" y="97" text-anchor="middle" class="s-t s-ton" style="font-size:13px">valida o DTO</text>
+          <rect x="610" y="40" width="130" height="80" rx="12" class="s-hot"/>
+          <text x="675" y="75" text-anchor="middle" class="s-tb s-ton">Service</text>
+          <text x="675" y="97" text-anchor="middle" class="s-t s-ton" style="font-size:13px">@Transactional</text>
+          <rect x="760" y="40" width="130" height="80" rx="12" class="s-hot"/>
+          <text x="825" y="75" text-anchor="middle" class="s-tb s-ton">Repository</text>
+          <text x="825" y="97" text-anchor="middle" class="s-t s-ton" style="font-size:13px">Spring Data JPA</text>
+          <path d="M140 80H156" class="s-line" marker-end="url(#a02-1)"/>
+          <path d="M290 80H306" class="s-line" marker-end="url(#a02-1)"/>
+          <path d="M440 80H456" class="s-line" marker-end="url(#a02-1)"/>
+          <path d="M590 80H606" class="s-line" marker-end="url(#a02-1)"/>
+          <path d="M740 80H756" class="s-line" marker-end="url(#a02-1)"/>
+          <rect x="760" y="190" width="130" height="80" rx="12" class="s-box"/>
+          <text x="825" y="225" text-anchor="middle" class="s-tb">PostgreSQL</text>
+          <text x="825" y="247" text-anchor="middle" class="s-tm">COMMIT/ROLLBACK</text>
+          <path d="M825 120V186" class="s-line" marker-end="url(#a02-1)"/>
+          <rect x="400" y="190" width="270" height="80" rx="12" class="s-warn"/>
+          <text x="535" y="225" text-anchor="middle" class="s-tb">@RestControllerAdvice</text>
+          <text x="535" y="247" text-anchor="middle" class="s-tm">exceção vira ProblemDetail</text>
+          <path d="M675 120V150L600 186" class="s-rline s-dash" marker-end="url(#a02-2)"/>
+          <path d="M400 230H75V124" class="s-rline s-dash" marker-end="url(#a02-2)"/>
+          <text x="100" y="220" class="s-tc">422 + application/problem+json</text>
+          <rect x="10" y="295" width="880" height="44" rx="10" class="s-mist"/>
+          <text x="450" y="323" text-anchor="middle" class="s-t">ApplicationContext (IoC): o Spring cria, configura e injeta todos esses beans na inicialização</text>
+          <text x="10" y="24" class="s-tm">caminho feliz em verde · erro em vermelho</text>
+        </svg>
+      </div></div>
+      <figcaption>Uma requisição POST /v1/pix atravessa os filtros de segurança antes de chegar ao seu código. Toda exceção que escapa do service volta ao cliente como um erro padronizado (RFC 9457).</figcaption>
+    </figure>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Seções"><div class="in scroll">
+  <a href="#porque">Por que importa</a>
+  <a href="#conceitos">Conceitos</a>
+  <a href="#transacoes">Transações</a>
+  <a href="#seguranca">Segurança</a>
+  <a href="#micronaut">Micronaut</a>
+  <a href="#exemplos">Exemplos práticos</a>
+  <a href="#armadilhas">Armadilhas</a>
+  <a href="#checklist">Checklist</a>
+  <a href="#perguntas">Perguntas</a>
+  <a href="#aulas">Aulas de universidades</a>
+  <a href="#fontes">Fontes</a>
+</div></nav>
+
+<main>
+<section class="sec" id="porque"><div class="in">
+  <h2>O framework faz metade do trabalho, e você responde pela metade que ele esconde</h2>
+  <div class="split">
+    <div>
+      <p>Spring Boot monta o servidor web, conecta no banco, abre e fecha transações, valida o token do usuário e expõe métricas, tudo com poucas anotações. Isso acelera muito, mas também esconde mecanismos. Quando um bug aparece em produção (um débito sem crédito, uma consulta que faz 300 idas ao banco, um endpoint aberto sem autenticação), quase sempre é porque alguém não sabia o que a anotação fazia de verdade.</p>
+      <p>Em banco, os pontos que mais caem em entrevista e em incidente são: <b>injeção de dependência</b>, <b>@Transactional</b> (propagação, rollback e proxy), <b>JPA</b> (N+1, lazy loading), <b>segurança com JWT</b> e <b>tratamento de erros</b>. Micronaut aparece em times que querem subir rápido em contêiner ou Lambda.</p>
+      <div class="box analogy"><span class="tag">Analogia</span><p>Pense numa agência bancária. Você (o service) não contrata o segurança, não compra o cofre nem liga para a transportadora de valores: o gerente geral (o container de IoC) entrega tudo montado quando a agência abre. Você só pede "preciso de um cofre" no seu construtor e ele aparece.</p></div>
+    </div>
+    <div>
+      <div class="box tip"><span class="tag">Na entrevista</span><p>Saiba contar, do começo ao fim, o que acontece entre a requisição HTTP chegar e o COMMIT no banco: filtro de segurança valida o JWT, o DispatcherServlet escolhe o controller, o Jackson desserializa o JSON, o Bean Validation valida, o proxy do @Transactional abre a transação, o Hibernate gera o SQL, e o advice converte exceções em resposta de erro.</p></div>
+      <h3>Versões que você vai encontrar</h3>
+      <ol class="tl">
+        <li><div class="v">3.5<small>Boot · 2025</small></div><div><h4>Último da linha 3.x</h4><p>Spring Framework 6.2. Ainda está em muitos sistemas. A recomendação oficial é migrar para 3.5 antes de ir para o 4.</p></div></li>
+        <li><div class="v">4.0<small>Boot · nov 2025</small></div><div><h4>Nova geração</h4><p>Spring Framework 7, Servlet 6.1 (Tomcat 11, Jetty 12.1), Jackson 3, starters modulares, JSpecify.</p></div></li>
+        <li class="hot"><div class="v">4.2<small>Boot · nov 2026</small></div><div><h4>Estável atual</h4><p>Spring Framework 7.1, Java 17 a 26, startup mais rápido em jar executável.</p></div></li>
+        <li><div class="v">5.x<small>Micronaut · 2026</small></div><div><h4>Micronaut 5</h4><p>GA em maio/2026 com base em Java 25, HTTP/3 estável e Jackson 3. A linha 4.x (Java 17+) ainda é comum.</p></div></li>
+      </ol>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec" id="conceitos"><div class="in">
+  <h2>Conceitos fundamentais: IoC, beans e o que o Boot configura por você</h2>
+  <p class="kicker">Primeiro o container que cria os objetos, depois o Boot que configura o container, depois as camadas onde o seu código vive.</p>
+
+  <h3>Inversão de controle e injeção de dependência</h3>
+  <div class="split">
+    <div>
+      <p>Sem IoC, cada classe cria as próprias dependências com <code>new</code>, e fica impossível trocar o banco de verdade por um falso no teste. Com IoC, quem cria e liga os objetos é o container (o <code>ApplicationContext</code>). A classe só declara do que precisa.</p>
+      <dl class="terms">
+        <dt>Bean</dt><dd>Objeto criado e gerenciado pelo container. Vira bean quem tem <code>@Component</code> (ou derivadas) ou quem é retornado por um método <code>@Bean</code> dentro de uma classe <code>@Configuration</code>.</dd>
+        <dt>Estereótipos</dt><dd><code>@Service</code>, <code>@Repository</code> e <code>@Controller</code>/<code>@RestController</code> são <code>@Component</code> com intenção explícita. <code>@Repository</code> ainda traduz exceções do banco para <code>DataAccessException</code>.</dd>
+        <dt>Injeção por construtor</dt><dd>Forma recomendada: campos <code>final</code>, objeto nunca nasce incompleto, fácil de testar com <code>new</code>. Com um único construtor, nem precisa de <code>@Autowired</code>.</dd>
+        <dt>@Qualifier e @Primary</dt><dd>Desempatam quando há dois beans do mesmo tipo (ex.: dois clientes de gateway de pagamento).</dd>
+      </dl>
+    </div>
+    <div>
+      <div class="code"><div class="code-h"><span>Java · injeção por construtor</span><button type="button">Copiar</button></div><pre><code class="language-java">@Service
+public class TarifaService {
+
+    private final ContaRepository contas;   // final: nunca nulo
+    private final Clock relogio;            // injetado: dá para fixar a data no teste
+
+    // um único construtor: o Spring injeta sozinho
+    public TarifaService(ContaRepository contas, Clock relogio) {
+        this.contas = contas;
+        this.relogio = relogio;
+    }
+}
+
+@Configuration
+class InfraConfig {
+    @Bean
+    Clock relogio() {                       // bean criado por método
+        return Clock.system(ZoneId.of("America/Sao_Paulo"));
+    }
+}</code></pre></div>
+    </div>
+  </div>
+
+  <h3>Escopos e ciclo de vida</h3>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Escopo</th><th>Quantas instâncias</th><th>Uso típico</th></tr></thead>
+    <tbody>
+      <tr><th>singleton (padrão)</th><td>Uma por ApplicationContext</td><td>Services, repositories, controllers. Devem ser sem estado.</td></tr>
+      <tr><th>prototype</th><td>Uma nova a cada injeção ou getBean</td><td>Objetos com estado de curta duração.</td></tr>
+      <tr><th>request</th><td>Uma por requisição HTTP</td><td>Dados da requisição corrente (raro em APIs stateless).</td></tr>
+      <tr><th>session</th><td>Uma por sessão HTTP</td><td>Apps com sessão; quase nunca em API com JWT.</td></tr>
+    </tbody>
+  </table></div>
+  <p>O ciclo de vida é: instanciar, injetar dependências, chamar <code>@PostConstruct</code>, envolver em proxies (transação, segurança, cache), usar, e no desligamento chamar <code>@PreDestroy</code>.</p>
+  <div class="box warn"><span class="tag">Armadilha</span><p>Como o bean é singleton, ele atende todas as requisições ao mesmo tempo. Um campo como <code>private BigDecimal saldoAtual</code> dentro de um service é compartilhado por todas as threads: dois clientes passam a ver o saldo um do outro. Estado mora em variáveis locais, no banco ou no cache, nunca em campo de bean.</p></div>
+
+  <h3>Spring Boot: autoconfiguração e starters</h3>
+  <div class="split">
+    <div>
+      <p><code>@SpringBootApplication</code> junta três anotações: <code>@Configuration</code>, <code>@ComponentScan</code> (procura beans no pacote da classe e abaixo) e <code>@EnableAutoConfiguration</code>. A autoconfiguração olha o que está no classpath e cria beans com condições como <code>@ConditionalOnClass</code> e <code>@ConditionalOnMissingBean</code>: se você tem o driver do PostgreSQL e não declarou um <code>DataSource</code>, o Boot cria um com HikariCP. Se você declarar o seu, o dele sai de cena.</p>
+      <p>Starters são dependências que trazem um conjunto coerente de bibliotecas. No Boot 4 eles ficaram menores e seguem o padrão <code>spring-boot-starter-&lt;tecnologia&gt;</code>: o antigo <code>spring-boot-starter-web</code> foi depreciado em favor de <code>spring-boot-starter-webmvc</code>, e Flyway e Liquibase ganharam starters próprios.</p>
+      <div class="box note"><span class="tag">Anote no caderno</span><ul><li>Autoconfiguração = beans criados por condição; o seu bean sempre vence o padrão.</li><li>Para ver o que foi configurado: rode com <code>--debug</code> e leia o relatório de condições.</li><li>Boot gera um jar executável com Tomcat embutido: <code>java -jar app.jar</code>.</li></ul></div>
+    </div>
+    <div class="layers">
+      <div class="hot"><b>Seu código</b><span>Controllers, services, entidades, regras do banco</span></div>
+      <div><b>Starters</b><span>webmvc, data-jpa, security, actuator, validation</span></div>
+      <div><b>Autoconfiguração</b><span>Beans criados por condição: DataSource, Jackson, Tomcat, filtros</span></div>
+      <div><b>Spring Framework 7</b><span>IoC, AOP (proxies), MVC, transações, JDBC</span></div>
+      <div class="dim"><b>JVM</b><span>Java 17 a 26 (Boot 4.2)</span></div>
+    </div>
+  </div>
+
+  <h3>Configuração por ambiente</h3>
+  <div class="split">
+    <div>
+      <p>As propriedades vêm de várias fontes com ordem de prioridade. As que mais importam: arquivo <code>application.yml</code> perde para variável de ambiente, que perde para argumento de linha de comando. Profiles ativam arquivos extras: com <code>prod</code> ativo, o Boot lê <code>application.yml</code> e depois <code>application-prod.yml</code>, que sobrescreve o primeiro.</p>
+      <p>Para ler configuração com tipo, use <code>@ConfigurationProperties</code> com um record. Senhas e chaves nunca vão para o yml versionado: entram por variável de ambiente ou por um cofre (AWS Secrets Manager, Vault).</p>
+    </div>
+    <div>
+      <div class="code"><div class="code-h"><span>YAML + Java</span><button type="button">Copiar</button></div><pre><code class="language-yaml"># application.yml
+pix:
+  limite-noturno: 1000.00
+  antifraude-url: http://antifraude:8080
+spring:
+  datasource:
+    url: jdbc:postgresql://db:5432/conta
+    password: ${DB_PASSWORD}   # vem do ambiente, não do Git</code></pre></div>
+      <div class="code"><div class="code-h"><span>Java</span><button type="button">Copiar</button></div><pre><code class="language-java">@ConfigurationProperties(prefix = "pix")
+@Validated
+public record PixProperties(
+    @NotNull BigDecimal limiteNoturno,   // liga com limite-noturno
+    @NotNull URI antifraudeUrl
+) {}
+// registre com @EnableConfigurationProperties(PixProperties.class)
+// ou @ConfigurationPropertiesScan na classe principal</code></pre></div>
+    </div>
+  </div>
+
+  <h3>Camadas, REST e validação</h3>
+  <div class="flow">
+    <div class="node"><b>Controller</b><small>Fala HTTP: rota, status, DTO de entrada e saída, @Valid. Sem regra de negócio.</small></div>
+    <div class="arr"><span>→</span></div>
+    <div class="node hot"><b>Service</b><small>Regra do banco: limite, saldo, idempotência. Define a transação.</small></div>
+    <div class="arr"><span>→</span></div>
+    <div class="node"><b>Repository</b><small>Persistência: Spring Data gera a implementação da interface.</small></div>
+    <div class="arr"><span>→</span></div>
+    <div class="node dim"><b>Banco</b><small>Tabelas, constraints, índices.</small></div>
+  </div>
+  <dl class="terms">
+    <dt>DTO</dt><dd>Objeto de entrada e saída da API, de preferência um <code>record</code>. Nunca devolva a entidade JPA: vaza campos internos e dispara lazy loading fora da transação.</dd>
+    <dt>Bean Validation</dt><dd><code>@NotBlank</code>, <code>@Positive</code>, <code>@Digits</code>, <code>@Size</code> no DTO e <code>@Valid</code> no parâmetro do controller. Falha vira 400 automaticamente.</dd>
+    <dt>Status HTTP</dt><dd>201 Created para criação (com header Location), 200 para leitura, 204 sem corpo, 400 entrada inválida, 401 sem token, 403 sem permissão, 404 não encontrado, 409 conflito (ex.: chave de idempotência em uso), 422 regra de negócio violada (saldo insuficiente).</dd>
+    <dt>Dinheiro</dt><dd>Sempre <code>BigDecimal</code> (ou centavos em <code>long</code>). <code>double</code> perde precisão: 0.1 + 0.2 dá 0.30000000000000004.</dd>
+  </dl>
+
+  <h3>Erros padronizados com ProblemDetail</h3>
+  <p>O Spring Framework implementa a RFC 9457 (Problem Details for HTTP APIs). Um <code>@RestControllerAdvice</code> com métodos <code>@ExceptionHandler</code> devolve <code>ProblemDetail</code>, e o Jackson escreve o corpo como <code>application/problem+json</code> com os campos <code>type</code>, <code>title</code>, <code>status</code>, <code>detail</code> e <code>instance</code>. Estendendo <code>ResponseEntityExceptionHandler</code>, as exceções do próprio Spring MVC (JSON mal formado, método não suportado) também saem nesse formato. O app do banco passa a tratar qualquer erro do mesmo jeito.</p>
+
+  <h3>Spring Data JPA e o problema N+1</h3>
+  <div class="split">
+    <div>
+      <p>Você declara <code>interface ContaRepository extends JpaRepository&lt;Conta, Long&gt;</code> e o Spring gera a implementação, incluindo consultas derivadas do nome do método (<code>findByClienteIdAndStatus</code>), <code>@Query</code> em JPQL e paginação com <code>Pageable</code>.</p>
+      <p>O N+1 acontece quando você carrega N contas com 1 consulta e, ao percorrer a lista, cada acesso a uma coleção LAZY dispara mais uma consulta. Com 300 contas, são 301 idas ao banco. Corrige-se com <code>JOIN FETCH</code>, <code>@EntityGraph</code>, projeção em DTO ou consultando direto pelo lado filho, paginado.</p>
+      <div class="box note"><span class="tag">Anote no caderno</span><ul><li><code>@OneToMany</code> e <code>@ManyToMany</code> são LAZY por padrão; <code>@ManyToOne</code> e <code>@OneToOne</code> são EAGER por padrão (mude para LAZY).</li><li><code>spring.jpa.open-in-view</code> vem ligado e o Boot avisa no log: desligue em APIs para não esconder N+1.</li><li>JOIN FETCH de coleção com paginação faz o Hibernate paginar em memória: pagine pelo lado filho.</li></ul></div>
+    </div>
+    <div>
+      <div class="flow">
+        <div class="node bad"><b>Sem fetch</b><small>1 consulta busca 300 contas</small></div>
+        <div class="arr"><span>→</span></div>
+        <div class="node bad"><b>+300 consultas</b><small>uma por conta ao ler lançamentos</small></div>
+      </div>
+      <div class="flow">
+        <div class="node hot"><b>JOIN FETCH</b><small>1 consulta traz contas e lançamentos juntos</small></div>
+        <div class="arr"><span>→</span></div>
+        <div class="node"><b>1 ida ao banco</b><small>mesmo resultado</small></div>
+      </div>
+      <p class="small">Para achar N+1: <code>logging.level.org.hibernate.SQL=debug</code> e conte as linhas de SQL por requisição.</p>
+    </div>
+  </div>
+
+  <h3>Actuator e observabilidade</h3>
+  <p>O starter de Actuator expõe endpoints operacionais: <code>/actuator/health</code> (no Boot 4 os grupos <code>liveness</code> e <code>readiness</code> vêm ligados por padrão, usados pelo Kubernetes), <code>/actuator/metrics</code> e <code>/actuator/prometheus</code> via Micrometer, e <code>/actuator/info</code>. O Boot 4 também trouxe o <code>spring-boot-starter-opentelemetry</code>, que exporta métricas e traces por OTLP. Exponha só o necessário e proteja o resto: um <code>/actuator/env</code> aberto já vazou credenciais em muitas empresas.</p>
+
+  <h3>Virtual threads no Spring Boot</h3>
+  <div class="split">
+    <div>
+      <p>Com Java 21 ou mais novo, <code>spring.threads.virtual.enabled=true</code> faz o Tomcat e os executores do Spring usarem virtual threads. Cada requisição bloqueada em I/O (JDBC, chamada HTTP ao antifraude) deixa de prender uma thread do sistema operacional, então o mesmo serviço atende muito mais requisições simultâneas que esperam I/O.</p>
+      <p>A documentação recomenda fortemente Java 24 ou mais novo, porque ali o <code>synchronized</code> deixou de "prender" a virtual thread na thread de plataforma.</p>
+    </div>
+    <div class="box warn"><span class="tag">Cuidados</span><ul><li>Propriedades de tamanho de pool de threads deixam de ter efeito.</li><li>Virtual threads são daemon: um app só com <code>@Scheduled</code> pode encerrar. Use <code>spring.main.keep-alive=true</code>.</li><li>Não acelera código que usa CPU; o ganho é em espera de I/O.</li><li>O pool de conexões do banco continua sendo o limite: 10 mil virtual threads disputando 20 conexões ainda esperam na fila.</li></ul></div>
+  </div>
+
+  <h3>O que mudou no Spring Boot 4</h3>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Mudança</th><th>O que significa para você</th></tr></thead>
+    <tbody>
+      <tr><th>Spring Framework 7 e Jakarta EE 11</th><td>Servlet 6.1, JPA 3.2, Validation 3.1, Hibernate 7. Tomcat 11 e Jetty 12.1; Undertow saiu.</td></tr>
+      <tr><th>Starters modulares</th><td><code>spring-boot-starter-webmvc</code> no lugar de <code>-web</code>; starters de teste por tecnologia; <code>spring-boot-starter-classic</code> como ponte.</td></tr>
+      <tr><th>Jackson 3</th><td>Pacotes mudam de <code>com.fasterxml.jackson</code> para <code>tools.jackson</code> (menos as anotações). Para customizar, declare um bean <code>JsonMapper</code>.</td></tr>
+      <tr><th>JSpecify</th><td>Anotações de nulidade padronizadas; ferramentas e Kotlin passam a acusar possíveis nulos.</td></tr>
+      <tr><th>Versionamento de API</th><td>Configurável por <code>spring.mvc.apiversion.*</code> (header, path, query).</td></tr>
+      <tr><th>HTTP Service Clients</th><td>Interface Java com <code>@HttpExchange</code> vira cliente HTTP pronto, configurado por propriedades.</td></tr>
+      <tr><th>Testes</th><td><code>@MockBean</code> e <code>@SpyBean</code> foram removidos: use <code>@MockitoBean</code> e <code>@MockitoSpyBean</code>.</td></tr>
+    </tbody>
+  </table></div>
+</div></section>
+
+<section class="sec" id="transacoes"><div class="in">
+  <h2>@Transactional é um proxy: entenda o proxy e você entende os bugs</h2>
+  <p class="kicker">É o assunto de Spring mais cobrado em entrevista de banco, porque um erro aqui vira dinheiro sumindo.</p>
+  <figure class="diagram"><div class="scroll">
+    <svg viewBox="0 0 900 300" role="img" aria-label="Sequência: o controller chama o proxy, o proxy abre a transação, chama o método real, e no fim faz commit ou rollback. Uma chamada interna via this não passa pelo proxy.">
+      <defs>
+        <marker id="a02-3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="s-arrow"/></marker>
+        <marker id="a02-4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--coral)"/></marker>
+      </defs>
+      <rect x="25" y="16" width="170" height="48" rx="10" class="s-box"/><text x="110" y="46" text-anchor="middle" class="s-tb">Controller</text>
+      <rect x="245" y="16" width="170" height="48" rx="10" class="s-hot"/><text x="330" y="46" text-anchor="middle" class="s-tb s-ton">Proxy do Spring</text>
+      <rect x="475" y="16" width="170" height="48" rx="10" class="s-box"/><text x="560" y="46" text-anchor="middle" class="s-tb">Service real</text>
+      <rect x="705" y="16" width="170" height="48" rx="10" class="s-box"/><text x="790" y="46" text-anchor="middle" class="s-tb">Banco</text>
+      <path d="M110 64V295M330 64V295M560 64V295M790 64V295" class="s-line s-dash" style="opacity:.4"/>
+      <path d="M110 100H326" class="s-line" marker-end="url(#a02-3)"/><text x="120" y="92" class="s-t">1. transferir(cmd)</text>
+      <path d="M330 135H786" class="s-gline" marker-end="url(#a02-3)"/><text x="340" y="127" class="s-t">2. BEGIN (pega conexão do pool)</text>
+      <path d="M330 170H556" class="s-line" marker-end="url(#a02-3)"/><text x="340" y="162" class="s-t">3. chama o método real</text>
+      <path d="M560 194H620V214H564" class="s-rline" marker-end="url(#a02-4)"/>
+      <text x="548" y="200" text-anchor="end" class="s-tc">this.auditar(): não passa</text>
+      <text x="548" y="216" text-anchor="end" class="s-tc">pelo proxy, sem transação nova</text>
+      <path d="M330 250H786" class="s-gline" marker-end="url(#a02-3)"/><text x="340" y="242" class="s-t">4. COMMIT, ou ROLLBACK se saiu RuntimeException</text>
+      <path d="M330 282H114" class="s-line s-dash" marker-end="url(#a02-3)"/><text x="120" y="274" class="s-tm">5. retorno ou exceção</text>
+    </svg>
+  </div><figcaption>Quem chama um bean recebe, na verdade, um proxy. É o proxy que abre e fecha a transação. Chamadas internas com <code>this</code> pulam o proxy.</figcaption></figure>
+
+  <div class="split">
+    <div>
+      <h3>As quatro regras que você precisa saber de cor</h3>
+      <dl class="terms">
+        <dt>Rollback padrão</dt><dd>Só <code>RuntimeException</code> e <code>Error</code> causam rollback. Exceção checked faz COMMIT. Para mudar: <code>@Transactional(rollbackFor = Exception.class)</code>.</dd>
+        <dt>Auto-invocação</dt><dd>No modo proxy (padrão), só chamadas que vêm de fora passam pelo proxy. Um método chamando outro <code>@Transactional</code> da mesma classe não abre nada novo. Solução: mover para outro bean.</dd>
+        <dt>Visibilidade</dt><dd>Use em métodos <code>public</code>. Desde o Framework 6, <code>protected</code> e de pacote também funcionam em proxies de classe; <code>private</code> nunca é interceptado.</dd>
+        <dt>Padrões</dt><dd>Propagação <code>REQUIRED</code> e isolamento <code>DEFAULT</code> (o do banco: READ COMMITTED no PostgreSQL).</dd>
+      </dl>
+    </div>
+    <div>
+      <h3>Propagação: o que acontece se já existe uma transação</h3>
+      <div class="tbl"><table class="stack">
+        <thead><tr><th>Tipo</th><th>Comportamento</th><th>Caso em banco</th></tr></thead>
+        <tbody>
+          <tr><th>REQUIRED</th><td>Entra na existente ou cria uma.</td><td>Débito e crédito na mesma transação.</td></tr>
+          <tr><th>REQUIRES_NEW</th><td>Suspende a atual e abre outra independente.</td><td>Gravar a tentativa de PIX recusado mesmo com rollback da operação.</td></tr>
+          <tr><th>MANDATORY</th><td>Exige transação ativa, senão erro.</td><td>Método de repositório que nunca deve rodar sozinho.</td></tr>
+          <tr><th>NESTED</th><td>Savepoint dentro da atual.</td><td>Desfazer só um passo de um lote.</td></tr>
+          <tr><th>SUPPORTS</th><td>Usa se existir; senão roda sem.</td><td>Leituras auxiliares.</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+  </div>
+  <div class="box analogy"><span class="tag">Analogia</span><p>O proxy é o caixa que abre o malote antes da operação e só lacra se tudo deu certo. Se você entra pela porta dos fundos (chamada com <code>this</code>), ninguém abre malote nenhum.</p></div>
+  <div class="box note"><span class="tag">Anote no caderno</span><ul><li><code>readOnly = true</code> em consultas: o Hibernate evita checagem de alterações e o driver pode rotear para réplica.</li><li>Transação curta: nada de chamada HTTP externa ou espera de fila dentro dela, porque a conexão do pool fica presa.</li><li>Concorrência no mesmo saldo: <code>@Version</code> (lock otimista) ou <code>SELECT ... FOR UPDATE</code> (lock pessimista).</li></ul></div>
+</div></section>
+
+<section class="sec" id="seguranca"><div class="in">
+  <h2>Spring Security: uma cadeia de filtros antes do seu controller</h2>
+  <div class="split">
+    <div>
+      <p>Toda requisição passa por uma <code>SecurityFilterChain</code> antes de chegar ao DispatcherServlet. Em APIs de banco o padrão é <b>stateless com JWT</b>: o app obtém um token num servidor de autorização (Keycloak, Cognito, Entra ID) e envia em <code>Authorization: Bearer &lt;token&gt;</code>. A API atua como <b>OAuth2 Resource Server</b>: não emite token, só valida.</p>
+      <p>Com <code>issuer-uri</code> configurado, na primeira requisição o Spring descobre o endereço das chaves públicas (JWKS), valida a assinatura, confere <code>exp</code>, <code>nbf</code> e <code>iss</code>, e transforma cada escopo em autoridade com prefixo <code>SCOPE_</code>. O <code>sub</code> do token vira o nome do usuário autenticado.</p>
+      <dl class="terms">
+        <dt>401 x 403</dt><dd>401: não sei quem você é (token ausente ou inválido). 403: sei quem é, mas não pode (falta o escopo).</dd>
+        <dt>CSRF</dt><dd>Protege apps com cookie de sessão. Em API stateless com Bearer token, desligar é aceitável; com cookie, nunca.</dd>
+        <dt>@PreAuthorize</dt><dd>Regra por método, ativada com <code>@EnableMethodSecurity</code>: <code>hasAuthority('SCOPE_pix:write')</code>.</dd>
+      </dl>
+    </div>
+    <div>
+      <div class="flow" style="flex-direction:column">
+        <div class="node"><b>App do banco</b><small>Faz login no servidor de autorização (OAuth2/OIDC)</small></div>
+        <div class="arr" style="text-align:center"><span style="display:inline-block;transform:rotate(90deg)">→</span></div>
+        <div class="node dim"><b>Servidor de autorização</b><small>Emite JWT assinado: sub, scope, exp, iss</small></div>
+        <div class="arr" style="text-align:center"><span style="display:inline-block;transform:rotate(90deg)">→</span></div>
+        <div class="node hot"><b>Resource Server (sua API)</b><small>Valida assinatura via JWKS, exp, iss e monta as autoridades SCOPE_</small></div>
+        <div class="arr" style="text-align:center"><span style="display:inline-block;transform:rotate(90deg)">→</span></div>
+        <div class="node"><b>@PreAuthorize</b><small>Libera o endpoint só com o escopo certo</small></div>
+      </div>
+    </div>
+  </div>
+  <div class="box tip"><span class="tag">Na entrevista</span><p>Se perguntarem "onde guardar o token no back-end?", a resposta é: em lugar nenhum. O resource server é stateless; cada requisição traz o token e a API só valida. Revogação imediata exige token curto (minutos) ou introspecção no servidor de autorização.</p></div>
+</div></section>
+
+<section class="sec" id="micronaut"><div class="in">
+  <h2>Micronaut resolve na compilação o que o Spring resolve na inicialização</h2>
+  <p class="kicker">Mesmas ideias (IoC, AOP, controllers, repositórios), momento diferente.</p>
+  <figure class="diagram"><div class="scroll">
+    <svg viewBox="0 0 900 230" role="img" aria-label="Linha do tempo: no Spring a maior parte do trabalho de montar os beans acontece ao iniciar; no Micronaut acontece na compilação, e a inicialização é curta.">
+      <defs><marker id="a02-5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="s-arrow"/></marker></defs>
+      <text x="20" y="66" class="s-tb">Spring</text><text x="20" y="84" class="s-tm">modo JVM padrão</text>
+      <rect x="170" y="44" width="130" height="52" rx="8" class="s-mist"/><text x="235" y="75" text-anchor="middle" class="s-t">compila</text>
+      <rect x="300" y="44" width="420" height="52" rx="8" class="s-box"/><text x="510" y="75" text-anchor="middle" class="s-t">inicia: escaneia classpath, reflexão, cria proxies</text>
+      <rect x="720" y="44" width="110" height="52" rx="8" class="s-hot"/><text x="775" y="75" text-anchor="middle" class="s-tb s-ton">pronto</text>
+      <text x="20" y="146" class="s-tb">Micronaut</text><text x="20" y="164" class="s-tm">mesmo na JVM</text>
+      <rect x="170" y="124" width="390" height="52" rx="8" class="s-box"/><text x="365" y="155" text-anchor="middle" class="s-t">compila e gera definições de beans</text>
+      <rect x="560" y="124" width="80" height="52" rx="8" class="s-mist"/><text x="600" y="155" text-anchor="middle" class="s-t">inicia</text>
+      <rect x="640" y="124" width="110" height="52" rx="8" class="s-hot"/><text x="695" y="155" text-anchor="middle" class="s-tb s-ton">pronto</text>
+      <path d="M170 206H870" class="s-line" marker-end="url(#a02-5)"/><text x="870" y="198" text-anchor="end" class="s-tm">tempo</text>
+    </svg>
+  </div><figcaption>Fora de escala. O Spring também oferece processamento AOT e native image; a diferença é o modelo padrão de cada um.</figcaption></figure>
+
+  <div class="split">
+    <div>
+      <dl class="terms">
+        <dt>DI na compilação</dt><dd>Annotation processors leem suas anotações (<code>@Singleton</code>, <code>@Inject</code>, <code>@Controller</code>) e geram as classes que montam os beans. Sem reflexão em tempo de execução nem proxies dinâmicos: inicia rápido e usa pouca memória.</dd>
+        <dt>Micronaut Data</dt><dd>Repositórios parecidos com Spring Data, mas a consulta de <code>findByClienteId</code> é gerada e validada na compilação. Erro de nome de campo quebra o build, não a produção.</dd>
+        <dt>Cliente HTTP declarativo</dt><dd>Interface com <code>@Client</code> e <code>@Get</code>/<code>@Post</code>: o Micronaut gera a implementação.</dd>
+        <dt>Serialização</dt><dd>Micronaut Serialization é o padrão desde a versão 4: DTOs precisam de <code>@Serdeable</code>, porque nada é descoberto por reflexão.</dd>
+        <dt>GraalVM Native Image</dt><dd>Compila a aplicação para um executável nativo sob a premissa de mundo fechado: tudo que roda precisa ser conhecido no build. Inicia em milissegundos e usa uma fração da memória; em troca, o build é mais lento e reflexão dinâmica exige metadados.</dd>
+      </dl>
+    </div>
+    <div>
+      <div class="box analogy"><span class="tag">Analogia</span><p>Spring é a agência que monta as mesas e liga os computadores toda manhã quando abre as portas. Micronaut monta tudo na noite anterior: de manhã é só acender a luz. Ótimo quando você abre e fecha agências o tempo todo (Lambda, autoscaling agressivo).</p></div>
+      <div class="box note"><span class="tag">Anote no caderno</span><ul><li>Micronaut 5 (mai/2026): Java 25 como base, HTTP/3 estável no Netty, APIs programáticas de retry e circuit breaker.</li><li>Spring Boot 4 também gera native image, com GraalVM 25 ou mais novo.</li><li>Na prática de mercado brasileiro, Spring tem muito mais vagas; Micronaut é diferencial.</li></ul></div>
+    </div>
+  </div>
+
+  <h3>Spring Boot x Micronaut</h3>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Critério</th><th>Spring Boot</th><th>Micronaut</th></tr></thead>
+    <tbody>
+      <tr><th>Quando monta os beans</th><td>Na inicialização (scan, reflexão, proxies). AOT opcional.</td><td>Na compilação (annotation processors).</td></tr>
+      <tr><th>Startup e memória na JVM</th><td>Mais lento e mais pesado.</td><td class="y">Mais rápido e mais leve.</td></tr>
+      <tr><th>Native image</th><td>Suportado (Spring AOT + GraalVM 25+).</td><td class="y">Pensado para isso desde o início.</td></tr>
+      <tr><th>Ecossistema</th><td class="y">Enorme: Security, Batch, Cloud, Kafka, Modulith, AI.</td><td>Menor, mas cobre AWS, Kafka, Data, Security.</td></tr>
+      <tr><th>Mercado de trabalho</th><td class="y">Padrão de fato em bancos e fintechs.</td><td>Nichos: serverless, serviços pequenos.</td></tr>
+      <tr><th>Dados</th><td>Spring Data JPA: consultas montadas na inicialização.</td><td>Micronaut Data: consultas geradas e checadas no build.</td></tr>
+      <tr><th>Cliente HTTP declarativo</th><td><code>@HttpExchange</code> (HTTP Service Clients).</td><td><code>@Client</code>.</td></tr>
+      <tr><th>Versão atual (dez/2026)</th><td>Boot 4.2, Framework 7.1, Java 17+.</td><td>5.x, Java 25 (linha 4.x em Java 17+).</td></tr>
+      <tr><th>Vence quando</th><td>Time grande, muita integração, contratação fácil.</td><td>Cold start importa: AWS Lambda, escalar e desligar rápido.</td></tr>
+    </tbody>
+  </table></div>
+</div></section>
+
+<section class="sec tint" id="exemplos"><div class="in">
+  <h2>Exemplos práticos</h2>
+  <p class="kicker">Cenários de banco, do jeito que aparecem em teste técnico.</p>
+
+  <div class="example">
+    <h3>Exemplo 1: endpoint de envio de PIX com camadas, validação e erro padronizado</h3>
+    <p>Objetivo: <code>POST /v1/pix</code> que valida a entrada, debita a conta numa transação, é idempotente e devolve erros no formato RFC 9457.</p>
+    <ol class="steps">
+      <li><h4>DTO de entrada com Bean Validation</h4><p>Record imutável. O <code>idempotencyKey</code> vem do app para que um reenvio (rede caiu, usuário tocou duas vezes) não debite de novo.</p>
+        <div class="code"><div class="code-h"><span>Java</span><button type="button">Copiar</button></div><pre><code class="language-java">public record PixRequest(
+    @NotBlank String chaveDestino,
+    @NotNull @Positive @Digits(integer = 15, fraction = 2) BigDecimal valor,
+    @NotBlank @Size(max = 64) String idempotencyKey
+) {}</code></pre></div>
+      </li>
+      <li><h4>Controller: só HTTP</h4><p>Recebe, valida com <code>@Valid</code>, pega o cliente do token e devolve 201 com Location.</p>
+        <div class="code"><div class="code-h"><span>Java</span><button type="button">Copiar</button></div><pre><code class="language-java">@RestController
+@RequestMapping("/v1/pix")
+public class PixController {
+
+    private final PixService service;
+
+    public PixController(PixService service) {
+        this.service = service;
+    }
+
+    @PostMapping
+    @PreAuthorize("hasAuthority('SCOPE_pix:write')")
+    public ResponseEntity&lt;PixResponse&gt; enviar(@Valid @RequestBody PixRequest req,
+                                              @AuthenticationPrincipal Jwt jwt) {
+        PixResponse resp = service.enviar(jwt.getSubject(), req);
+        return ResponseEntity.created(URI.create("/v1/pix/" + resp.id())).body(resp);
+    }
+}</code></pre></div>
+      </li>
+      <li><h4>Service: regra e transação</h4><p>Tudo dentro de uma transação. <code>SaldoInsuficienteException</code> estende <code>RuntimeException</code>, então dispara rollback.</p>
+        <div class="code"><div class="code-h"><span>Java</span><button type="button">Copiar</button></div><pre><code class="language-java">@Service
+public class PixService {
+
+    private final ContaRepository contas;
+    private final PixRepository pixRepo;
+
+    public PixService(ContaRepository contas, PixRepository pixRepo) {
+        this.contas = contas;
+        this.pixRepo = pixRepo;
+    }
+
+    @Transactional
+    public PixResponse enviar(String clienteId, PixRequest req) {
+        // idempotência: mesma chave devolve o mesmo resultado, sem novo débito
+        Optional&lt;Pix&gt; existente = pixRepo.findByIdempotencyKey(req.idempotencyKey());
+        if (existente.isPresent()) {
+            return PixResponse.de(existente.get());
+        }
+        Conta origem = contas.findByClienteId(clienteId)
+            .orElseThrow(() -&gt; new ContaNaoEncontradaException(clienteId));
+
+        origem.debitar(req.valor());   // lança SaldoInsuficienteException
+        Pix pix = pixRepo.save(Pix.pendente(origem, req));
+        return PixResponse.de(pix);    // COMMIT ao sair do método
+    }
+}</code></pre></div>
+        <p class="small">Uma constraint UNIQUE em <code>idempotency_key</code> no banco garante a idempotência mesmo se duas requisições iguais chegarem ao mesmo tempo.</p>
+      </li>
+      <li><h4>Advice: exceção vira ProblemDetail</h4>
+        <div class="code"><div class="code-h"><span>Java</span><button type="button">Copiar</button></div><pre><code class="language-java">@RestControllerAdvice
+public class ErrosApi extends ResponseEntityExceptionHandler {
+
+    @ExceptionHandler(SaldoInsuficienteException.class)
+    public ProblemDetail saldoInsuficiente(SaldoInsuficienteException ex) {
+        ProblemDetail pd = ProblemDetail.forStatusAndDetail(
+            HttpStatus.UNPROCESSABLE_ENTITY, "Saldo insuficiente para o valor solicitado");
+        pd.setTitle("Saldo insuficiente");
+        pd.setType(URI.create("https://api.exemplo.com/erros/saldo-insuficiente"));
+        return pd;
+    }
+}</code></pre></div>
+        <div class="code"><div class="code-h"><span>Resposta · application/problem+json</span><button type="button">Copiar</button></div><pre><code class="language-json">{
+  "type": "https://api.exemplo.com/erros/saldo-insuficiente",
+  "title": "Saldo insuficiente",
+  "status": 422,
+  "detail": "Saldo insuficiente para o valor solicitado",
+  "instance": "/v1/pix"
+}</code></pre></div>
+      </li>
+      <li><h4>Teste de fatia web</h4><p><code>@WebMvcTest</code> sobe só a camada web; o service vira mock. No Boot 4, use <code>@MockitoBean</code>.</p>
+        <div class="code"><div class="code-h"><span>Java</span><button type="button">Copiar</button></div><pre><code class="language-java">@WebMvcTest(PixController.class)
+class PixControllerTest {
+
+    @Autowired MockMvc mvc;
+    @MockitoBean PixService service;
+
+    @Test
+    void recusaValorNegativo() throws Exception {
+        mvc.perform(post("/v1/pix").with(jwt().authorities(new SimpleGrantedAuthority("SCOPE_pix:write")))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {"chaveDestino":"ana@email.com","valor":-10,"idempotencyKey":"k-1"}
+                    """))
+           .andExpect(status().isBadRequest());   // @Positive barrou
+    }
+}</code></pre></div>
+      </li>
+    </ol>
+  </div>
+
+  <div class="example">
+    <h3>Exemplo 2: o extrato que fazia 301 consultas</h3>
+    <p>Relatório de contas de uma agência com seus lançamentos ficou lento em produção. Diagnóstico e correção.</p>
+    <ol class="steps">
+      <li><h4>Reproduza e conte as consultas</h4><p>Ligue o log de SQL em ambiente de teste e veja uma consulta para as contas e uma para cada conta.</p>
+        <div class="code"><div class="code-h"><span>Java · o código lento</span><button type="button">Copiar</button></div><pre><code class="language-java">@Entity
+public class Conta {
+    @Id Long id;
+    String agencia;
+    @OneToMany(mappedBy = "conta")          // LAZY por padrão
+    List&lt;Lancamento&gt; lancamentos;
+}
+
+List&lt;Conta&gt; contas = contaRepository.findByAgencia("0001");   // 1 consulta
+for (Conta c : contas) {
+    total = total.add(somar(c.getLancamentos()));             // +1 consulta por conta
+}</code></pre></div>
+      </li>
+      <li><h4>Traga tudo numa consulta</h4>
+        <div class="code"><div class="code-h"><span>Java</span><button type="button">Copiar</button></div><pre><code class="language-java">public interface ContaRepository extends JpaRepository&lt;Conta, Long&gt; {
+
+    // opção A: JPQL com JOIN FETCH
+    @Query("select distinct c from Conta c left join fetch c.lancamentos where c.agencia = :agencia")
+    List&lt;Conta&gt; buscarComLancamentos(String agencia);
+
+    // opção B: EntityGraph, sem escrever JPQL
+    @EntityGraph(attributePaths = "lancamentos")
+    List&lt;Conta&gt; findByAgencia(String agencia);
+}</code></pre></div>
+      </li>
+      <li><h4>Para o extrato do cliente, pagine pelo lado filho</h4><p>Fetch de coleção com paginação faz o Hibernate paginar em memória. Consulte lançamentos direto, paginado e projetado em DTO.</p>
+        <div class="code"><div class="code-h"><span>Java</span><button type="button">Copiar</button></div><pre><code class="language-java">public interface LancamentoRepository extends JpaRepository&lt;Lancamento, Long&gt; {
+
+    // projeção: só as colunas que a tela usa
+    Page&lt;ExtratoItem&gt; findByContaIdOrderByDataDesc(Long contaId, Pageable pagina);
+}
+
+public record ExtratoItem(LocalDate data, String descricao, BigDecimal valor) {}
+
+// uso: lancamentos.findByContaIdOrderByDataDesc(id, PageRequest.of(0, 50))</code></pre></div>
+      </li>
+      <li><h4>Desligue o open-in-view</h4><p>Com ele ligado, o lazy loading funciona até na serialização do JSON e esconde o N+1. Desligado, o erro aparece no teste.</p>
+        <div class="code"><div class="code-h"><span>YAML</span><button type="button">Copiar</button></div><pre><code class="language-yaml">spring:
+  jpa:
+    open-in-view: false
+logging:
+  level:
+    org.hibernate.SQL: debug   # só em dev/teste</code></pre></div>
+      </li>
+    </ol>
+  </div>
+
+  <div class="example">
+    <h3>Exemplo 3: protegendo a API com JWT</h3>
+    <ol class="steps">
+      <li><h4>Dependência e configuração</h4><p>No Boot 4 o starter se chama <code>spring-boot-starter-security-oauth2-resource-server</code> (no 3.x era <code>spring-boot-starter-oauth2-resource-server</code>).</p>
+        <div class="code"><div class="code-h"><span>YAML</span><button type="button">Copiar</button></div><pre><code class="language-yaml">spring:
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: https://auth.exemplo.com/realms/banco   # tem que bater com o "iss" do token</code></pre></div>
+      </li>
+      <li><h4>Cadeia de filtros stateless</h4>
+        <div class="code"><div class="code-h"><span>Java</span><button type="button">Copiar</button></div><pre><code class="language-java">@Configuration
+@EnableMethodSecurity
+public class SegurancaConfig {
+
+    @Bean
+    SecurityFilterChain api(HttpSecurity http) throws Exception {
+        http
+            .csrf(csrf -&gt; csrf.disable())   // sem cookie de sessão: só Bearer token
+            .sessionManagement(s -&gt; s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+            .authorizeHttpRequests(auth -&gt; auth
+                .requestMatchers("/actuator/health/**").permitAll()
+                .anyRequest().authenticated())
+            .oauth2ResourceServer(o -&gt; o.jwt(Customizer.withDefaults()));
+        return http.build();
+    }
+}</code></pre></div>
+      </li>
+      <li><h4>Autorização por escopo</h4><p>Token com <code>"scope": "pix:write extrato:read"</code> gera as autoridades <code>SCOPE_pix:write</code> e <code>SCOPE_extrato:read</code>. O <code>@PreAuthorize</code> do Exemplo 1 devolve 403 para quem não tem o escopo.</p></li>
+      <li><h4>Teste os três casos</h4><p>Sem token: 401. Token sem escopo: 403. Token correto: 201. Esses três testes são o mínimo para qualquer endpoint que movimenta dinheiro.</p></li>
+    </ol>
+  </div>
+
+  <div class="example">
+    <h3>Exemplo 4: o mesmo PIX em Micronaut</h3>
+    <ol class="steps">
+      <li><h4>Controller e DTO</h4><p>Repare no <code>@Serdeable</code>: sem reflexão, o Micronaut precisa saber na compilação quais classes serializar.</p>
+        <div class="code"><div class="code-h"><span>Java</span><button type="button">Copiar</button></div><pre><code class="language-java">@Serdeable
+public record PixRequest(@NotBlank String chaveDestino,
+                         @NotNull @Positive BigDecimal valor,
+                         @NotBlank String idempotencyKey) {}
+
+@Controller("/v1/pix")
+public class PixController {
+
+    private final PixService service;
+
+    public PixController(PixService service) {   // injeção por construtor, gerada no build
+        this.service = service;
+    }
+
+    @Post
+    @Status(HttpStatus.CREATED)
+    public PixResponse enviar(@Body @Valid PixRequest req) {
+        return service.enviar(req);
+    }
+}</code></pre></div>
+      </li>
+      <li><h4>Repositório com consulta gerada na compilação</h4>
+        <div class="code"><div class="code-h"><span>Java</span><button type="button">Copiar</button></div><pre><code class="language-java">@JdbcRepository(dialect = Dialect.POSTGRES)
+public interface ContaRepository extends CrudRepository&lt;Conta, Long&gt; {
+    Optional&lt;Conta&gt; findByClienteId(String clienteId);   // nome errado = build quebra
+}</code></pre></div>
+      </li>
+      <li><h4>Cliente HTTP declarativo para o antifraude</h4>
+        <div class="code"><div class="code-h"><span>Java</span><button type="button">Copiar</button></div><pre><code class="language-java">@Client(id = "antifraude")   // URL em micronaut.http.services.antifraude.url
+public interface AntifraudeClient {
+    @Post("/v1/analises")
+    Analise analisar(@Body PixRequest req);
+}</code></pre></div>
+      </li>
+      <li><h4>Gere o executável nativo</h4><p>Com GraalVM instalada e o plugin Gradle do Micronaut, o binário sai em <code>build/native/nativeCompile/</code>.</p>
+        <div class="code"><div class="code-h"><span>Terminal</span><button type="button">Copiar</button></div><pre><code class="language-bash">./gradlew nativeCompile          # executável nativo
+./gradlew dockerBuildNative      # imagem de contêiner com o nativo</code></pre></div>
+      </li>
+    </ol>
+  </div>
+</div></section>
+
+<section class="sec" id="armadilhas"><div class="in">
+  <h2>Armadilhas que derrubam produção</h2>
+  <div class="split">
+    <div>
+      <div class="box warn"><span class="tag">Auto-invocação do @Transactional</span><p><code>processarLote()</code> chama <code>this.processarPix()</code> anotado com <code>REQUIRES_NEW</code>. O proxy não intercepta, então um erro no décimo PIX desfaz os nove anteriores. Mova o método para outro bean.</p></div>
+      <div class="box warn"><span class="tag">Exceção checked não faz rollback</span><p>Um <code>throws IOException</code> no meio da transferência leva a COMMIT do débito sem o crédito. Use exceções de negócio que estendem <code>RuntimeException</code> ou <code>rollbackFor</code>.</p></div>
+      <div class="box warn"><span class="tag">Chamada externa dentro da transação</span><p>Esperar 3 segundos pelo antifraude com a transação aberta prende uma conexão do pool. Com tráfego alto o pool esgota e o serviço inteiro para. Chame antes, ou depois via evento.</p></div>
+    </div>
+    <div>
+      <div class="box warn"><span class="tag">Estado em bean singleton</span><p>Campo mutável num <code>@Service</code> é compartilhado entre threads. Vira vazamento de dados entre clientes, o pior tipo de incidente num banco.</p></div>
+      <div class="box warn"><span class="tag">Entidade JPA como resposta</span><p>Serializar a entidade expõe campos internos (hash, flags de antifraude), dispara N+1 e <code>LazyInitializationException</code>. Responda sempre com DTO.</p></div>
+      <div class="box warn"><span class="tag">Actuator e segredos expostos</span><p><code>management.endpoints.web.exposure.include=*</code> em produção abre <code>env</code>, <code>heapdump</code> e <code>configprops</code>. Exponha só health, info, metrics e prometheus, e proteja.</p></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec" id="checklist"><div class="in">
+  <h2>O que dominar antes da entrevista</h2>
+  <ul class="check">
+    <li>Explicar IoC e DI e por que injeção por construtor é a recomendada.</li>
+    <li>Dizer o que <code>@SpringBootApplication</code> faz e como a autoconfiguração decide criar um bean.</li>
+    <li>Configurar profiles e <code>@ConfigurationProperties</code> com record, sem segredos no Git.</li>
+    <li>Montar controller, service e repository com DTOs record e Bean Validation.</li>
+    <li>Padronizar erros com <code>@RestControllerAdvice</code> e <code>ProblemDetail</code>.</li>
+    <li>Explicar o proxy do <code>@Transactional</code>, auto-invocação e regra de rollback.</li>
+    <li>Escolher entre <code>REQUIRED</code> e <code>REQUIRES_NEW</code> com um caso real.</li>
+    <li>Detectar e corrigir N+1 com JOIN FETCH, EntityGraph ou projeção.</li>
+    <li>Configurar um Resource Server JWT e diferenciar 401 de 403.</li>
+    <li>Saber quando ligar virtual threads e o que limita o ganho.</li>
+    <li>Citar três mudanças do Spring Boot 4 que afetam migração.</li>
+    <li>Comparar Spring e Micronaut e dizer quando cada um vence.</li>
+  </ul>
+</div></section>
+
+<section class="sec tint" id="perguntas"><div class="in">
+  <h2>Perguntas para saber responder</h2>
+  <p class="kicker">Tente responder em voz alta antes de abrir. Marque "Sei responder" quando conseguir explicar sem olhar.</p>
+  <div class="qbar">
+    <div class="qmeter"><div class="track"><div class="fill"></div></div><p>0 de 16</p></div>
+    <button class="btn pri" id="q-random" type="button">Sortear uma pergunta</button>
+    <button class="btn" id="q-all" type="button">Abrir todas as respostas</button>
+    <button class="btn" id="q-reset" type="button">Zerar</button>
+  </div>
+  <div class="qlist">
+    <div class="q" id="q-02-1">
+      <details><summary><span class="lvl">Júnior</span><span>O que são inversão de controle e injeção de dependência? Por que preferir injeção por construtor?</span></summary>
+        <div class="a"><p>Inversão de controle significa que a classe não cria as próprias dependências; um container (o ApplicationContext) cria os objetos e os entrega. Injeção de dependência é o mecanismo dessa entrega. Por construtor é a forma recomendada porque os campos podem ser <code>final</code>, o objeto nunca existe pela metade, as dependências ficam explícitas e no teste basta um <code>new PixService(repoFalso)</code>, sem subir o Spring. Muitos parâmetros no construtor também denunciam que a classe faz coisa demais.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-02-2">
+      <details><summary><span class="lvl">Júnior</span><span>Qual a diferença entre @Component, @Service, @Repository e @RestController?</span></summary>
+        <div class="a"><p>Todas registram a classe como bean; as três últimas são especializações de <code>@Component</code> que documentam a intenção da camada. <code>@Repository</code> tem um efeito extra: exceções específicas do banco são traduzidas para a hierarquia <code>DataAccessException</code> do Spring. <code>@RestController</code> é <code>@Controller</code> mais <code>@ResponseBody</code>, então o retorno dos métodos vira o corpo da resposta (JSON).</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-02-3">
+      <details><summary><span class="lvl">Júnior</span><span>O que a anotação @SpringBootApplication faz e como funciona a autoconfiguração?</span></summary>
+        <div class="a"><p>Ela combina <code>@Configuration</code>, <code>@ComponentScan</code> (procura beans no pacote da classe principal e subpacotes) e <code>@EnableAutoConfiguration</code>. A autoconfiguração são classes de configuração com condições, como <code>@ConditionalOnClass</code> (a biblioteca está no classpath?) e <code>@ConditionalOnMissingBean</code> (o desenvolvedor já declarou um?). Por isso adicionar o driver do PostgreSQL já cria um DataSource, e declarar o seu próprio bean desliga o padrão. O relatório de condições aparece rodando com <code>--debug</code>.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-02-4">
+      <details><summary><span class="lvl">Júnior</span><span>Qual o escopo padrão de um bean e qual cuidado isso exige?</span></summary>
+        <div class="a"><p>Singleton: uma instância por ApplicationContext, compartilhada por todas as requisições e threads. Por isso services e controllers devem ser sem estado: nada de campo mutável guardando dado de cliente, porque duas requisições simultâneas escreveriam no mesmo campo. Estado de requisição vai em variáveis locais, parâmetros, banco ou cache. Outros escopos existem (prototype, request, session), mas são exceção em APIs.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-02-5">
+      <details><summary><span class="lvl">Júnior</span><span>Como você padroniza as respostas de erro de uma API Spring?</span></summary>
+        <div class="a"><p>Com um <code>@RestControllerAdvice</code> contendo métodos <code>@ExceptionHandler</code> para cada exceção de negócio, devolvendo <code>ProblemDetail</code>, que segue a RFC 9457 e sai como <code>application/problem+json</code> com type, title, status, detail e instance. Estender <code>ResponseEntityExceptionHandler</code> faz as exceções internas do Spring MVC (JSON inválido, validação) saírem no mesmo formato. Assim o app trata todo erro igual e o controller fica limpo, sem try/catch.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-02-6">
+      <details><summary><span class="lvl">Júnior</span><span>Como ter configurações diferentes em dev, homologação e produção?</span></summary>
+        <div class="a"><p>Com profiles: <code>application.yml</code> tem o comum e <code>application-prod.yml</code> sobrescreve o que muda quando o profile <code>prod</code> está ativo (por <code>SPRING_PROFILES_ACTIVE</code>, por exemplo). Variáveis de ambiente e argumentos de linha de comando têm prioridade maior que os arquivos, o que permite injetar valores no deploy. Segredos não ficam em arquivo versionado: vêm do ambiente ou de um cofre como AWS Secrets Manager. Para ler com tipo e validação, uso <code>@ConfigurationProperties</code> com record.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-02-7">
+      <details><summary><span class="lvl p">Pleno</span><span>Como o @Transactional funciona por baixo dos panos?</span></summary>
+        <div class="a"><p>O Spring cria um proxy em volta do bean (AOP). Quem injeta o service recebe o proxy. Ao chamar um método anotado, o interceptor de transação pega uma conexão, abre a transação conforme a propagação, chama o método real e, no retorno, faz COMMIT; se sair <code>RuntimeException</code> ou <code>Error</code>, faz ROLLBACK. A conexão fica associada à thread durante a transação, por isso o repositório usa a mesma. Consequências práticas: chamadas internas com <code>this</code> não passam pelo proxy, e métodos <code>private</code> nunca são interceptados.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-02-8">
+      <details><summary><span class="lvl p">Pleno</span><span>Por que um método @Transactional chamado de dentro da mesma classe não abre transação?</span></summary>
+        <div class="a"><p>Porque a transação é aplicada pelo proxy, e a chamada <code>this.metodo()</code> acontece dentro do objeto real, sem passar por ele. A documentação do Spring diz isso explicitamente: no modo proxy só chamadas externas são interceptadas. Soluções: mover o método para outro bean (a mais limpa), usar <code>TransactionTemplate</code> para controle programático, ou usar o modo AspectJ, que tece o código. Num lote de PIX, isso decide se uma falha desfaz só um item ou o lote inteiro.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-02-9">
+      <details><summary><span class="lvl p">Pleno</span><span>Uma exceção checked lançada dentro de um método @Transactional faz rollback?</span></summary>
+        <div class="a"><p>Não. Por padrão só <code>RuntimeException</code> e <code>Error</code> causam rollback; exceção checked faz COMMIT do que já foi feito. Para mudar, uso <code>@Transactional(rollbackFor = Exception.class)</code> ou, melhor, modelo as exceções de negócio como unchecked. Desde o Spring 6.2 dá para mudar o padrão globalmente com <code>@EnableTransactionManagement(rollbackOn = ALL_EXCEPTIONS)</code>. Em transferência, esse detalhe é a diferença entre débito sem crédito e operação consistente.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-02-10">
+      <details><summary><span class="lvl p">Pleno</span><span>Explique REQUIRED e REQUIRES_NEW com um caso de banco.</span></summary>
+        <div class="a"><p><code>REQUIRED</code> (padrão) entra na transação existente ou cria uma: débito e crédito de uma transferência ficam juntos e caem juntos. <code>REQUIRES_NEW</code> suspende a transação atual e abre uma independente, que faz COMMIT ou ROLLBACK sozinha. Caso clássico: registrar a tentativa de PIX recusada pelo antifraude para auditoria; a operação principal faz rollback, mas o registro precisa ficar. Cuidado: <code>REQUIRES_NEW</code> usa uma segunda conexão do pool ao mesmo tempo, e só funciona se o método estiver em outro bean.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-02-11">
+      <details><summary><span class="lvl p">Pleno</span><span>O que é o problema N+1 e como você resolve?</span></summary>
+        <div class="a"><p>É quando uma consulta traz N registros e, ao acessar uma associação LAZY de cada um, o Hibernate faz mais uma consulta por registro: N+1 idas ao banco. Detecto ligando o log de SQL ou com métricas de consultas por requisição. Resolvo com <code>JOIN FETCH</code> em JPQL, <code>@EntityGraph</code>, projeção em DTO com só as colunas necessárias, ou <code>@BatchSize</code> para buscar em lotes. Com paginação, evito fetch de coleção e consulto pelo lado filho. Também desligo <code>open-in-view</code> para o problema aparecer no teste.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-02-12">
+      <details><summary><span class="lvl p">Pleno</span><span>Como uma API Spring valida um JWT? Qual a diferença entre 401 e 403?</span></summary>
+        <div class="a"><p>Configurada como OAuth2 Resource Server com <code>issuer-uri</code>, a API descobre o endpoint de chaves públicas (JWKS) do emissor, valida a assinatura do token e as claims <code>exp</code>, <code>nbf</code> e <code>iss</code>, e converte os escopos em autoridades <code>SCOPE_xxx</code>. Ela não guarda sessão: cada requisição traz o Bearer token. 401 é falha de autenticação (sem token, token expirado ou assinatura inválida); 403 é falha de autorização (o usuário é conhecido, mas não tem o escopo exigido pelo <code>@PreAuthorize</code>).</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-02-13">
+      <details><summary><span class="lvl p">Pleno</span><span>Quando você habilitaria virtual threads no Spring Boot e quais cuidados teria?</span></summary>
+        <div class="a"><p>Em serviços que passam a maior parte do tempo esperando I/O (JDBC, chamadas HTTP), com Java 21 ou mais novo, de preferência 24+, via <code>spring.threads.virtual.enabled=true</code>. Ganha-se concorrência sem programação reativa. Cuidados: o pool de conexões do banco continua sendo o gargalo; propriedades de tamanho de pool de threads deixam de valer; virtual threads são daemon (use <code>spring.main.keep-alive</code> em apps só com tarefas agendadas); e em Java 21 a 23 blocos <code>synchronized</code> com I/O podem prender a thread de plataforma. Não acelera processamento de CPU.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-02-14">
+      <details><summary><span class="lvl p">Pleno</span><span>Spring Boot ou Micronaut: como você escolheria?</span></summary>
+        <div class="a"><p>Spring Boot quando o time é grande, precisa de muita integração pronta (Security, Batch, Cloud, Kafka) e quer facilidade de contratação, que é o caso da maioria dos bancos. Micronaut quando tempo de inicialização e memória pesam no custo: AWS Lambda, serviços que escalam e desligam o tempo todo, contêineres pequenos. O Micronaut monta os beans na compilação, sem reflexão, e nasceu pensando em native image. Também cito que o Spring tem AOT e native image, então a diferença diminuiu, mas o modelo padrão de cada um continua diferente.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-02-15">
+      <details><summary><span class="lvl p">Pleno</span><span>Como o Micronaut inicia tão rápido? Quais os prós e contras do GraalVM Native Image?</span></summary>
+        <div class="a"><p>Annotation processors geram, na compilação, as classes que criam e injetam os beans, aplicam AOP e até as consultas do Micronaut Data. Na inicialização não há scan de classpath nem reflexão, só carregar o que foi gerado. Native image compila tudo para um executável sob a premissa de mundo fechado: inicia em milissegundos, usa pouca memória e reduz superfície de ataque. Em troca, o build é demorado e exige toolchain nativa, reflexão e proxies dinâmicos precisam de metadados, e o desempenho de pico pode diferir do JIT da JVM.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-02-16">
+      <details><summary><span class="lvl p">Pleno</span><span>O que muda ao migrar de Spring Boot 3 para 4?</span></summary>
+        <div class="a"><p>Primeiro migro para 3.5 e removo tudo que está depreciado, como recomenda o guia oficial. No 4 entram Spring Framework 7 e Jakarta EE 11 (Servlet 6.1, Hibernate 7), Jackson 3 com pacotes <code>tools.jackson</code>, starters modulares (<code>spring-boot-starter-webmvc</code> no lugar de <code>-web</code>), anotações JSpecify de nulidade e remoção do Undertow. Nos testes, <code>@MockBean</code> vira <code>@MockitoBean</code>. Também ganham-se versionamento de API nativo, HTTP Service Clients e starter de OpenTelemetry. Com boa cobertura de testes a migração é previsível; sem ela, arriscada.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec tint" id="aulas"><div class="in">
+  <h2>Aulas de universidades para ir além</h2>
+  <p class="kicker">Material aberto de cursos universitários: notas de aula, slides e listas de exercícios. Os links levam ao site de cada instituição; nada aqui é cópia do conteúdo.</p>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Material</th><th>Instituição</th><th>Formato</th><th>O que estudar ali</th></tr></thead>
+    <tbody>
+      <tr><td><a href="https://jcs.ep.jhu.edu/ejava-springboot/coursedocs/index.html">Enterprise Java with Spring Boot (notas de aula completas em HTML e PDF)</a></td><td>Johns Hopkins University (Engineering for Professionals)</td><td>PDF de notas</td><td>Notas de aula e laboratórios com Java 21 e Spring Boot 3: configuração, APIs REST, Spring Data com bancos relacionais e MongoDB, Spring Security, testes e Docker.</td></tr>
+    </tbody>
+  </table></div>
+</div></section>
+
+<section class="sec" id="fontes"><div class="in">
+  <h2>Fontes para aprofundar</h2>
+  <ol class="src">
+    <li><a href="https://spring.io/blog/2025/11/20/spring-boot-4-0-0-available-now/">Spring Boot 4.0.0 available now</a> <span>spring.io, anúncio oficial da nova geração</span></li>
+    <li><a href="https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-4.0-Release-Notes">Spring Boot 4.0 Release Notes</a> <span>GitHub do projeto, novidades e versões de dependências</span></li>
+    <li><a href="https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-4.0-Migration-Guide">Spring Boot 4.0 Migration Guide</a> <span>GitHub do projeto, starters renomeados, Jackson 3, @MockitoBean</span></li>
+    <li><a href="https://spring.io/blog/2026/10/23/spring-boot-4-2-0-RC1-available-now/">Spring Boot 4.2.0-RC1</a> <span>spring.io, novidades da linha 4.2</span></li>
+    <li><a href="https://docs.spring.io/spring-framework/reference/data-access/transaction/declarative/annotations.html">Using @Transactional</a> <span>Spring Framework Reference, rollback, propagação e auto-invocação</span></li>
+    <li><a href="https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-ann-rest-exceptions.html">Error Responses (RFC 9457)</a> <span>Spring Framework Reference, ProblemDetail e ErrorResponse</span></li>
+    <li><a href="https://docs.spring.io/spring-boot/reference/features/external-config.html">Externalized Configuration</a> <span>Spring Boot Reference, precedência de propriedades e profiles</span></li>
+    <li><a href="https://docs.spring.io/spring-boot/reference/features/spring-application.html">SpringApplication: Virtual Threads</a> <span>Spring Boot Reference, propriedade e cuidados</span></li>
+    <li><a href="https://docs.spring.io/spring-security/reference/servlet/oauth2/resource-server/jwt.html">OAuth 2.0 Resource Server JWT</a> <span>Spring Security Reference, validação do token e escopos</span></li>
+    <li><a href="https://micronaut.io/2026/05/20/micronaut-framework-5-0-0-released/">Micronaut Framework 5.0.0 Released</a> <span>micronaut.io, baselines e novidades do Micronaut 5</span></li>
+    <li><a href="https://docs.micronaut.io/5.1.x/core/">Micronaut Core documentation</a> <span>micronaut.io, guia de referência</span></li>
+    <li><a href="https://www.graalvm.org/latest/reference-manual/native-image/">Native Image</a> <span>graalvm.org, mundo fechado, benefícios e configuração</span></li>
+  </ol>
+</div></section>
+</main>
+
+<nav class="pager" data-current="02"></nav>
+<footer class="foot">Trilha Backend Java · material de estudo. Confira versões e detalhes nas fontes oficiais.</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="trilha.js"></script>
+</body>
+</html>

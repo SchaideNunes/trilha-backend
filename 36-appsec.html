@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AppSec avançado</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="trilha.css">
+</head>
+<body data-mod="36">
+
+<header class="hero">
+  <nav class="line" data-current="36"><a href="index.html">← Trilha</a></nav>
+  <div class="in">
+    <h1>AppSec avançado: pensar como quem ataca a sua API</h1>
+    <p class="lede">O módulo <a href="11-seguranca.html" style="color:inherit">Segurança de código</a> mostrou o OWASP Top 10. Aqui vem o que separa quem conhece a lista de quem protege um banco: checklist verificável (ASVS), as falhas típicas de API, os ataques de servidor (SSRF, desserialização, XXE), threat modeling e os riscos novos de aplicações com IA.</p>
+    <div class="facts">
+      <div><b>~14 h</b><span>de estudo estimado</span></div>
+      <div><b>16</b><span>perguntas de entrevista</span></div>
+      <div><b>Júnior → Sênior</b><span>nível coberto</span></div>
+    </div>
+    <figure class="pic">
+      <div class="diagram"><div class="scroll">
+        <svg viewBox="0 0 900 300" role="img" aria-label="Fronteiras de confiança de uma API de PIX e os ataques em cada uma">
+          <defs><marker id="a36-1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="s-arrow"/></marker></defs>
+          <rect x="250" y="20" width="420" height="250" rx="16" class="s-mist" stroke-dasharray="8 6"/>
+          <text x="460" y="44" text-anchor="middle" class="s-tm">fronteira de confiança: a rede do banco</text>
+          <rect x="20" y="110" width="150" height="70" rx="12" class="s-box"/>
+          <text x="95" y="140" text-anchor="middle" class="s-tb">App / parceiro</text>
+          <text x="95" y="162" text-anchor="middle" class="s-tm">entrada não confiável</text>
+          <path d="M170 145H282" class="s-line" marker-end="url(#a36-1)"/>
+          <text x="226" y="132" text-anchor="middle" class="s-tc">BOLA, injeção</text>
+          <rect x="290" y="105" width="170" height="80" rx="12" class="s-hot"/>
+          <text x="375" y="140" text-anchor="middle" class="s-tb s-ton">API de PIX</text>
+          <text x="375" y="162" text-anchor="middle" class="s-t s-ton">Spring Boot</text>
+          <path d="M460 125H540" class="s-line" marker-end="url(#a36-1)"/>
+          <path d="M460 165H540" class="s-line" marker-end="url(#a36-1)"/>
+          <rect x="548" y="70" width="110" height="56" rx="10" class="s-box"/><text x="603" y="103" text-anchor="middle" class="s-t">Banco de dados</text>
+          <rect x="548" y="150" width="110" height="56" rx="10" class="s-box"/><text x="603" y="183" text-anchor="middle" class="s-t">Serviço interno</text>
+          <text x="500" y="110" text-anchor="middle" class="s-tc">SQLi</text>
+          <text x="500" y="230" text-anchor="middle" class="s-tc">SSRF pela API</text>
+          <path d="M658 178H760" class="s-rline s-dash" marker-end="url(#a36-1)"/>
+          <rect x="768" y="150" width="120" height="56" rx="10" class="s-warn"/><text x="828" y="176" text-anchor="middle" class="s-t">metadados</text><text x="828" y="194" text-anchor="middle" class="s-tm">da nuvem</text>
+          <rect x="290" y="210" width="170" height="44" rx="10" class="s-box"/><text x="375" y="237" text-anchor="middle" class="s-t">LLM do atendimento</text>
+          <text x="375" y="282" text-anchor="middle" class="s-tc">prompt injection</text>
+        </svg>
+      </div></div>
+      <figcaption>Todo dado que atravessa uma fronteira de confiança é suspeito. Os nomes em vermelho são os ataques típicos em cada travessia.</figcaption>
+    </figure>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Seções"><div class="in scroll">
+  <a href="#porque">Por que importa</a>
+  <a href="#asvs">ASVS</a>
+  <a href="#api">API Top 10</a>
+  <a href="#injecao">Injeções</a>
+  <a href="#servidor">SSRF, desserialização, XXE</a>
+  <a href="#xss">XSS e CSP</a>
+  <a href="#threat">Threat modeling</a>
+  <a href="#llm">IA e LLM</a>
+  <a href="#exemplos">Exemplos práticos</a>
+  <a href="#armadilhas">Armadilhas</a>
+  <a href="#checklist">Checklist</a>
+  <a href="#perguntas">Perguntas</a>
+  <a href="#aulas">Aulas de universidades</a>
+  <a href="#fontes">Fontes</a>
+</div></nav>
+
+<main>
+<section class="sec" id="porque"><div class="in">
+  <h2>Por que AppSec é a porta de entrada de quem vem do backend</h2>
+  <div class="niveis"><span class="lvl">Júnior</span><span class="lvl p">Pleno</span><span class="lvl s">Sênior</span></div>
+  <div class="split">
+    <div>
+      <p>No levantamento de vagas de segurança desta trilha, AppSec e DevSecOps somaram quase metade das 23 vagas. O motivo é simples: a maior parte dos incidentes em banco digital começa numa API, e quem melhor entende uma API é quem a escreve.</p>
+      <ul>
+        <li><b>Júnior</b> sabe nomear SQL injection e XSS e usa prepared statement.</li>
+        <li><b>Pleno</b> revisa um PR e encontra IDOR, mass assignment e SSRF antes do merge.</li>
+        <li><b>Sênior</b> faz threat modeling da feature nova, define o nível ASVS do produto e mede a maturidade com SAMM.</li>
+      </ul>
+      <div class="box analogy"><span class="tag">Analogia</span><p>O OWASP Top 10 é a lista dos golpes mais comuns contra agências. O ASVS é o manual de vistoria da agência: porta por porta, cofre por cofre, com o que precisa existir. Threat modeling é o gerente andando pela planta antes da obra perguntando "por onde um ladrão entraria aqui?".</p></div>
+    </div>
+    <div>
+      <div class="box tip"><span class="tag">Na entrevista</span><p>Ninguém espera que você decore listas. Esperam que, dada uma rota como <code>GET /contas/{id}/extrato</code>, você aponte em segundos: quem pode ver qual conta (BOLA), o que acontece se o id for de outro cliente, e como você testaria isso.</p></div>
+      <div class="box note"><span class="tag">Anote no caderno</span><ul>
+        <li>Toda entrada é hostil até ser validada; toda saída é codificada para o contexto onde vai.</li>
+        <li>Autorização é por objeto, não só por rota.</li>
+        <li>Segurança se verifica: ASVS dá requisitos testáveis.</li>
+      </ul></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec" id="asvs"><div class="in">
+  <h2>ASVS transforma "seja seguro" em requisitos que dá para testar</h2>
+  <div class="niveis"><span class="lvl p">Pleno</span><span class="lvl s">Sênior</span></div>
+  <p class="kicker">O OWASP Application Security Verification Standard (versão 5.0.0, maio de 2025) é uma lista de requisitos verificáveis, organizada por capítulos como autenticação, sessão, controle de acesso, validação, criptografia e APIs.</p>
+  <ol class="tl">
+    <li><div class="v">L1<small>nível 1</small></div><div><h4>Mínimo para qualquer aplicação</h4><p>Defesas contra as falhas mais comuns e fáceis de explorar. Bom ponto de partida para um sistema interno.</p></div></li>
+    <li><div class="v">L2<small>nível 2</small></div><div><h4>Aplicações com dados sensíveis</h4><p>O nível recomendado para a maioria dos sistemas que tratam dados pessoais ou transações. É onde fica o app de um banco.</p></div></li>
+    <li class="hot"><div class="v">L3<small>nível 3</small></div><div><h4>Sistemas críticos</h4><p>Alto valor e alto risco: núcleo de pagamentos, custódia, infraestrutura crítica. Exige mais profundidade de verificação.</p></div></li>
+  </ol>
+  <h3>Como usar no dia a dia</h3>
+  <ul>
+    <li>Escolha o nível do produto uma vez, com o time de segurança.</li>
+    <li>Transforme os requisitos do nível em critérios de aceite e itens de code review (ver <a href="04-produto.html">Convivendo com Produto</a>).</li>
+    <li>Automatize o que for automatizável (SAST, DAST, testes de integração) e marque o resto para revisão manual.</li>
+    <li>Use o ASVS também para comparar fornecedores: "seu SDK de pagamentos atende a quais requisitos do L2?".</li>
+  </ul>
+  <div class="box note"><span class="tag">Anote no caderno</span><p>Top 10 = conscientização. ASVS = requisitos verificáveis. SAMM = maturidade do processo do time. Três documentos, três perguntas diferentes.</p></div>
+</div></section>
+
+<section class="sec" id="api"><div class="in">
+  <h2>OWASP API Security Top 10: autorização quebrada lidera</h2>
+  <div class="niveis"><span class="lvl">Júnior</span><span class="lvl p">Pleno</span></div>
+  <p class="kicker">Edição de 2023. Três dos cinco primeiros itens são de autorização, o que diz muito sobre onde APIs falham.</p>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Código</th><th>Risco</th><th>Exemplo no banco</th></tr></thead>
+    <tbody>
+      <tr><th>API1</th><td>Broken Object Level Authorization (BOLA)</td><td>Trocar o id na URL e ver o extrato de outro cliente.</td></tr>
+      <tr><th>API2</th><td>Broken Authentication</td><td>Token sem expiração, sem limite de tentativas no login.</td></tr>
+      <tr><th>API3</th><td>Broken Object Property Level Authorization</td><td>Resposta devolve o CPF completo; ou o cliente consegue mudar o próprio <code>limiteCredito</code> (mass assignment).</td></tr>
+      <tr><th>API4</th><td>Unrestricted Resource Consumption</td><td>Consulta de extrato sem limite de página derruba o banco de dados.</td></tr>
+      <tr><th>API5</th><td>Broken Function Level Authorization</td><td>Cliente comum chama <code>POST /admin/estornos</code>.</td></tr>
+      <tr><th>API6</th><td>Unrestricted Access to Sensitive Business Flows</td><td>Robô cria milhares de contas para fraude, sem controle de fluxo.</td></tr>
+      <tr><th>API7</th><td>Server Side Request Forgery</td><td>Campo "URL do webhook" usado para atacar serviços internos.</td></tr>
+      <tr><th>API8</th><td>Security Misconfiguration</td><td>Stack trace na resposta, CORS aberto, Actuator exposto.</td></tr>
+      <tr><th>API9</th><td>Improper Inventory Management</td><td>Versão antiga <code>/v1</code> esquecida, sem as proteções da <code>/v2</code>.</td></tr>
+      <tr><th>API10</th><td>Unsafe Consumption of APIs</td><td>Confiar cegamente na resposta de um parceiro e gravá-la sem validar.</td></tr>
+    </tbody>
+  </table></div>
+  <div class="flow">
+    <div class="node"><b>Requisição</b><small>GET /contas/987/extrato com token do cliente A</small></div>
+    <div class="arr"><span>→</span><small>autenticado?</small></div>
+    <div class="node"><b>Autenticação</b><small>Token válido: é o cliente A</small></div>
+    <div class="arr"><span>→</span><small>pode esta rota?</small></div>
+    <div class="node"><b>Função</b><small>Clientes podem ver extrato</small></div>
+    <div class="arr"><span>→</span><small>pode este objeto?</small></div>
+    <div class="node hot"><b>Objeto</b><small>A conta 987 é do cliente A? Esta checagem é a que evita BOLA</small></div>
+  </div>
+</div></section>
+
+<section class="sec" id="injecao"><div class="in">
+  <h2>Injeção é dado virando comando, e a cura é separar os dois</h2>
+  <div class="niveis"><span class="lvl">Júnior</span><span class="lvl p">Pleno</span></div>
+  <dl class="terms">
+    <dt>SQL injection</dt><dd>O texto do usuário é concatenado na consulta e muda sua estrutura. Cura: prepared statements e parâmetros (JPA, JdbcTemplate com <code>?</code>). Nomes de coluna e ordenação vêm de lista permitida, nunca do usuário.</dd>
+    <dt>NoSQL injection</dt><dd>Em MongoDB, um JSON com operadores como <code>$ne</code> ou <code>$gt</code> no lugar de um valor muda a consulta. Cura: tipar a entrada (DTO com String, não Map livre) e rejeitar chaves começando com <code>$</code>.</dd>
+    <dt>Command injection</dt><dd>Montar uma linha de shell com entrada do usuário. Cura: não chamar shell; se precisar, <code>ProcessBuilder</code> com argumentos separados e lista permitida.</dd>
+    <dt>LDAP injection</dt><dd>Filtros LDAP montados com texto livre, comum em login corporativo. Cura: escapar conforme a especificação do filtro ou usar APIs com parâmetros.</dd>
+    <dt>Log injection</dt><dd>Quebra de linha na entrada cria linhas falsas no log de auditoria. Cura: logs estruturados em JSON (ver <a href="09-observabilidade.html">Observabilidade</a>).</dd>
+  </dl>
+  <div class="box analogy"><span class="tag">Analogia</span><p>Prepared statement é um formulário com campos: o cliente escreve no campo "valor", e nada que ele escreva vira uma nova instrução para o caixa. Concatenar texto é deixar o cliente escrever o bilhete inteiro que o caixa vai executar.</p></div>
+</div></section>
+
+<section class="sec" id="servidor"><div class="in">
+  <h2>SSRF, desserialização e XXE: quando o servidor vira a arma</h2>
+  <div class="niveis"><span class="lvl p">Pleno</span><span class="lvl s">Sênior</span></div>
+  <figure class="diagram"><div class="scroll">
+    <svg viewBox="0 0 900 230" role="img" aria-label="Ataque SSRF usando o campo de webhook para chegar ao endpoint de metadados da nuvem">
+      <defs><marker id="a36-2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="s-arrow"/></marker></defs>
+      <rect x="20" y="80" width="180" height="70" rx="12" class="s-warn"/>
+      <text x="110" y="110" text-anchor="middle" class="s-tb">Atacante</text>
+      <text x="110" y="132" text-anchor="middle" class="s-tm">webhook = IP interno</text>
+      <path d="M200 115H300" class="s-line" marker-end="url(#a36-2)"/>
+      <rect x="310" y="80" width="200" height="70" rx="12" class="s-hot"/>
+      <text x="410" y="110" text-anchor="middle" class="s-tb s-ton">Serviço de webhooks</text>
+      <text x="410" y="132" text-anchor="middle" class="s-t s-ton">faz o GET por ele</text>
+      <path d="M510 100H610" class="s-rline" marker-end="url(#a36-2)"/>
+      <path d="M510 135H610" class="s-rline" marker-end="url(#a36-2)"/>
+      <rect x="620" y="40" width="260" height="56" rx="10" class="s-box"/><text x="750" y="73" text-anchor="middle" class="s-t">metadados da nuvem (credenciais)</text>
+      <rect x="620" y="130" width="260" height="56" rx="10" class="s-box"/><text x="750" y="163" text-anchor="middle" class="s-t">admin interno sem autenticação</text>
+      <text x="450" y="210" text-anchor="middle" class="s-tm">Defesa: lista permitida de destinos, bloquear faixas privadas e link-local, IMDSv2, sem seguir redirecionamentos</text>
+    </svg>
+  </div><figcaption>SSRF: o servidor de dentro da rede faz a requisição que o atacante de fora não conseguiria fazer.</figcaption></figure>
+  <dl class="terms">
+    <dt>SSRF</dt><dd>A aplicação busca uma URL informada pelo usuário (webhook, foto de perfil, importação). Defesa em camadas: lista permitida de domínios, resolver o DNS e bloquear IPs privados, de loopback e link-local, não seguir redirecionamentos, rede de saída com proxy, e IMDSv2 na AWS (ver <a href="38-cloud-sec.html">Segurança em nuvem</a>).</dd>
+    <dt>Desserialização insegura</dt><dd>Desserializar bytes não confiáveis com <code>ObjectInputStream</code> pode executar código através de "gadget chains" de bibliotecas no classpath. Defesa: não usar serialização nativa Java para dados externos; preferir JSON com tipos fixos; nunca habilitar tipagem polimórfica padrão no Jackson; se não houver jeito, filtros de desserialização (JEP 290).</dd>
+    <dt>XXE</dt><dd>XML com entidade externa lê arquivos do servidor ou faz SSRF. Defesa: desligar DTDs e entidades externas no parser (<code>disallow-doctype-decl</code>). Arquivos e mensagens de integração bancária em XML são o lugar clássico.</dd>
+  </dl>
+</div></section>
+
+<section class="sec" id="xss"><div class="in">
+  <h2>XSS se resolve na saída, e CSP é a rede de proteção</h2>
+  <div class="niveis"><span class="lvl">Júnior</span><span class="lvl p">Pleno</span></div>
+  <div class="split">
+    <div>
+      <p>XSS é o navegador executando script vindo de dado. O backend causa XSS quando gera HTML, quando devolve JSON com <code>Content-Type</code> errado ou quando grava texto que outro sistema exibe sem codificar (o painel do backoffice, por exemplo).</p>
+      <ul>
+        <li><b>Validação de entrada</b> reduz o que entra (formato de CPF, tamanho, tipo), mas não basta.</li>
+        <li><b>Codificação de saída por contexto</b> é a defesa principal: HTML, atributo, JavaScript e URL têm regras diferentes. Templates como Thymeleaf escapam por padrão.</li>
+        <li><b>CSP</b> (Content-Security-Policy) diz ao navegador de onde scripts podem vir. Com <code>script-src 'self'</code> e sem <code>unsafe-inline</code>, um XSS injetado não executa.</li>
+      </ul>
+    </div>
+    <div>
+      <div class="code" style="margin-top:0"><div class="code-h"><span>Java · Spring Security</span><button type="button">Copiar</button></div><pre><code class="language-java">http.headers(h -&gt; h
+    // só scripts do próprio domínio
+    .contentSecurityPolicy(csp -&gt; csp.policyDirectives(
+        "default-src 'self'; script-src 'self'; " +
+        "object-src 'none'; frame-ancestors 'none'"))
+    // impede o navegador de "adivinhar" o tipo
+    .contentTypeOptions(Customizer.withDefaults()));</code></pre></div>
+      <div class="box note"><span class="tag">Anote no caderno</span><p>Valide na entrada, codifique na saída, e use CSP para o dia em que as duas falharem.</p></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec" id="threat"><div class="in">
+  <h2>Threat modeling: quatro perguntas antes de escrever código</h2>
+  <div class="niveis"><span class="lvl p">Pleno</span><span class="lvl s">Sênior</span></div>
+  <p class="kicker">O Threat Modeling Manifesto resume o processo em quatro perguntas: no que estamos trabalhando? O que pode dar errado? O que vamos fazer a respeito? Fizemos um trabalho bom o suficiente?</p>
+  <div class="flow">
+    <div class="node"><b>1. O que construímos?</b><small>Diagrama de fluxo de dados com fronteiras de confiança</small></div>
+    <div class="arr"><span>→</span></div>
+    <div class="node hot"><b>2. O que pode dar errado?</b><small>STRIDE em cada fluxo e elemento</small></div>
+    <div class="arr"><span>→</span></div>
+    <div class="node"><b>3. O que faremos?</b><small>Mitigar, aceitar, transferir; vira história no backlog</small></div>
+    <div class="arr"><span>→</span></div>
+    <div class="node"><b>4. Ficou bom?</b><small>Revisar com o time e após mudanças</small></div>
+  </div>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>STRIDE</th><th>Ameaça</th><th>Propriedade violada</th><th>Exemplo na feature de PIX agendado</th></tr></thead>
+    <tbody>
+      <tr><th>S</th><td>Spoofing (falsificação de identidade)</td><td>Autenticação</td><td>Token roubado agenda PIX em nome do cliente.</td></tr>
+      <tr><th>T</th><td>Tampering (adulteração)</td><td>Integridade</td><td>Valor alterado entre o agendamento e a execução.</td></tr>
+      <tr><th>R</th><td>Repudiation (repúdio)</td><td>Não repúdio</td><td>Cliente nega ter agendado e não há trilha de auditoria.</td></tr>
+      <tr><th>I</th><td>Information disclosure (vazamento)</td><td>Confidencialidade</td><td>Chave PIX e nome do recebedor em log.</td></tr>
+      <tr><th>D</th><td>Denial of service (negação de serviço)</td><td>Disponibilidade</td><td>Milhões de agendamentos falsos travam o job das 6h.</td></tr>
+      <tr><th>E</th><td>Elevation of privilege (elevação)</td><td>Autorização</td><td>Cliente edita agendamento de outra conta.</td></tr>
+    </tbody>
+  </table></div>
+  <div class="box tip"><span class="tag">Sênior</span><p>Threat modeling bom é curto e frequente: 45 minutos no refinamento de uma feature sensível valem mais que um documento de 40 páginas feito uma vez por ano.</p></div>
+</div></section>
+
+<section class="sec" id="llm"><div class="in">
+  <h2>IA no produto traz uma família nova de falhas</h2>
+  <div class="niveis"><span class="lvl p">Pleno</span><span class="lvl s">Sênior</span></div>
+  <p class="kicker">O OWASP Top 10 for LLM Applications 2025 lista os riscos de sistemas com modelos de linguagem. Quatro deles aparecem em vagas de AppSec. Veja também <a href="23-ia-backend.html">IA no backend</a>.</p>
+  <dl class="terms">
+    <dt>LLM01 Prompt Injection</dt><dd>Texto do usuário ou de um documento indexado manda o modelo ignorar as regras. Não existe filtro perfeito: trate a saída do modelo como entrada não confiável e limite o que ele pode fazer.</dd>
+    <dt>LLM02 Sensitive Information Disclosure</dt><dd>O modelo devolve dado de outro cliente ou do contexto. Mascare dados antes de enviar e aplique autorização na busca (RAG só traz documentos que o usuário pode ver).</dd>
+    <dt>LLM05 Improper Output Handling</dt><dd>Executar ou renderizar a saída do modelo sem validação: vira XSS, SQLi ou chamada indevida.</dd>
+    <dt>LLM06 Excessive Agency</dt><dd>Dar ao agente ferramentas demais. Um assistente de atendimento não precisa de uma ferramenta "fazer transferência"; se precisar, exige confirmação humana.</dd>
+    <dt>LLM07 System Prompt Leakage</dt><dd>Segredos ou regras de negócio no prompt de sistema acabam vazando. Prompt não é cofre.</dd>
+  </dl>
+</div></section>
+
+<section class="sec tint" id="exemplos"><div class="in">
+  <h2>Exemplos práticos</h2>
+  <div class="niveis"><span class="lvl">Júnior</span><span class="lvl p">Pleno</span><span class="lvl s">Sênior</span></div>
+
+  <div class="example">
+    <h3>Exemplo 1: corrigir um BOLA no extrato</h3>
+    <ol class="steps">
+      <li><h4>Código vulnerável (exemplo próprio)</h4><p>Busca a conta pelo id da URL e devolve, sem checar o dono.</p>
+        <div class="code"><div class="code-h"><span>Java · vulnerável</span><button type="button">Copiar</button></div><pre><code class="language-java">@GetMapping("/contas/{id}/extrato")
+Extrato extrato(@PathVariable Long id) {
+    // qualquer cliente autenticado lê qualquer conta
+    return extratoService.doMes(id);
+}</code></pre></div></li>
+      <li><h4>Correção: autorização por objeto</h4>
+        <div class="code"><div class="code-h"><span>Java · corrigido</span><button type="button">Copiar</button></div><pre><code class="language-java">@GetMapping("/contas/{id}/extrato")
+Extrato extrato(@PathVariable Long id,
+                @AuthenticationPrincipal Jwt jwt) {
+    // a busca já filtra pelo dono: id de outro cliente dá 404
+    Conta conta = contas.findByIdAndTitular(id, jwt.getSubject())
+        .orElseThrow(ContaNaoEncontrada::new);
+    return extratoService.doMes(conta);
+}</code></pre></div>
+        <p>Responder 404 em vez de 403 evita confirmar que a conta existe.</p></li>
+      <li><h4>Teste que impede a regressão</h4><p>Um teste de integração autentica como cliente A e pede a conta do cliente B, esperando 404. Esse teste vale mais que qualquer comentário no código.</p></li>
+    </ol>
+  </div>
+
+  <div class="example">
+    <h3>Exemplo 2: bloquear mass assignment</h3>
+    <ol class="steps">
+      <li><h4>O erro</h4><p>O endpoint de atualização de cadastro recebe a entidade JPA inteira. Um JSON com <code>"limiteCredito": 50000</code> é aceito junto do novo e-mail.</p></li>
+      <li><h4>A correção</h4>
+        <div class="code"><div class="code-h"><span>Java</span><button type="button">Copiar</button></div><pre><code class="language-java">// DTO só com o que o cliente pode mudar
+record AtualizaCadastro(
+    @Email @Size(max = 120) String email,
+    @Pattern(regexp = "\\d{10,11}") String telefone) {}
+
+@PatchMapping("/clientes/me")
+void atualiza(@Valid @RequestBody AtualizaCadastro req,
+              @AuthenticationPrincipal Jwt jwt) {
+    clientes.atualizaContato(jwt.getSubject(), req.email(), req.telefone());
+}</code></pre></div></li>
+      <li><h4>Reforço</h4><p>Configure o Jackson para falhar em propriedade desconhecida nesse endpoint, e nunca exponha entidade JPA na API.</p></li>
+    </ol>
+  </div>
+
+  <div class="example">
+    <h3>Exemplo 3: webhook à prova de SSRF</h3>
+    <ol class="steps">
+      <li><h4>Valide o destino ao cadastrar</h4><p>Só <code>https</code>, só domínios do parceiro cadastrados no contrato.</p></li>
+      <li><h4>Valide de novo ao chamar</h4><p>Resolva o DNS e recuse IPs privados (10/8, 172.16/12, 192.168/16), loopback e link-local (169.254/16). Validar só na entrada não basta: o DNS pode mudar depois (DNS rebinding).</p></li>
+      <li><h4>Limite o cliente HTTP</h4><p>Sem seguir redirecionamentos, timeout curto, tamanho máximo da resposta, saída por um proxy de egress com lista permitida.</p></li>
+    </ol>
+  </div>
+
+  <div class="example">
+    <h3>Exemplo 4: threat modeling de 45 minutos para o "PIX por voz" com IA</h3>
+    <ol class="steps">
+      <li><h4>Desenhe</h4><p>App → API de voz → LLM → ferramenta "preparar PIX" → confirmação no app → API de PIX.</p></li>
+      <li><h4>STRIDE nos fluxos</h4><p>Spoofing: voz gravada. Tampering: prompt injection numa mensagem lida pelo assistente. Elevation: o LLM chama a ferramenta com outra conta. Information disclosure: transcrições guardadas com dados pessoais.</p></li>
+      <li><h4>Decida</h4><p>O LLM só prepara; a transferência exige confirmação com senha ou biometria no app (limita a agência). A ferramenta recebe a conta do token, nunca do texto. Transcrições mascaradas e com retenção curta.</p></li>
+    </ol>
+  </div>
+</div></section>
+
+<section class="sec" id="armadilhas"><div class="in">
+  <h2>Armadilhas que viram incidente</h2>
+  <div class="niveis"><span class="lvl p">Pleno</span><span class="lvl s">Sênior</span></div>
+  <div class="box warn"><span class="tag">Autorização só no frontend</span><p>Esconder o botão não protege a rota. Toda checagem vale no servidor, por objeto.</p></div>
+  <div class="box warn"><span class="tag">Lista de bloqueio no lugar de lista permitida</span><p>Bloquear <code>&lt;script&gt;</code> ou <code>127.0.0.1</code> sempre deixa uma variação passar. Defina o que é permitido.</p></div>
+  <div class="box warn"><span class="tag">Entidade JPA como contrato da API</span><p>Abre mass assignment na entrada e vazamento de campos na saída. DTO dos dois lados.</p></div>
+  <div class="box warn"><span class="tag">Tipagem polimórfica no Jackson</span><p>Ligar a tipagem padrão para "facilitar" a desserialização abre caminho para execução remota de código.</p></div>
+  <div class="box warn"><span class="tag">Confiar no LLM para aplicar regras</span><p>"O prompt diz para não mostrar dados de outros clientes" não é controle de acesso.</p></div>
+</div></section>
+
+<section class="sec" id="checklist"><div class="in">
+  <h2>O que dominar antes da entrevista</h2>
+  <ul class="check">
+    <li>Explicar Top 10, ASVS e SAMM e a diferença entre eles.</li>
+    <li>Citar os níveis do ASVS e qual serve para um banco.</li>
+    <li>Reconhecer BOLA, BFLA e mass assignment num trecho de código.</li>
+    <li>Corrigir SQL e NoSQL injection em Java.</li>
+    <li>Descrever SSRF e as defesas em camadas.</li>
+    <li>Explicar por que desserialização Java de dados externos é perigosa.</li>
+    <li>Desligar entidades externas num parser XML.</li>
+    <li>Explicar codificação de saída por contexto e o papel da CSP.</li>
+    <li>Conduzir um threat modeling curto com STRIDE.</li>
+    <li>Citar 4 riscos do Top 10 de LLM e uma defesa para cada.</li>
+  </ul>
+</div></section>
+
+<section class="sec tint" id="perguntas"><div class="in">
+  <h2>Perguntas para saber responder</h2>
+  <p class="kicker">Tente responder em voz alta antes de abrir. Marque "Sei responder" quando conseguir explicar sem olhar.</p>
+  <div class="qbar">
+    <div class="qmeter"><div class="track"><div class="fill"></div></div><p>0 de 16</p></div>
+    <button class="btn pri" id="q-random" type="button">Sortear uma pergunta</button>
+    <button class="btn" id="q-all" type="button">Abrir todas as respostas</button>
+    <button class="btn" id="q-reset" type="button">Zerar</button>
+  </div>
+  <div class="qlist">
+    <div class="q" id="q-36-1"><details><summary><span class="lvl">Júnior</span><span>Qual a diferença entre OWASP Top 10, ASVS e SAMM?</span></summary><div class="a"><p>O Top 10 é um documento de conscientização com as categorias de risco mais relevantes. O ASVS é um padrão de requisitos verificáveis, em três níveis, para projetar e testar uma aplicação. O SAMM é um modelo de maturidade que avalia o processo de desenvolvimento seguro da organização, não uma aplicação específica. Uso o Top 10 para treinar, o ASVS para definir o que testar e o SAMM para planejar a evolução do time.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-36-2"><details><summary><span class="lvl">Júnior</span><span>O que é BOLA e como você evita?</span></summary><div class="a"><p>Broken Object Level Authorization é quando a API verifica que o usuário está autenticado, mas não que o objeto pedido pertence a ele: trocar o id na URL mostra a conta de outro. Evito filtrando a busca pelo dono (<code>findByIdAndTitular</code>), usando o sujeito do token e nunca um id de cliente vindo do corpo, e com teste de integração que tenta acessar objeto de outro usuário. É o primeiro item do OWASP API Top 10.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-36-3"><details><summary><span class="lvl">Júnior</span><span>Por que prepared statement resolve SQL injection e quando ele não resolve?</span></summary><div class="a"><p>Porque a consulta é compilada com marcadores e os valores são enviados separados, então o texto do usuário nunca muda a estrutura do SQL. Ele não protege partes que não aceitam parâmetro, como nome de coluna, direção do ORDER BY ou nome de tabela: essas vêm de uma lista permitida no código. Também não ajuda se alguém concatena dentro de uma native query ou de uma procedure que monta SQL dinâmico.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-36-4"><details><summary><span class="lvl">Júnior</span><span>Validação de entrada ou codificação de saída: qual protege contra XSS?</span></summary><div class="a"><p>A defesa principal é a codificação de saída de acordo com o contexto (HTML, atributo, JavaScript, URL), porque o mesmo dado pode ir para lugares diferentes. Validação de entrada ajuda reduzindo o que entra, mas não sabe onde o dado será exibido. CSP fecha como última camada, impedindo script injetado de executar.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-36-5"><details><summary><span class="lvl">Júnior</span><span>O que é mass assignment?</span></summary><div class="a"><p>É quando a API liga automaticamente todos os campos do JSON a um objeto, inclusive campos que o usuário não deveria alterar, como <code>limiteCredito</code> ou <code>perfil</code>. Evito usando DTOs com apenas os campos permitidos, sem expor entidades JPA, e falhando em propriedades desconhecidas. No API Top 10 de 2023 isso entra no item API3, junto do vazamento de propriedades na resposta.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-36-6"><details><summary><span class="lvl">Júnior</span><span>O que são STRIDE e as quatro perguntas do threat modeling?</span></summary><div class="a"><p>STRIDE é uma lista para encontrar ameaças: falsificação de identidade, adulteração, repúdio, vazamento de informação, negação de serviço e elevação de privilégio. As quatro perguntas do Threat Modeling Manifesto guiam o processo: no que estamos trabalhando, o que pode dar errado, o que vamos fazer a respeito e se fizemos um trabalho bom o suficiente.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-36-7"><details><summary><span class="lvl p">Pleno</span><span>Como você defende um campo de webhook contra SSRF?</span></summary><div class="a"><p>Em camadas: lista permitida de domínios e só https no cadastro; na hora da chamada, resolvo o DNS e recuso IPs privados, loopback e link-local, porque o DNS pode mudar depois da validação; desligo redirecionamentos; uso timeout e limite de tamanho; saio por um proxy de egress. Na AWS, exijo IMDSv2, o que dificulta roubar credenciais pelo endpoint de metadados.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-36-8"><details><summary><span class="lvl p">Pleno</span><span>Por que desserializar dados externos com ObjectInputStream é perigoso?</span></summary><div class="a"><p>Porque a desserialização nativa instancia classes e executa métodos durante o processo. Com bibliotecas comuns no classpath, um atacante monta uma cadeia de objetos (gadget chain) que termina executando código. A defesa é não aceitar serialização Java de fora, usar formatos de dados como JSON com tipos fixos, evitar tipagem polimórfica padrão no Jackson e, se for inevitável, usar filtros de desserialização com lista permitida.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-36-9"><details><summary><span class="lvl p">Pleno</span><span>Como evitar XXE num parser de XML Java?</span></summary><div class="a"><p>Configurando o parser para recusar DOCTYPE, com a feature <code>disallow-doctype-decl</code> ligada, ou ao menos desligando entidades externas gerais e de parâmetro e o carregamento de DTD externo. Cada parser (DocumentBuilderFactory, SAX, StAX) tem sua configuração, e o cheat sheet da OWASP lista todas. Integrações bancárias em XML são o lugar onde isso mais aparece.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-36-10"><details><summary><span class="lvl p">Pleno</span><span>Diferença entre BOLA e BFLA, com exemplo.</span></summary><div class="a"><p>BOLA é sobre objetos: o cliente acessa a conta de outro cliente numa rota que ele pode usar. BFLA (Broken Function Level Authorization) é sobre funções: o cliente comum chama uma rota que deveria ser só de administrador, como <code>POST /admin/estornos</code>. A primeira se resolve checando o dono do objeto; a segunda, com regras por papel no nível da rota e negando por padrão.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-36-11"><details><summary><span class="lvl p">Pleno</span><span>O que você olha primeiro num code review de segurança de uma API Java?</span></summary><div class="a"><p>Onde dados não confiáveis entram e para onde vão: parâmetros, corpo, cabeçalhos, arquivos, respostas de parceiros. Depois, autorização em cada rota e por objeto, consultas montadas com concatenação, uso de entidades como DTO, chamadas HTTP com URL vinda de fora, desserialização e parsers XML, logs com dados sensíveis, tratamento de erro que expõe detalhes e segredos no código. Fecho checando se há teste para os casos negativos.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-36-12"><details><summary><span class="lvl p">Pleno</span><span>Como proteger uma aplicação com LLM contra prompt injection?</span></summary><div class="a"><p>Assumindo que não dá para impedir totalmente e limitando o estrago: o modelo recebe o mínimo de dados, as ferramentas têm o menor privilégio possível e recebem a identidade do token, não do texto; ações com efeito, como pagamento, exigem confirmação humana; a saída do modelo é validada antes de ser usada; documentos indexados são tratados como dados não confiáveis; e tudo é registrado para auditoria.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-36-13"><details><summary><span class="lvl s">Sênior</span><span>Qual nível do ASVS você escolheria para o app de um banco e como implantaria?</span></summary><div class="a"><p>Nível 2 para o app e as APIs de cliente, e nível 3 para o núcleo de pagamentos e o que mexe com custódia ou chaves. Implantaria transformando os requisitos em critérios de aceite e checklist de code review, automatizando o que for possível na esteira, priorizando os capítulos de controle de acesso, autenticação e APIs, e medindo a cobertura por serviço a cada trimestre em vez de tentar cumprir tudo de uma vez.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-36-14"><details><summary><span class="lvl s">Sênior</span><span>Como você colocaria threat modeling no processo do time sem travar entregas?</span></summary><div class="a"><p>Com critérios claros de quando fazer (nova integração externa, dado sensível novo, mudança de autenticação, uso de IA), sessões curtas no refinamento com o diagrama de fluxo de dados e STRIDE, resultado registrado como histórias no backlog e um modelo vivo que se atualiza com o sistema. Segurança treina os times e revisa os casos críticos, em vez de ser a única dona do processo.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-36-15"><details><summary><span class="lvl s">Sênior</span><span>Como você usaria o SAMM para planejar o programa de AppSec?</span></summary><div class="a"><p>Faço uma avaliação inicial do time nas cinco funções do SAMM (governança, design, implementação, verificação e operação), defino a maturidade alvo por prática de acordo com o risco do negócio e monto um roteiro em fases de poucos meses. Reavalio periodicamente para mostrar evolução com dados, o que ajuda a justificar investimento para a diretoria.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-36-16"><details><summary><span class="lvl s">Sênior</span><span>Um parceiro manda dados por API e vocês gravam direto. Que riscos isso traz?</span></summary><div class="a"><p>É o item API10 do Top 10 de API, consumo inseguro de APIs. O parceiro pode ser comprometido ou mandar dados malformados, e o que gravamos pode virar injeção em outro sistema, XSS no backoffice ou decisão errada de negócio. Valido esquema e regras como faria com um usuário, uso TLS com verificação, limito tamanho e tempo, não sigo redirecionamentos sem controle e mantenho um contrato versionado com testes.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+  </div>
+</div></section>
+
+<section class="sec tint" id="aulas"><div class="in">
+  <h2>Aulas de universidades para ir além</h2>
+  <p class="kicker">Material aberto de cursos universitários. Os links levam ao site de cada instituição.</p>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Material</th><th>Instituição</th><th>Formato</th><th>O que estudar ali</th></tr></thead>
+    <tbody>
+      <tr><td><a href="https://web.stanford.edu/class/cs253/">CS253 Web Security</a></td><td>Stanford University</td><td>Slides e aulas gravadas · 2021</td><td>XSS, CSP, CSRF, injeções e segurança de sessão com exemplos reais de navegador.</td></tr>
+      <tr><td><a href="https://cs155.stanford.edu/syllabus.html">CS155 Computer and Network Security</a></td><td>Stanford University</td><td>Slides em PDF · 2026</td><td>Módulos de segurança web e de princípios de projeto seguro.</td></tr>
+      <tr><td><a href="https://sp25.cs161.org/">CS 161 Computer Security</a></td><td>UC Berkeley</td><td>Livro-texto aberto e aulas · 2025</td><td>Capítulos de web security: SQL injection, XSS e modelo de ameaças.</td></tr>
+    </tbody>
+  </table></div>
+</div></section>
+
+<section class="sec" id="fontes"><div class="in">
+  <h2>Fontes para aprofundar</h2>
+  <ol class="src">
+    <li><a href="https://asvs.owasp.org/">OWASP ASVS 5.0</a> <span>Requisitos verificáveis e níveis L1 a L3</span></li>
+    <li><a href="https://api-security.owasp.org/editions/2023/en/0x11-t10/">OWASP API Security Top 10 2023</a> <span>Os dez riscos de API</span></li>
+    <li><a href="https://genai.owasp.org/llm-top-10/">OWASP Top 10 for LLM Applications 2025</a> <span>Riscos de aplicações com modelos de linguagem</span></li>
+    <li><a href="https://owasp.org/www-project-samm/">OWASP SAMM</a> <span>Modelo de maturidade de software seguro</span></li>
+    <li><a href="https://cheatsheetseries.owasp.org/cheatsheets/Server_Side_Request_Forgery_Prevention_Cheat_Sheet.html">SSRF Prevention Cheat Sheet</a> <span>OWASP: defesas em camadas</span></li>
+    <li><a href="https://cheatsheetseries.owasp.org/cheatsheets/Deserialization_Cheat_Sheet.html">Deserialization Cheat Sheet</a> <span>OWASP: Java, Jackson e filtros</span></li>
+    <li><a href="https://cheatsheetseries.owasp.org/cheatsheets/XML_External_Entity_Prevention_Cheat_Sheet.html">XXE Prevention Cheat Sheet</a> <span>OWASP: configuração por parser Java</span></li>
+    <li><a href="https://cheatsheetseries.owasp.org/cheatsheets/Content_Security_Policy_Cheat_Sheet.html">Content Security Policy Cheat Sheet</a> <span>OWASP</span></li>
+    <li><a href="https://www.threatmodelingmanifesto.org/">Threat Modeling Manifesto</a> <span>As quatro perguntas e os valores do processo</span></li>
+    <li><a href="https://openjdk.org/jeps/290">JEP 290: Filter Incoming Serialization Data</a> <span>OpenJDK</span></li>
+  </ol>
+</div></section>
+</main>
+
+<nav class="pager" data-current="36"></nav>
+<footer class="foot">Trilha Backend Java · material de estudo. Confira versões e detalhes nas fontes oficiais.</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="trilha.js"></script>
+</body>
+</html>

@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Observabilidade: Grafana e New Relic</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="trilha.css">
+</head>
+<body data-mod="09">
+
+<header class="hero">
+  <nav class="line" data-current="09"><a href="index.html">← Trilha</a></nav>
+  <div class="in">
+    <h1>Observabilidade: entender o sistema pelo que ele emite</h1>
+    <p class="lede">Às 14h o PIX começa a demorar 8 segundos. Sem logs estruturados, métricas e traces ligados pelo mesmo trace id, você descobre pelo Reclame Aqui. Com eles, descobre em minutos qual serviço, qual query e qual cliente.</p>
+    <div class="facts">
+      <div><b>~10 h</b><span>de estudo estimado</span></div>
+      <div><b>16</b><span>perguntas de entrevista</span></div>
+      <div><b>3 sinais</b><span>logs, métricas e traces</span></div>
+      <div><b>Júnior → Pleno</b><span>nível coberto</span></div>
+    </div>
+    <figure class="pic">
+      <div class="diagram"><div class="scroll">
+        <svg viewBox="0 0 960 400" role="img" aria-label="Uma requisição de PIX atravessa gateway, pix-api, antifraude e core bancário com o mesmo trace id; cada serviço envia logs, métricas e traces ao OpenTelemetry Collector, que exporta para a stack Grafana e para o New Relic">
+          <defs><marker id="a09-1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="s-arrow"/></marker></defs>
+          <rect x="20" y="30" width="140" height="70" rx="12" class="s-box"/>
+          <text x="90" y="60" text-anchor="middle" class="s-tb">App do banco</text>
+          <text x="90" y="82" text-anchor="middle" class="s-tm">cliente envia PIX</text>
+          <rect x="200" y="30" width="150" height="70" rx="12" class="s-box"/>
+          <text x="275" y="60" text-anchor="middle" class="s-tb">API Gateway</text>
+          <text x="275" y="82" text-anchor="middle" class="s-tm">cria o trace</text>
+          <rect x="390" y="30" width="150" height="70" rx="12" class="s-hot"/>
+          <text x="465" y="60" text-anchor="middle" class="s-tb s-ton">pix-api</text>
+          <text x="465" y="82" text-anchor="middle" class="s-t s-ton">valida e orquestra</text>
+          <rect x="580" y="30" width="150" height="70" rx="12" class="s-box"/>
+          <text x="655" y="60" text-anchor="middle" class="s-tb">antifraude</text>
+          <text x="655" y="82" text-anchor="middle" class="s-tm">score de risco</text>
+          <rect x="770" y="30" width="170" height="70" rx="12" class="s-box"/>
+          <text x="855" y="60" text-anchor="middle" class="s-tb">core bancário</text>
+          <text x="855" y="82" text-anchor="middle" class="s-tm">debita e grava</text>
+          <path d="M160 65H198" class="s-line" marker-end="url(#a09-1)"/>
+          <path d="M350 65H388" class="s-line" marker-end="url(#a09-1)"/>
+          <path d="M540 65H578" class="s-line" marker-end="url(#a09-1)"/>
+          <path d="M730 65H768" class="s-line" marker-end="url(#a09-1)"/>
+          <path d="M90 125H855" class="s-gline" stroke-width="5" stroke-linecap="round"/>
+          <text x="20" y="152" class="s-tm">mesmo trace_id 4bf92f35… em todos os saltos</text>
+          <path d="M275 100L380 198" class="s-line s-dash" marker-end="url(#a09-1)"/>
+          <path d="M465 100L450 198" class="s-line s-dash" marker-end="url(#a09-1)"/>
+          <path d="M655 100L520 198" class="s-line s-dash" marker-end="url(#a09-1)"/>
+          <path d="M855 100L600 198" class="s-line s-dash" marker-end="url(#a09-1)"/>
+          <text x="40" y="225" class="s-t">logs · métricas · traces</text>
+          <text x="40" y="244" class="s-tm">enviados via OTLP</text>
+          <rect x="330" y="200" width="300" height="62" rx="12" class="s-mist"/>
+          <text x="480" y="226" text-anchor="middle" class="s-tb">OpenTelemetry Collector</text>
+          <text x="480" y="248" text-anchor="middle" class="s-tm">recebe, filtra, agrupa e exporta</text>
+          <path d="M420 262L250 308" class="s-line" marker-end="url(#a09-1)"/>
+          <path d="M540 262L710 308" class="s-line" marker-end="url(#a09-1)"/>
+          <rect x="40" y="310" width="420" height="78" rx="12" class="s-box"/>
+          <text x="250" y="336" text-anchor="middle" class="s-tb">Stack Grafana</text>
+          <text x="250" y="357" text-anchor="middle" class="s-t">Prometheus (métricas) · Loki (logs) · Tempo (traces)</text>
+          <text x="250" y="376" text-anchor="middle" class="s-tm">dashboards e alertas no Grafana</text>
+          <rect x="500" y="310" width="420" height="78" rx="12" class="s-box"/>
+          <text x="710" y="336" text-anchor="middle" class="s-tb">New Relic</text>
+          <text x="710" y="357" text-anchor="middle" class="s-t">APM · distributed tracing · logs</text>
+          <text x="710" y="376" text-anchor="middle" class="s-tm">consultas NRQL, dashboards e alertas</text>
+        </svg>
+      </div></div>
+      <figcaption>Uma transferência PIX vista por dentro: cada serviço emite os três sinais com o mesmo trace id, e o Collector entrega tudo para a ferramenta que a empresa usa. Muitas empresas usam só uma das duas; o conceito é o mesmo.</figcaption>
+    </figure>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Seções"><div class="in scroll">
+  <a href="#porque">Por que importa</a>
+  <a href="#conceitos">Conceitos</a>
+  <a href="#ferramentas">Ferramentas</a>
+  <a href="#exemplos">Exemplos práticos</a>
+  <a href="#armadilhas">Armadilhas</a>
+  <a href="#checklist">Checklist</a>
+  <a href="#perguntas">Perguntas</a>
+  <a href="#aulas">Aulas de universidades</a>
+  <a href="#fontes">Fontes</a>
+</div></nav>
+
+<main>
+<section class="sec" id="porque"><div class="in">
+  <h2>Num banco, quem não observa descobre o problema pelo cliente</h2>
+  <div class="split">
+    <div>
+      <p>Um sistema bancário moderno é uma cadeia de serviços: gateway, API de PIX, antifraude, limite, core bancário, mensageria, notificação. Quando algo fica lento, o sintoma aparece numa ponta e a causa está em outra. Sem observabilidade, a investigação vira "acho que é o banco de dados" seguido de três horas de suposições.</p>
+      <p>Para o backend pleno, a expectativa não é ser especialista em Grafana. É <strong>instrumentar o próprio código</strong> (métricas com nomes e tags certos, logs estruturados, trace propagado), <strong>ler um dashboard</strong>, <strong>escrever uma consulta simples</strong> em PromQL ou NRQL e <strong>participar de um incidente</strong> sem se perder.</p>
+      <div class="box analogy"><span class="tag">Analogia</span><p>Monitoramento é o painel do carro: luzes que acendem para problemas que alguém já previu (óleo, temperatura). Observabilidade é o scanner do mecânico: você pluga e faz perguntas novas, como "por que o motor engasga só a 80 km/h na subida?", sem ter instalado um sensor específico para isso antes.</p></div>
+    </div>
+    <div>
+      <div class="box tip"><span class="tag">Na entrevista</span><p>Quem pergunta quer ouvir que você pensa em <strong>sintomas do cliente</strong> (latência, erros), usa <strong>percentis</strong> em vez de média, sabe o que é <strong>SLO e error budget</strong>, evita <strong>cardinalidade alta</strong> e consegue contar uma investigação: "vi o p95 subir no dashboard, abri um trace lento, o span do antifraude estava em 6 s, o log com o mesmo trace id mostrava timeout no fornecedor".</p></div>
+      <div class="box note"><span class="tag">Anote no caderno</span><ul>
+        <li>Logs dizem <em>o que aconteceu</em> num evento.</li>
+        <li>Métricas dizem <em>quanto e com que frequência</em>, de forma barata e agregada.</li>
+        <li>Traces dizem <em>onde o tempo foi gasto</em> numa requisição que cruza serviços.</li>
+        <li>O trace id é a cola entre os três.</li>
+      </ul></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec" id="conceitos"><div class="in">
+  <h2>Conceitos fundamentais: três sinais, ligados por um id</h2>
+  <p class="kicker">Do vocabulário básico ao raciocínio de SLO que se espera de um pleno.</p>
+
+  <h3>Monitoramento x observabilidade</h3>
+  <dl class="terms">
+    <dt>Monitoramento</dt><dd>Coletar e acompanhar indicadores definidos de antemão e disparar alertas quando passam de um limite. Responde perguntas conhecidas: "a taxa de erro passou de 1%?".</dd>
+    <dt>Observabilidade</dt><dd>Capacidade de entender o estado interno de um sistema a partir do que ele emite (logs, métricas, traces). Permite investigar problemas que ninguém previu, cruzando dimensões como cliente, versão, região e endpoint.</dd>
+    <dt>Telemetria</dt><dd>Os dados emitidos pela aplicação e pela infraestrutura. O OpenTelemetry é o padrão aberto para gerar e transportar telemetria.</dd>
+    <dt>Instrumentação</dt><dd>Código ou agente que gera a telemetria. Pode ser automática (agente Java que intercepta HTTP, JDBC, Kafka) ou manual (você cria uma métrica de negócio, como PIX recusados).</dd>
+  </dl>
+
+  <h3>Os três sinais e o que cada um responde</h3>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Sinal</th><th>Responde</th><th>Formato típico</th><th>Custo</th><th>Exemplo no PIX</th></tr></thead>
+    <tbody>
+      <tr><th>Logs</th><td>O que aconteceu neste evento, com contexto</td><td>Linha JSON com timestamp, nível, mensagem e campos</td><td>Alto em volume; cobra por GB ingerido</td><td>"PIX 7f3a recusado pelo antifraude, score 0,92"</td></tr>
+      <tr><th>Métricas</th><td>Quanto, com que frequência, tendência no tempo</td><td>Série temporal: nome + tags + valor numérico</td><td>Baixo, se a cardinalidade for controlada</td><td>PIX por segundo, p95 de latência, % de erro</td></tr>
+      <tr><th>Traces</th><td>Por onde a requisição passou e onde gastou tempo</td><td>Árvore de spans com início, duração e atributos</td><td>Médio; costuma usar amostragem</td><td>Span do antifraude levou 6 s de um total de 6,4 s</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>Como os sinais se ligam: trace, span e propagação</h3>
+  <dl class="terms">
+    <dt>Trace</dt><dd>A jornada completa de uma requisição. Tem um <code>trace_id</code> único gerado na entrada (gateway ou primeiro serviço).</dd>
+    <dt>Span</dt><dd>Uma etapa dentro do trace: uma chamada HTTP, uma query, uma publicação no Kafka. Tem <code>span_id</code>, o id do span pai, início, duração, status e atributos.</dd>
+    <dt>Propagação de contexto</dt><dd>Passar o trace id adiante. Em HTTP, o padrão W3C Trace Context usa o cabeçalho <code>traceparent</code>. Em mensageria, vai nos headers da mensagem. Sem propagação, cada serviço inicia um trace novo e a história se quebra.</dd>
+    <dt>MDC</dt><dd>Mapped Diagnostic Context do SLF4J/Logback: um mapa por thread cujos valores aparecem em toda linha de log. Micrometer Tracing coloca <code>traceId</code> e <code>spanId</code> no MDC, e o Spring Boot já inclui esse correlation id nos logs.</dd>
+    <dt>Correlation id</dt><dd>Termo genérico para um id que acompanha a operação. Hoje o próprio trace id cumpre esse papel. Alguns bancos mantêm também um id de negócio, como o end-to-end id do PIX, como campo de log.</dd>
+  </dl>
+  <figure class="diagram"><div class="scroll">
+    <svg viewBox="0 0 900 270" role="img" aria-label="Linha do tempo de spans de um trace de PIX, com o span do antifraude ocupando a maior parte do tempo">
+      <path d="M220 34H860" class="s-line"/>
+      <g class="s-tm">
+        <text x="220" y="24" text-anchor="middle">0</text>
+        <text x="348" y="24" text-anchor="middle">100 ms</text>
+        <text x="476" y="24" text-anchor="middle">200 ms</text>
+        <text x="604" y="24" text-anchor="middle">300 ms</text>
+        <text x="732" y="24" text-anchor="middle">400 ms</text>
+        <text x="860" y="24" text-anchor="middle">500 ms</text>
+      </g>
+      <text x="20" y="64" class="s-t">gateway POST /pix</text>
+      <rect x="220" y="50" width="614" height="20" rx="4" class="s-mist"/>
+      <text x="840" y="65" class="s-tm">480</text>
+      <text x="36" y="96" class="s-t">pix-api POST /pix</text>
+      <rect x="233" y="82" width="589" height="20" rx="4" class="s-mist"/>
+      <text x="52" y="128" class="s-t">SELECT conta</text>
+      <rect x="246" y="114" width="51" height="20" rx="4" class="s-box"/>
+      <text x="305" y="129" class="s-tm">40 ms</text>
+      <text x="52" y="160" class="s-t">POST /antifraude</text>
+      <rect x="310" y="146" width="333" height="20" rx="4" class="s-warn"/>
+      <text x="650" y="161" class="s-tc">260 ms, o gargalo</text>
+      <text x="52" y="192" class="s-t">INSERT transacao</text>
+      <rect x="655" y="178" width="77" height="20" rx="4" class="s-box"/>
+      <text x="740" y="193" class="s-tm">60 ms</text>
+      <text x="52" y="224" class="s-t">Kafka pix.enviado</text>
+      <rect x="738" y="210" width="19" height="20" rx="4" class="s-hot"/>
+      <text x="765" y="225" class="s-tm">15 ms</text>
+      <text x="20" y="258" class="s-tm">Todos os spans compartilham trace_id 4bf92f35…; cada um aponta para o span pai.</text>
+    </svg>
+  </div><figcaption>Visualização em cascata (waterfall) de um trace. É a tela que você abre no Tempo ou no New Relic quando o p95 sobe: o span mais largo é o suspeito.</figcaption></figure>
+
+  <h3>Logs estruturados e níveis</h3>
+  <p>Log estruturado é uma linha em JSON (ou outro formato com chaves) em vez de texto livre. Ferramentas como Loki e New Relic Logs conseguem filtrar por campo (<code>level=ERROR AND service=pix-api</code>) em vez de depender de busca textual frágil. Desde o Spring Boot 3.4 existe suporte nativo a log estruturado nos formatos ECS, GELF e Logstash, ligado com uma propriedade.</p>
+  <div class="code"><div class="code-h"><span>JSON · uma linha de log</span><button type="button">Copiar</button></div><pre><code class="language-json">{"@timestamp":"2026-12-05T14:02:11.384Z","log.level":"WARN",
+ "service.name":"pix-api","traceId":"4bf92f3577b34da6a3ce929d0e0e4736",
+ "spanId":"00f067aa0ba902b7","message":"Antifraude acima de 2s, aplicando fallback",
+ "pix.endToEndId":"E1234567820261205140211abc","antifraude.duracaoMs":2310}</code></pre></div>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Nível</th><th>Quando usar</th><th>Exemplo</th></tr></thead>
+    <tbody>
+      <tr><th>ERROR</th><td>Falha que exige atenção; a operação não foi concluída</td><td>Débito não confirmado pelo core</td></tr>
+      <tr><th>WARN</th><td>Algo anormal, mas o sistema se recuperou</td><td>Retry no antifraude deu certo na 2ª tentativa</td></tr>
+      <tr><th>INFO</th><td>Eventos de negócio relevantes, em volume controlado</td><td>PIX aceito, id e valor (sem dados pessoais)</td></tr>
+      <tr><th>DEBUG / TRACE</th><td>Detalhe para desenvolvimento; desligado em produção</td><td>Payload completo de uma chamada interna</td></tr>
+    </tbody>
+  </table></div>
+  <div class="box warn"><span class="tag">Armadilha</span><p>Nunca logue CPF completo, número de cartão, senha, token ou o corpo inteiro da requisição. Além do risco de vazamento, a LGPD exige minimização de dados. Logue ids técnicos (end-to-end id, id da transação) e mascare o resto.</p></div>
+
+  <h3>Métricas: tipos, percentis e cardinalidade</h3>
+  <dl class="terms">
+    <dt>Counter</dt><dd>Só aumenta (ou zera ao reiniciar). Ex.: total de PIX enviados, total de erros. Você quase sempre consulta a <em>taxa</em>: <code>rate(...)</code>.</dd>
+    <dt>Gauge</dt><dd>Valor que sobe e desce. Ex.: conexões ativas no pool, mensagens na fila, memória usada.</dd>
+    <dt>Histogram</dt><dd>Conta observações em faixas (buckets) de valor. Ex.: quantas requisições levaram até 100 ms, até 200 ms… Permite calcular percentis no servidor e agregar várias instâncias.</dd>
+    <dt>Summary</dt><dd>Calcula percentis na própria aplicação. Não pode ser agregado entre instâncias, por isso histogram costuma ser preferido.</dd>
+    <dt>Timer (Micrometer)</dt><dd>Abstração que mede duração e contagem juntas; no Prometheus vira <code>_count</code>, <code>_sum</code> e, se habilitado, <code>_bucket</code>.</dd>
+    <dt>Cardinalidade</dt><dd>Número de combinações únicas de tags de uma métrica. Cada combinação é uma série temporal guardada em memória. Tag com CPF, id de transação ou URL com id cria milhões de séries e derruba o Prometheus ou explode a conta.</dd>
+  </dl>
+  <figure class="diagram"><div class="scroll">
+    <svg viewBox="0 0 900 250" role="img" aria-label="Histograma de latência de 1000 PIX: a média de 166 ms esconde que 5% passam de 500 ms e 1% passa de 2 segundos">
+      <path d="M50 200H880" class="s-line"/>
+      <rect x="60" y="50" width="90" height="150" rx="4" class="s-hot"/>
+      <rect x="162" y="82" width="90" height="118" rx="4" class="s-hot"/>
+      <rect x="264" y="137" width="90" height="63" rx="4" class="s-mist"/>
+      <rect x="366" y="172" width="90" height="28" rx="4" class="s-mist"/>
+      <rect x="468" y="184" width="90" height="16" rx="4" class="s-warn"/>
+      <rect x="570" y="190" width="90" height="10" rx="4" class="s-warn"/>
+      <rect x="672" y="194" width="90" height="6" rx="4" class="s-warn"/>
+      <rect x="774" y="196" width="90" height="4" rx="4" class="s-warn"/>
+      <g class="s-tm" text-anchor="middle">
+        <text x="105" y="42">380</text><text x="207" y="74">300</text><text x="309" y="129">160</text><text x="411" y="164">70</text>
+        <text x="513" y="176">40</text><text x="615" y="182">25</text><text x="717" y="186">15</text><text x="819" y="188">10</text>
+        <text x="105" y="222">≤ 50 ms</text><text x="207" y="222">≤ 100 ms</text><text x="309" y="222">≤ 200 ms</text><text x="411" y="222">≤ 300 ms</text>
+        <text x="513" y="222">≤ 500 ms</text><text x="615" y="222">≤ 1 s</text><text x="717" y="222">≤ 2 s</text><text x="819" y="222">≤ 5 s</text>
+      </g>
+      <text x="207" y="56" text-anchor="middle" class="s-tb">p50 ≈ 90 ms</text>
+      <text x="513" y="156" text-anchor="middle" class="s-tc">p95 ≈ 500 ms</text>
+      <text x="717" y="166" text-anchor="middle" class="s-tc">p99 ≈ 2 s</text>
+      <text x="880" y="70" text-anchor="end" class="s-tb">média ≈ 166 ms</text>
+      <text x="880" y="92" text-anchor="end" class="s-tm">parece ótima, mas 50 clientes em 1000</text>
+      <text x="880" y="110" text-anchor="end" class="s-tm">esperaram mais de meio segundo</text>
+      <text x="50" y="246" class="s-tm">Amostra ilustrativa: 1000 PIX distribuídos por faixa de latência.</text>
+    </svg>
+  </div><figcaption>Por que percentis: a média mistura os rápidos com os lentos. O p95 diz "95% foram atendidos em até X"; o p99 mostra a cauda, onde estão os clientes mais irritados.</figcaption></figure>
+
+  <h3>Golden signals, RED e USE: o que medir primeiro</h3>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Método</th><th>Sinais</th><th>Melhor para</th><th>Origem</th></tr></thead>
+    <tbody>
+      <tr><th>Four golden signals</th><td>Latência, tráfego, erros, saturação</td><td>Serviços voltados ao usuário</td><td>Livro de SRE do Google</td></tr>
+      <tr><th>RED</th><td>Rate (taxa), Errors (erros), Duration (duração)</td><td>Cada microsserviço e endpoint</td><td>Tom Wilkie, 2015</td></tr>
+      <tr><th>USE</th><td>Utilization, Saturation, Errors</td><td>Recursos: CPU, memória, disco, pool de conexões</td><td>Brendan Gregg</td></tr>
+    </tbody>
+  </table></div>
+  <div class="box analogy"><span class="tag">Analogia</span><p>RED olha o caixa da agência de fora: quantos clientes por minuto, quantos saíram sem ser atendidos, quanto tempo esperaram. USE olha o caixa por dentro: o atendente está 100% ocupado? Tem fila acumulando? A impressora de comprovante está falhando?</p></div>
+
+  <h3>SLI, SLO, SLA e error budget</h3>
+  <dl class="terms">
+    <dt>SLI</dt><dd>Indicador medido. Ex.: proporção de PIX respondidos com sucesso em menos de 1 s.</dd>
+    <dt>SLO</dt><dd>Meta interna para o SLI. Ex.: 99,9% dos PIX com sucesso em menos de 1 s, em janela de 30 dias.</dd>
+    <dt>SLA</dt><dd>Contrato com cliente ou parceiro que prevê consequência (multa, crédito) se a meta não for cumprida. Se não há consequência, é SLO. O SLA costuma ser mais folgado que o SLO.</dd>
+    <dt>Error budget</dt><dd>O quanto você pode falhar: 100% menos o SLO. Com 99,9%, sobra 0,1%. Orçamento sobrando permite deploy e experimentos; orçamento estourado congela mudanças arriscadas e prioriza confiabilidade.</dd>
+    <dt>Burn rate</dt><dd>Velocidade de consumo do orçamento. Burn rate 1 gasta exatamente o orçamento até o fim da janela; burn rate 14,4 gasta 2% do orçamento mensal em 1 hora.</dd>
+  </dl>
+  <div class="split">
+    <div class="tbl"><table>
+      <thead><tr><th>SLO (30 dias)</th><th style="text-align:right">Indisponibilidade permitida</th></tr></thead>
+      <tbody>
+        <tr><td>99%</td><td style="text-align:right;white-space:nowrap">7 h 12 min</td></tr>
+        <tr><td>99,9%</td><td style="text-align:right;white-space:nowrap">43 min 12 s</td></tr>
+        <tr><td>99,95%</td><td style="text-align:right;white-space:nowrap">21 min 36 s</td></tr>
+        <tr><td>99,99%</td><td style="text-align:right;white-space:nowrap">4 min 19 s</td></tr>
+      </tbody>
+    </table></div>
+    <div>
+      <p>Em requisições: com 10 milhões de PIX no mês e SLO de 99,9%, o orçamento é de 10.000 PIX com erro ou lentos. O Google recomenda nunca mirar 100%: custa caro, trava a evolução e o usuário nem percebe a diferença acima de certo ponto.</p>
+      <div class="box note"><span class="tag">Anote no caderno</span><p>Cada "9" a mais divide o orçamento por 10. Saber fazer essa conta de cabeça impressiona em entrevista.</p></div>
+    </div>
+  </div>
+
+  <h3>Alertas acionáveis, on-call e incidentes</h3>
+  <ul>
+    <li><strong>Alerte no sintoma, investigue a causa.</strong> "Taxa de erro do PIX acima do SLO" acorda alguém. "CPU em 80%" vai para dashboard, porque CPU alta nem sempre afeta o cliente.</li>
+    <li><strong>Todo alerta que acorda alguém precisa de ação humana.</strong> Se a resposta é sempre "reiniciar o pod", automatize. Alerta ignorado vira ruído, e ruído causa fadiga de alerta.</li>
+    <li><strong>Runbook:</strong> link no próprio alerta com o que verificar e como mitigar.</li>
+    <li><strong>Severidade:</strong> página (agora) para orçamento queimando rápido; ticket (horário comercial) para queima lenta.</li>
+    <li><strong>Incidente:</strong> primeiro mitigar (rollback, feature flag, failover), depois achar a causa raiz. Termina com <em>postmortem sem culpados</em>: linha do tempo, impacto, causa, ações.</li>
+  </ul>
+</div></section>
+
+<section class="sec" id="ferramentas"><div class="in">
+  <h2>As ferramentas: instrumente uma vez, envie para onde quiser</h2>
+  <p class="kicker">Micrometer e OpenTelemetry na aplicação; Prometheus, Loki, Tempo e Grafana ou New Relic no destino.</p>
+
+  <h3>A stack Grafana em camadas</h3>
+  <div class="layers">
+    <div class="hot"><b>Grafana</b><span>Dashboards, exploração e alertas sobre todas as fontes de dados</span></div>
+    <div><b>Prometheus / Mimir</b><span>Métricas. Prometheus faz <em>pull</em>: visita <code>/actuator/prometheus</code> a cada intervalo (scrape) e guarda séries temporais. Mimir é o armazenamento escalável de longo prazo</span></div>
+    <div><b>Loki</b><span>Logs. Indexa só os <em>labels</em> do fluxo (app, ambiente), não o texto inteiro, e guarda o conteúdo comprimido em object storage. Barato, mas exige labels de baixa cardinalidade</span></div>
+    <div><b>Tempo</b><span>Traces. Guarda spans em object storage e busca por trace id ou por atributos</span></div>
+    <div class="dim"><b>Na aplicação</b><span>Spring Boot Actuator + Micrometer (métricas e tracing) ou agente OpenTelemetry</span></div>
+  </div>
+  <div class="split">
+    <div>
+      <h4>PromQL em cinco funções</h4>
+      <dl class="terms">
+        <dt><code>rate(x[5m])</code></dt><dd>Taxa por segundo de um counter na janela. Base de quase tudo.</dd>
+        <dt><code>sum by (label)</code></dt><dd>Soma séries, mantendo o label pedido. Ex.: somar todas as instâncias por endpoint.</dd>
+        <dt><code>histogram_quantile</code></dt><dd>Percentil a partir dos buckets. Precisa manter o label <code>le</code> no <code>sum by</code>.</dd>
+        <dt><code>increase(x[1h])</code></dt><dd>Quanto o counter aumentou na janela. Ex.: PIX recusados na última hora.</dd>
+        <dt><code>avg_over_time</code></dt><dd>Média de um gauge no tempo. Ex.: tamanho médio da fila.</dd>
+      </dl>
+    </div>
+    <div>
+      <h4>LogQL no Loki</h4>
+      <p>Seleciona fluxos por label e filtra linhas:</p>
+      <div class="code"><div class="code-h"><span>LogQL</span><button type="button">Copiar</button></div><pre><code class="language-plaintext">{app="pix-api", env="prod"} |= "ERROR" | json | traceId="4bf92f3577b34da6a3ce929d0e0e4736"</code></pre></div>
+      <p>No Grafana, um clique num span do Tempo abre os logs com o mesmo trace id (e vice-versa), se a correlação estiver configurada.</p>
+    </div>
+  </div>
+
+  <h3>Spring Boot Actuator, Micrometer e OpenTelemetry</h3>
+  <dl class="terms">
+    <dt>Actuator</dt><dd>Endpoints operacionais do Spring Boot: <code>/actuator/health</code> (usado por load balancer e Kubernetes), <code>/actuator/metrics</code>, <code>/actuator/prometheus</code>. Exponha só o necessário.</dd>
+    <dt>Micrometer</dt><dd>A "SLF4J das métricas": você escreve contra uma API neutra e escolhe o registry (Prometheus, OTLP, New Relic…). O Spring Boot já mede HTTP (<code>http.server.requests</code>), JVM, pool de conexões e mais.</dd>
+    <dt>Micrometer Observation</dt><dd>API do Spring para instrumentar uma operação uma vez e gerar métrica e span juntos.</dd>
+    <dt>Micrometer Tracing</dt><dd>Fachada de tracing com ponte para OpenTelemetry ou Brave. Por padrão, o Spring Boot amostra só 10% das requisições (<code>management.tracing.sampling.probability</code>).</dd>
+    <dt>OpenTelemetry (OTel)</dt><dd>Padrão aberto da CNCF com APIs, SDKs, convenções semânticas e o protocolo <strong>OTLP</strong>. Evita lock-in: troque o destino sem reinstrumentar o código.</dd>
+  </dl>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Forma de usar OTel em Java</th><th>Como funciona</th><th>Quando escolher</th></tr></thead>
+    <tbody>
+      <tr><th>Agente Java do OTel</th><td>JAR com <code>-javaagent</code> que injeta bytecode e instrumenta HTTP, JDBC, Kafka etc. sem mudar código</td><td>Instrumentação ampla rapidamente; é a recomendação padrão do projeto OTel</td></tr>
+      <tr><th>Starter do OTel para Spring Boot</th><td>Dependência mantida pela comunidade OTel, sem agente</td><td>Quando não dá para usar agente (ex.: imagem nativa GraalVM)</td></tr>
+      <tr><th><code>spring-boot-starter-opentelemetry</code></th><td>Starter do time Spring, lançado no Spring Boot 4.0, sobre Micrometer e OTLP</td><td>Projetos Spring Boot 4 que querem a integração oficial do Spring</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>O OpenTelemetry Collector</h3>
+  <p>Serviço que fica entre as aplicações e os backends. Roda como <em>agente</em> (ao lado de cada app ou nó) ou como <em>gateway</em> central. Cuida de retry, lote (batch), criptografia e remoção de dados sensíveis antes de sair da sua rede.</p>
+  <div class="flow">
+    <div class="node"><b>Receivers</b><small>OTLP (gRPC 4317, HTTP 4318), Prometheus, logs de arquivo</small></div>
+    <div class="arr"><span>→</span></div>
+    <div class="node hot"><b>Processors</b><small>memory_limiter, batch, filtrar atributos com CPF, amostragem</small></div>
+    <div class="arr"><span>→</span></div>
+    <div class="node"><b>Exporters</b><small>Tempo, Loki, Prometheus/Mimir, New Relic (OTLP)</small></div>
+  </div>
+
+  <h3>New Relic</h3>
+  <dl class="terms">
+    <dt>APM</dt><dd>Agente Java (<code>-javaagent:newrelic.jar</code>) que mede transações web, banco, chamadas externas, erros e JVM sem código. Cada requisição vira um evento <code>Transaction</code>.</dd>
+    <dt>Distributed tracing</dt><dd>Spans entre serviços, com propagação W3C. Mostra a cascata e o serviço mais lento.</dd>
+    <dt>NRQL</dt><dd>Linguagem de consulta parecida com SQL: <code>SELECT</code>, <code>FROM</code>, <code>WHERE</code>, <code>FACET</code> (agrupa), <code>TIMESERIES</code>, <code>SINCE</code>, <code>COMPARE WITH</code>. Funções como <code>count(*)</code>, <code>average()</code>, <code>percentile()</code>, <code>percentage()</code>.</dd>
+    <dt>Alertas</dt><dd>Condições baseadas em consultas NRQL, com limiar, janela e destino (Slack, PagerDuty, e-mail).</dd>
+    <dt>OTLP nativo</dt><dd>Aceita dados OpenTelemetry direto em <code>otlp.nr-data.net</code> com o cabeçalho <code>api-key</code>. Dá para usar OTel na app e New Relic como destino.</dd>
+  </dl>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Critério</th><th>Stack Grafana</th><th>New Relic</th></tr></thead>
+    <tbody>
+      <tr><th>Modelo</th><td>Open source (autogerido) ou Grafana Cloud</td><td>SaaS gerenciado</td></tr>
+      <tr><th>Esforço de operar</th><td class="n">Maior, se autogerido: armazenamento, retenção, escala</td><td class="y">Baixo: instala agente e usa</td></tr>
+      <tr><th>Custo</th><td>Infra própria ou plano cloud</td><td>Por dados ingeridos e usuários</td></tr>
+      <tr><th>Consulta</th><td>PromQL, LogQL, TraceQL</td><td>NRQL para tudo</td></tr>
+      <tr><th>Lock-in</th><td class="y">Baixo: padrões abertos</td><td>Médio; reduzido usando OTel</td></tr>
+    </tbody>
+  </table></div>
+</div></section>
+
+<section class="sec tint" id="exemplos"><div class="in">
+  <h2>Exemplos práticos: do código ao alerta</h2>
+
+  <div class="example">
+    <h3>Exemplo 1: expor métricas do PIX para o Prometheus</h3>
+    <p>Objetivo: a pix-api expõe métricas HTTP automáticas e duas métricas de negócio, e o Prometheus passa a coletá-las.</p>
+    <ol class="steps">
+      <li><h4>Adicionar Actuator e o registry do Prometheus</h4>
+        <div class="code"><div class="code-h"><span>pom.xml</span><button type="button">Copiar</button></div><pre><code class="language-xml">&lt;dependency&gt;
+  &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+  &lt;artifactId&gt;spring-boot-starter-actuator&lt;/artifactId&gt;
+&lt;/dependency&gt;
+&lt;dependency&gt;
+  &lt;groupId&gt;io.micrometer&lt;/groupId&gt;
+  &lt;artifactId&gt;micrometer-registry-prometheus&lt;/artifactId&gt;
+&lt;/dependency&gt;</code></pre></div>
+      </li>
+      <li><h4>Expor o endpoint e habilitar buckets de latência</h4>
+        <p>Sem o histograma habilitado, você não consegue calcular p95 agregado no Prometheus.</p>
+        <div class="code"><div class="code-h"><span>application.yml</span><button type="button">Copiar</button></div><pre><code class="language-yaml">spring:
+  application:
+    name: pix-api
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus   # só o necessário
+  metrics:
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true       # gera os buckets _bucket</code></pre></div>
+      </li>
+      <li><h4>Criar métricas de negócio com tags de baixa cardinalidade</h4>
+        <div class="code"><div class="code-h"><span>Java</span><button type="button">Copiar</button></div><pre><code class="language-java">@Service
+public class PixService {
+    private final Counter recusadosAntifraude;
+    private final Timer tempoAntifraude;
+    private final AntifraudeClient antifraude;
+
+    public PixService(MeterRegistry registry, AntifraudeClient antifraude) {
+        this.antifraude = antifraude;
+        // tag com poucos valores possíveis; NUNCA cpf ou id da transação
+        this.recusadosAntifraude = Counter.builder("pix.recusados")
+                .description("PIX recusados")
+                .tag("motivo", "antifraude")
+                .register(registry);
+        this.tempoAntifraude = Timer.builder("pix.antifraude.duracao")
+                .publishPercentileHistogram()   // permite p95/p99 no Prometheus
+                .register(registry);
+    }
+
+    public Resultado enviar(PixRequest req) {
+        boolean aprovado = tempoAntifraude.record(() -&gt; antifraude.analisar(req));
+        if (!aprovado) {
+            recusadosAntifraude.increment();
+            return Resultado.recusado();
+        }
+        return efetivar(req);
+    }
+}</code></pre></div>
+        <p>No Prometheus os nomes viram <code>pix_recusados_total</code> e <code>pix_antifraude_duracao_seconds_bucket</code>: ponto vira sublinhado, counter ganha <code>_total</code> e timer ganha a unidade.</p>
+      </li>
+      <li><h4>Configurar o scrape no Prometheus</h4>
+        <div class="code"><div class="code-h"><span>prometheus.yml</span><button type="button">Copiar</button></div><pre><code class="language-yaml">scrape_configs:
+  - job_name: pix-api
+    metrics_path: /actuator/prometheus
+    scrape_interval: 15s
+    static_configs:
+      - targets: ['pix-api:8080']   # no Kubernetes, use service discovery</code></pre></div>
+      </li>
+    </ol>
+  </div>
+
+  <div class="example">
+    <h3>Exemplo 2: painel de latência p95 e taxa de erro do PIX no Grafana</h3>
+    <ol class="steps">
+      <li><h4>Painel de vazão (RED: Rate)</h4>
+        <div class="code"><div class="code-h"><span>PromQL</span><button type="button">Copiar</button></div><pre><code class="language-plaintext">sum(rate(http_server_requests_seconds_count{uri="/pix", method="POST"}[1m]))</code></pre></div>
+        <p>Unidade do painel: requisições por segundo.</p>
+      </li>
+      <li><h4>Painel de latência p95 (RED: Duration)</h4>
+        <div class="code"><div class="code-h"><span>PromQL</span><button type="button">Copiar</button></div><pre><code class="language-plaintext">histogram_quantile(0.95,
+  sum by (le) (rate(http_server_requests_seconds_bucket{uri="/pix", method="POST"}[5m])))</code></pre></div>
+        <p>Troque <code>0.95</code> por <code>0.99</code> num segundo painel. Para ver por instância, use <code>sum by (instance, le)</code>.</p>
+      </li>
+      <li><h4>Painel de taxa de erro (RED: Errors)</h4>
+        <div class="code"><div class="code-h"><span>PromQL</span><button type="button">Copiar</button></div><pre><code class="language-plaintext">sum(rate(http_server_requests_seconds_count{uri="/pix", outcome="SERVER_ERROR"}[5m]))
+/
+sum(rate(http_server_requests_seconds_count{uri="/pix"}[5m]))</code></pre></div>
+        <p>A tag <code>outcome</code> do Spring classifica a resposta (SUCCESS, CLIENT_ERROR, SERVER_ERROR…). Erros 4xx normalmente não contam contra o SLO, porque são falha do cliente.</p>
+      </li>
+      <li><h4>Organizar o dashboard</h4>
+        <p>Primeira linha: vazão, p95, % de erro (o que o cliente sente). Segunda linha: saturação (pool de conexões HikariCP, threads, heap, lag da fila). Use variáveis do Grafana (<code>$env</code>, <code>$instance</code>) e marque deploys como <em>annotations</em> para ver se a piora coincide com uma versão nova.</p>
+      </li>
+    </ol>
+  </div>
+
+  <div class="example">
+    <h3>Exemplo 3: alerta de SLO com burn rate</h3>
+    <p>SLO: 99,9% dos PIX sem erro de servidor em 30 dias. Orçamento: 0,1%. Queremos acordar alguém se 2% do orçamento mensal sumir em 1 hora (burn rate 14,4).</p>
+    <ol class="steps">
+      <li><h4>Escrever a condição com janela longa e janela curta</h4>
+        <p>A janela longa (1 h) evita alarme por pico isolado; a curta (5 min) faz o alerta parar logo que o problema acaba.</p>
+        <div class="code"><div class="code-h"><span>PromQL</span><button type="button">Copiar</button></div><pre><code class="language-plaintext">(
+  sum(rate(http_server_requests_seconds_count{uri="/pix", outcome="SERVER_ERROR"}[1h]))
+  / sum(rate(http_server_requests_seconds_count{uri="/pix"}[1h]))
+) &gt; (14.4 * 0.001)
+and
+(
+  sum(rate(http_server_requests_seconds_count{uri="/pix", outcome="SERVER_ERROR"}[5m]))
+  / sum(rate(http_server_requests_seconds_count{uri="/pix"}[5m]))
+) &gt; (14.4 * 0.001)</code></pre></div>
+      </li>
+      <li><h4>Criar a regra no Grafana Alerting</h4>
+        <p>Regra com essa consulta, avaliação a cada minuto, período pendente curto, label <code>severity=page</code> e anotação com o link do runbook.</p>
+      </li>
+      <li><h4>Rotear pela notification policy</h4>
+        <p>Policy que casa <code>severity=page</code> envia para o contact point do plantão (PagerDuty ou Opsgenie); <code>severity=ticket</code> vai para um canal do Slack. Use silences em manutenções programadas.</p>
+      </li>
+      <li><h4>Completar com a queima lenta</h4>
+        <div class="tbl"><table>
+          <thead><tr><th>Severidade</th><th>Janela longa</th><th>Janela curta</th><th style="text-align:right">Burn rate</th><th style="text-align:right">Orçamento gasto</th></tr></thead>
+          <tbody>
+            <tr><td>Página</td><td>1 h</td><td>5 min</td><td style="text-align:right">14,4</td><td style="text-align:right">2%</td></tr>
+            <tr><td>Página</td><td>6 h</td><td>30 min</td><td style="text-align:right">6</td><td style="text-align:right">5%</td></tr>
+            <tr><td>Ticket</td><td>3 dias</td><td>6 h</td><td style="text-align:right">1</td><td style="text-align:right">10%</td></tr>
+          </tbody>
+        </table></div>
+        <p>Valores de partida sugeridos no SRE Workbook do Google para SLO de 99,9% em 30 dias.</p>
+      </li>
+    </ol>
+  </div>
+
+  <div class="example">
+    <h3>Exemplo 4: o mesmo painel no New Relic</h3>
+    <ol class="steps">
+      <li><h4>Subir a aplicação com o agente</h4>
+        <div class="code"><div class="code-h"><span>Shell</span><button type="button">Copiar</button></div><pre><code class="language-bash"># licença vem de um secret, nunca do repositório
+export NEW_RELIC_APP_NAME=pix-api
+export NEW_RELIC_LICENSE_KEY="$(cat /run/secrets/newrelic_license)"
+java -javaagent:/opt/newrelic/newrelic.jar -jar pix-api.jar</code></pre></div>
+      </li>
+      <li><h4>Consultar p95 e taxa de erro com NRQL</h4>
+        <div class="code"><div class="code-h"><span>NRQL</span><button type="button">Copiar</button></div><pre><code class="language-sql">SELECT percentile(duration, 95) FROM Transaction
+WHERE appName = 'pix-api' AND name LIKE '%pix%'
+SINCE 1 hour ago TIMESERIES
+
+SELECT percentage(count(*), WHERE error IS TRUE) AS 'Taxa de erro'
+FROM Transaction WHERE appName = 'pix-api'
+SINCE 1 day ago COMPARE WITH 1 week ago TIMESERIES
+
+SELECT count(*) FROM Transaction WHERE appName = 'pix-api'
+FACET host SINCE 30 minutes ago</code></pre></div>
+        <p><code>duration</code> vem em segundos. <code>FACET</code> agrupa, como um <code>GROUP BY</code>.</p>
+      </li>
+      <li><h4>Criar a condição de alerta</h4>
+        <p>Alerts → condição NRQL com a consulta de taxa de erro, limiar crítico (ex.: acima de 1,44% por 5 minutos) e workflow para o plantão. O New Relic também tem recurso de Service Levels para declarar SLIs e SLOs.</p>
+      </li>
+      <li><h4>Alternativa sem agente proprietário: OTel enviando para o New Relic</h4>
+        <div class="code"><div class="code-h"><span>Variáveis de ambiente</span><button type="button">Copiar</button></div><pre><code class="language-bash">export OTEL_SERVICE_NAME=pix-api
+export OTEL_EXPORTER_OTLP_ENDPOINT=https://otlp.nr-data.net
+export OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf
+export OTEL_EXPORTER_OTLP_HEADERS="api-key=${NEW_RELIC_LICENSE_KEY}"
+java -javaagent:/opt/otel/opentelemetry-javaagent.jar -jar pix-api.jar</code></pre></div>
+        <p>A documentação do New Relic recomenda OTLP/HTTP com protobuf quando os dados atravessam a internet, porque proxies e balanceadores lidam mal com conexões gRPC longas.</p>
+      </li>
+    </ol>
+  </div>
+</div></section>
+
+<section class="sec" id="armadilhas"><div class="in">
+  <h2>Armadilhas que cegam o time na hora errada</h2>
+  <div class="box warn"><span class="tag">Cardinalidade explosiva</span><p>Tag com CPF, id de transação, e-mail ou URI com id (<code>/contas/123/extrato</code>) cria uma série por valor. O Spring já normaliza a URI para o template (<code>/contas/{id}/extrato</code>); não desfaça isso. Detalhe por cliente vai em log ou atributo de span, não em tag de métrica.</p></div>
+  <div class="box warn"><span class="tag">Alertar na média ou na causa</span><p>Média de latência esconde a cauda. CPU alta sem impacto acorda o plantão à toa. Alerte em percentil e taxa de erro contra o SLO.</p></div>
+  <div class="box warn"><span class="tag">Dado sensível em log e span</span><p>CPF, cartão, token e senha em log viram incidente de LGPD. Mascare na aplicação e, como segunda barreira, remova atributos no Collector.</p></div>
+  <div class="box warn"><span class="tag">Trace quebrado no meio</span><p>Chamada com cliente HTTP criado na mão (sem o builder do Spring), <code>@Async</code> ou threads próprias sem propagação de contexto, ou mensagem Kafka sem headers: o trace termina ali. Use os clientes instrumentados e context propagation do Micrometer.</p></div>
+  <div class="box warn"><span class="tag">"Cadê meu trace?"</span><p>O Spring Boot amostra 10% por padrão. Em homologação, suba para 100%; em produção, avalie amostragem por cauda (tail sampling) no Collector para guardar todos os traces com erro ou lentos.</p></div>
+  <div class="box warn"><span class="tag">DEBUG em produção</span><p>Log de DEBUG ligado em produção multiplica a conta de ingestão e pode vazar payloads. Ajuste o nível por pacote e por tempo limitado via Actuator (<code>/actuator/loggers</code>), protegido por autenticação.</p></div>
+</div></section>
+
+<section class="sec" id="checklist"><div class="in">
+  <h2>O que dominar antes da entrevista</h2>
+  <ul class="check">
+    <li>Explicar logs, métricas e traces e como o trace id liga os três.</li>
+    <li>Diferenciar counter, gauge e histogram com um exemplo bancário.</li>
+    <li>Explicar por que p95/p99 e não média.</li>
+    <li>Citar os four golden signals, RED e USE.</li>
+    <li>Calcular error budget de 99,9% em 30 dias (43 min).</li>
+    <li>Explicar cardinalidade e dar um exemplo de tag proibida.</li>
+    <li>Escrever <code>rate</code>, <code>sum by</code> e <code>histogram_quantile</code> em PromQL.</li>
+    <li>Escrever um <code>SELECT percentile(...) FROM Transaction</code> em NRQL.</li>
+    <li>Configurar Actuator + Micrometer + Prometheus num Spring Boot.</li>
+    <li>Explicar o que é OpenTelemetry, OTLP e o Collector.</li>
+    <li>Diferenciar alerta acionável de ruído e falar de runbook e postmortem.</li>
+    <li>Narrar uma investigação de lentidão do alerta à causa raiz.</li>
+  </ul>
+</div></section>
+
+<section class="sec tint" id="perguntas"><div class="in">
+  <h2>Perguntas para saber responder</h2>
+  <p class="kicker">Tente responder em voz alta antes de abrir. Marque "Sei responder" quando conseguir explicar sem olhar.</p>
+  <div class="qbar">
+    <div class="qmeter"><div class="track"><div class="fill"></div></div><p>0 de 0</p></div>
+    <button class="btn pri" id="q-random" type="button">Sortear uma pergunta</button>
+    <button class="btn" id="q-all" type="button">Abrir todas as respostas</button>
+    <button class="btn" id="q-reset" type="button">Zerar</button>
+  </div>
+  <div class="qlist">
+    <div class="q" id="q-09-1">
+      <details><summary><span class="lvl">Júnior</span><span>Qual a diferença entre monitoramento e observabilidade?</span></summary>
+        <div class="a"><p>Monitoramento acompanha indicadores definidos de antemão e alerta quando passam de um limite: responde perguntas conhecidas. Observabilidade é a capacidade de entender o estado interno do sistema pelo que ele emite, inclusive para perguntas que ninguém previu, cruzando dimensões como cliente, versão e endpoint. Monitoramento é parte da observabilidade: os alertas avisam que algo quebrou, e logs, métricas e traces bem instrumentados explicam por quê.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-09-2">
+      <details><summary><span class="lvl">Júnior</span><span>Quais são os três sinais da observabilidade e quando usar cada um?</span></summary>
+        <div class="a"><p>Logs registram eventos individuais com contexto e servem para entender o que aconteceu numa operação específica. Métricas são séries numéricas agregadas, baratas, ideais para dashboards, tendências e alertas. Traces mostram o caminho de uma requisição entre serviços e onde o tempo foi gasto. Na prática: o alerta vem da métrica, o trace aponta o serviço lento e o log com o mesmo trace id explica o erro.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-09-3">
+      <details><summary><span class="lvl">Júnior</span><span>Explique counter, gauge e histogram com exemplos de um sistema de PIX.</span></summary>
+        <div class="a"><p>Counter só cresce: total de PIX enviados ou recusados; consulto a taxa com <code>rate</code>. Gauge sobe e desce: conexões ativas no pool, mensagens paradas na fila. Histogram distribui observações em faixas, como a latência do endpoint de PIX, e permite calcular percentis agregando várias instâncias. Um timer do Micrometer junta contagem, soma e, se habilitado, os buckets do histograma.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-09-4">
+      <details><summary><span class="lvl">Júnior</span><span>Por que não usar a média para medir latência?</span></summary>
+        <div class="a"><p>A média mistura requisições rápidas e lentas e esconde a cauda: uma média de 166 ms pode conviver com 5% dos clientes esperando mais de 500 ms. Percentis dizem quanto tempo X% das requisições levaram no máximo; p95 e p99 mostram a experiência dos clientes mais afetados. Em sistemas com várias chamadas encadeadas, o p99 de um serviço de trás vira a experiência comum do usuário na frente.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-09-5">
+      <details><summary><span class="lvl">Júnior</span><span>Quais são os four golden signals?</span></summary>
+        <div class="a"><p>Latência (tempo para atender, separando sucesso de erro), tráfego (demanda, como requisições por segundo), erros (taxa de falhas, explícitas como 500 ou implícitas como resposta errada) e saturação (quão cheio está o recurso mais limitado, como pool de conexões ou CPU). Vêm do livro de SRE do Google. RED cobre os três primeiros por serviço; USE foca em recursos.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-09-6">
+      <details><summary><span class="lvl">Júnior</span><span>O que são trace e span, e como ajudam a investigar um PIX lento?</span></summary>
+        <div class="a"><p>Trace é a jornada completa de uma requisição, identificada por um trace id. Span é cada etapa dessa jornada (chamada HTTP, query, publicação em fila), com duração e o id do span pai. Abrindo o trace de um PIX lento, a cascata mostra qual span ocupou o tempo, por exemplo a chamada ao antifraude. Com o trace id, busco os logs daquele serviço naquele instante e encontro o erro ou timeout.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-09-7">
+      <details><summary><span class="lvl p">Pleno</span><span>Explique SLI, SLO, SLA e error budget usando números.</span></summary>
+        <div class="a"><p>SLI é a medida: proporção de PIX com sucesso em menos de 1 s. SLO é a meta interna: 99,9% em 30 dias. SLA é o contrato com consequência, normalmente mais folgado, como 99,5% com multa. Error budget é o que sobra: 0,1%, que em 30 dias equivale a cerca de 43 minutos de indisponibilidade ou, com 10 milhões de PIX, 10.000 falhas. Enquanto há orçamento, o time entrega com mais liberdade; se estoura, prioriza confiabilidade e segura mudanças arriscadas.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-09-8">
+      <details><summary><span class="lvl p">Pleno</span><span>O que é cardinalidade e por que uma tag com CPF derruba o Prometheus?</span></summary>
+        <div class="a"><p>Cardinalidade é o número de combinações únicas de labels de uma métrica, e cada combinação vira uma série temporal guardada em memória e disco. Uma tag com CPF cria uma série por cliente: milhões de séries, consumo de memória explodindo, consultas lentas e, em SaaS, conta altíssima. Tags devem ter conjunto pequeno e previsível de valores (método, status, endpoint como template). Detalhe por cliente vai em log ou atributo de span, mascarado.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-09-9">
+      <details><summary><span class="lvl p">Pleno</span><span>Como você configuraria um alerta baseado em SLO?</span></summary>
+        <div class="a"><p>Calcularia a taxa de erro do SLI e alertaria pela velocidade de consumo do orçamento (burn rate), não por um limiar fixo. Para 99,9% em 30 dias, um ponto de partida é página quando a taxa de erro passa de 14,4 × 0,1% na última hora e também nos últimos 5 minutos (2% do orçamento em uma hora), outra página para burn rate 6 em 6 horas e um ticket para burn rate 1 em 3 dias. A janela curta faz o alerta parar logo que o problema acaba. Cada alerta leva runbook e roteamento por severidade.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-09-10">
+      <details><summary><span class="lvl p">Pleno</span><span>O que é um alerta acionável? Dê exemplo de alerta ruim.</span></summary>
+        <div class="a"><p>É um alerta que indica impacto real ou iminente ao cliente e exige decisão humana urgente, de preferência com runbook. Alerta ruim: "CPU acima de 80%" às 3h sem nenhum efeito na latência, ou um alerta cuja resposta é sempre reiniciar o pod (deveria ser automatizado). Alertas ruins geram fadiga e o time passa a ignorar inclusive os bons. A regra: alerte no sintoma (erros, latência contra SLO) e use as causas (CPU, memória) em dashboards para investigar.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-09-11">
+      <details><summary><span class="lvl p">Pleno</span><span>Como o Prometheus coleta métricas? E um job batch que termina em 30 segundos?</span></summary>
+        <div class="a"><p>O Prometheus usa pull: em intervalos (scrape interval) faz GET no endpoint de métricas de cada alvo, descoberto por configuração estática ou service discovery (Kubernetes, EC2). Isso dá controle central e detecta alvo fora do ar (<code>up == 0</code>). Para um job curto que pode terminar antes do próximo scrape, as opções são o Pushgateway, onde o job empurra o resultado final, ou enviar via OTLP para um Collector. O Pushgateway é para jobs batch, não para serviços de longa duração.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-09-12">
+      <details><summary><span class="lvl p">Pleno</span><span>O que é OpenTelemetry e qual o papel do Collector?</span></summary>
+        <div class="a"><p>OpenTelemetry é um padrão aberto da CNCF com APIs, SDKs, agentes, convenções semânticas e o protocolo OTLP para gerar e transportar logs, métricas e traces. Instrumentando com OTel, troco o backend (Tempo, New Relic, outro) sem mexer no código. O Collector recebe a telemetria (receivers), processa (batch, limite de memória, remoção de dados sensíveis, amostragem) e exporta para um ou mais destinos. Em Java, posso usar o agente com <code>-javaagent</code>, o starter da comunidade OTel ou, no Spring Boot 4, o <code>spring-boot-starter-opentelemetry</code>.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-09-13">
+      <details><summary><span class="lvl p">Pleno</span><span>Stack Grafana ou New Relic: como você compararia?</span></summary>
+        <div class="a"><p>A stack Grafana (Prometheus/Mimir, Loki, Tempo, Grafana) é aberta, flexível e pode ser autogerida ou usada como Grafana Cloud; exige mais esforço de operação se for própria e usa PromQL, LogQL e TraceQL. O New Relic é SaaS: instala o agente e já tem APM, traces, logs e alertas, com uma linguagem única (NRQL), cobrando por dados ingeridos e usuários. A decisão passa por custo, time disponível para operar e risco de lock-in, que diminui se a instrumentação for OpenTelemetry. Num banco, entram ainda exigências de onde os dados ficam e de mascaramento.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-09-14">
+      <details><summary><span class="lvl p">Pleno</span><span>Como garantir que o trace id apareça nos logs e atravesse serviços e filas?</span></summary>
+        <div class="a"><p>Com Micrometer Tracing (ou o agente OTel), o trace e span id vão para o MDC e o Spring Boot já os inclui no padrão de log; com log estruturado, viram campos JSON. Entre serviços, uso os clientes HTTP construídos pelos builders do Spring (RestClient, WebClient), que propagam o cabeçalho W3C <code>traceparent</code>. Em Kafka ou SQS, o contexto vai nos headers da mensagem, com a instrumentação do Spring Kafka ou do agente. Em <code>@Async</code> e executors próprios, preciso de context propagation para o contexto não se perder na troca de thread.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-09-15">
+      <details><summary><span class="lvl p">Pleno</span><span>Amostragem de traces: o que é head sampling e tail sampling?</span></summary>
+        <div class="a"><p>Guardar 100% dos traces é caro, então amostramos. Head sampling decide no início da requisição (ex.: 10%, o padrão do Spring Boot), é simples e barato, mas pode descartar justamente o trace com erro. Tail sampling decide depois que o trace termina, normalmente no Collector, e permite regras como "guarde todos com erro ou acima de 2 s e 5% do resto". O custo é manter os spans em memória até a decisão.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-09-16">
+      <details><summary><span class="lvl p">Pleno</span><span>O alerta de latência do PIX disparou às 14h. Conte sua investigação.</span></summary>
+        <div class="a"><p>Primeiro confirmo o impacto no dashboard: p95/p99, taxa de erro e vazão, e se é todo o tráfego ou um segmento (instância, região, versão). Verifico se houve deploy ou mudança de configuração no horário pelas annotations; se sim, rollback é a mitigação mais rápida. Abro traces lentos do período e vejo qual span domina, por exemplo o antifraude ou uma query. Busco os logs com aquele trace id e as métricas de saturação do recurso suspeito (pool de conexões, lag de fila, CPU do banco). Mitigo primeiro (rollback, feature flag, aumentar timeout ou capacidade), comunico o status e depois escrevo o postmortem com causa raiz e ações.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec tint" id="aulas"><div class="in">
+  <h2>Aulas de universidades para ir além</h2>
+  <p class="kicker">Material aberto de cursos universitários: notas de aula, slides e listas de exercícios. Os links levam ao site de cada instituição; nada aqui é cópia do conteúdo.</p>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Material</th><th>Instituição</th><th>Formato</th><th>O que estudar ali</th></tr></thead>
+    <tbody>
+      <tr><td><a href="https://people.cs.rutgers.edu/~sn624/553-S23/lectures/13-tracing.pdf">Lecture 13: Monitoring (CS 553)</a></td><td>Rutgers University</td><td>Slides · 2023</td><td>Os três pilares (logs, métricas e traces) e como o tracing distribuído acompanha uma requisição entre microsserviços, a base do módulo.</td></tr>
+      <tr><td><a href="https://wngjia.github.io/ece573-web/ece573-lec25.pdf">Lecture 25: Observability (ECE 473/573 Cloud Native Systems)</a></td><td>Illinois Institute of Technology</td><td>Slides · 2025</td><td>Aula curta que organiza tracing, métricas e logging num sistema cloud native; boa revisão antes das perguntas do módulo.</td></tr>
+    </tbody>
+  </table></div>
+</div></section>
+
+<section class="sec" id="fontes"><div class="in">
+  <h2>Fontes para aprofundar</h2>
+  <ol class="src">
+    <li><a href="https://sre.google/sre-book/monitoring-distributed-systems/">Monitoring Distributed Systems</a> <span>Livro de SRE do Google: golden signals, sintomas x causas, alertas</span></li>
+    <li><a href="https://sre.google/sre-book/service-level-objectives/">Service Level Objectives</a> <span>Livro de SRE do Google: SLI, SLO, SLA</span></li>
+    <li><a href="https://sre.google/workbook/alerting-on-slos/">Alerting on SLOs</a> <span>SRE Workbook: burn rate e alertas multijanela</span></li>
+    <li><a href="https://prometheus.io/docs/practices/histograms/">Histograms and summaries</a> <span>Documentação do Prometheus: percentis com PromQL</span></li>
+    <li><a href="https://grafana.com/docs/grafana/latest/alerting/fundamentals/">Grafana Alerting fundamentals</a> <span>Regras, contact points, notification policies, silences</span></li>
+    <li><a href="https://grafana.com/docs/loki/latest/get-started/overview/">Loki overview</a> <span>Como o Loki indexa logs por labels</span></li>
+    <li><a href="https://grafana.com/blog/2018/08/02/the-red-method-how-to-instrument-your-services/">The RED Method</a> <span>Grafana Labs: origem e uso do RED</span></li>
+    <li><a href="https://docs.spring.io/spring-boot/reference/actuator/tracing.html">Spring Boot: Tracing</a> <span>Micrometer Tracing, amostragem, correlation id nos logs</span></li>
+    <li><a href="https://spring.io/blog/2025/11/18/opentelemetry-with-spring-boot/">OpenTelemetry with Spring Boot</a> <span>Blog oficial do Spring: opções de OTel no Spring Boot 4</span></li>
+    <li><a href="https://opentelemetry.io/docs/collector/">OpenTelemetry Collector</a> <span>Documentação oficial do OTel</span></li>
+    <li><a href="https://opentelemetry.io/docs/zero-code/java/agent/getting-started/">OTel Java agent: getting started</a> <span>Uso do agente com -javaagent</span></li>
+    <li><a href="https://docs.newrelic.com/docs/nrql/nrql-syntax-clauses-functions/">NRQL syntax, clauses and functions</a> <span>Documentação do New Relic</span></li>
+    <li><a href="https://docs.newrelic.com/docs/opentelemetry/best-practices/opentelemetry-otlp/">New Relic OTLP endpoint</a> <span>Enviando dados OpenTelemetry para o New Relic</span></li>
+  </ol>
+</div></section>
+</main>
+
+<nav class="pager" data-current="09"></nav>
+<footer class="foot">Trilha Backend Java · material de estudo. Confira versões e detalhes nas fontes oficiais.</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="trilha.js"></script>
+</body>
+</html>

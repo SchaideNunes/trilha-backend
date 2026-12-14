@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Idempotência e dual writes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="trilha.css">
+</head>
+<body data-mod="25">
+
+<header class="hero">
+  <nav class="line" data-current="25"><a href="index.html">← Trilha</a></nav>
+  <div class="in">
+    <h1>Idempotência, exactly-once e dual writes</h1>
+    <p class="lede">Rede falha, cliente repete, mensagem chega duas vezes, serviço cai entre duas gravações. Em pagamentos, cada um desses eventos pode virar cobrança dobrada ou PIX que some. O sênior desenha o sistema assumindo que tudo será repetido e que nenhuma gravação dupla é atômica.</p>
+    <div class="facts">
+      <div><b>~12 h</b><span>de estudo estimado</span></div>
+      <div><b>17</b><span>perguntas de entrevista</span></div>
+      <div><b>3 conceitos</b><span>da lista júnior → sênior</span></div>
+    </div>
+    <figure class="pic">
+      <div class="diagram"><div class="scroll">
+        <svg viewBox="0 0 900 300" role="img" aria-label="Comparação entre dual write, que pode falhar entre o banco e o Kafka, e transactional outbox, que grava evento e dado na mesma transação">
+          <defs><marker id="a25-0" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="s-arrow"/></marker><marker id="a25-1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="s-garrow"/></marker></defs>
+          <text x="20" y="28" class="s-tb">Dual write: duas gravações, nenhuma garantia</text>
+          <rect x="20" y="48" width="150" height="66" rx="12" class="s-box"/><text x="95" y="77" text-anchor="middle" class="s-tb">Serviço PIX</text><text x="95" y="98" text-anchor="middle" class="s-tm">salva e publica</text>
+          <path d="M170 70H270" class="s-line" marker-end="url(#a25-0)"/><text x="220" y="62" text-anchor="middle" class="s-tm">1. commit</text>
+          <rect x="280" y="48" width="140" height="44" rx="10" class="s-box"/><text x="350" y="75" text-anchor="middle" class="s-t">PostgreSQL</text>
+          <path d="M170 100C230 100 230 140 270 140" class="s-rline" marker-end="url(#a25-0)"/><text x="215" y="150" text-anchor="middle" class="s-tc">2. publica</text>
+          <rect x="280" y="118" width="140" height="44" rx="10" class="s-warn"/><text x="350" y="145" text-anchor="middle" class="s-t">Kafka</text>
+          <text x="20" y="196" class="s-tc">Caiu entre 1 e 2: o PIX existe, mas nenhum serviço sabe.</text>
+          <text x="20" y="216" class="s-tc">Ordem inversa: o evento sai e o commit falha.</text>
+          <path d="M450 20V280" class="s-line s-dash"/>
+          <text x="480" y="28" class="s-tb">Outbox: uma transação, depois relay</text>
+          <rect x="480" y="48" width="150" height="66" rx="12" class="s-box"/><text x="555" y="77" text-anchor="middle" class="s-tb">Serviço PIX</text><text x="555" y="98" text-anchor="middle" class="s-tm">um commit só</text>
+          <rect x="660" y="40" width="220" height="104" rx="12" class="s-hot"/>
+          <text x="770" y="66" text-anchor="middle" class="s-tb s-ton">PostgreSQL</text>
+          <rect x="676" y="78" width="90" height="50" rx="8" class="s-box"/><text x="721" y="108" text-anchor="middle" class="s-t">pix</text>
+          <rect x="776" y="78" width="90" height="50" rx="8" class="s-box"/><text x="821" y="108" text-anchor="middle" class="s-t">outbox</text>
+          <path d="M630 80H654" class="s-gline" marker-end="url(#a25-1)"/>
+          <path d="M821 144V184" class="s-line" marker-end="url(#a25-0)"/>
+          <rect x="726" y="190" width="154" height="44" rx="10" class="s-box"/><text x="803" y="217" text-anchor="middle" class="s-t">Relay ou Debezium</text>
+          <path d="M726 212H640" class="s-line" marker-end="url(#a25-0)"/>
+          <rect x="500" y="190" width="130" height="44" rx="10" class="s-box"/><text x="565" y="217" text-anchor="middle" class="s-t">Kafka</text>
+          <text x="480" y="266" class="s-t" style="fill:var(--green-ink);font-weight:700">Dado e evento nascem juntos. Duplicatas possíveis:</text>
+          <text x="480" y="286" class="s-t" style="fill:var(--green-ink);font-weight:700">o consumidor precisa ser idempotente.</text>
+        </svg>
+      </div></div>
+      <figcaption>À esquerda, o problema do dual write. À direita, o transactional outbox: a mudança de negócio e o evento entram na mesma transação, e um processo separado publica.</figcaption>
+    </figure>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Seções"><div class="in scroll">
+  <a href="#porque">Por que importa</a>
+  <a href="#api">Idempotência na API</a>
+  <a href="#consumidor">No consumidor</a>
+  <a href="#entrega">Semânticas de entrega</a>
+  <a href="#kafka">Exactly-once no Kafka</a>
+  <a href="#dual">Dual writes</a>
+  <a href="#exemplos">Exemplos práticos</a>
+  <a href="#armadilhas">Armadilhas</a>
+  <a href="#checklist">Checklist</a>
+  <a href="#perguntas">Perguntas</a>
+  <a href="#fontes">Fontes</a>
+</div></nav>
+
+<main>
+<section class="sec" id="porque"><div class="in">
+  <h2>Por que isso separa júnior de sênior</h2>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Conceito</th><th>Resposta de júnior</th><th>Resposta de sênior</th></tr></thead>
+    <tbody>
+      <tr><th>Idempotência</th><td>"Verifico se o pagamento já existe antes de criar."</td><td>"Check-then-insert tem corrida. Uso chave de idempotência com restrição única, guardo a resposta e trato a requisição concorrente com 409."</td></tr>
+      <tr><th>Exactly once</th><td>"O Kafka garante exactly-once."</td><td>"Dentro do Kafka, com produtor idempotente, transações e read_committed. Quando o efeito sai do Kafka, é at-least-once mais consumidor idempotente: effectively once."</td></tr>
+      <tr><th>Dual writes</th><td>"Salvo no banco e depois publico no Kafka."</td><td>"Entre as duas gravações o processo pode cair. Gravo o evento numa outbox na mesma transação e publico com relay ou CDC."</td></tr>
+    </tbody>
+  </table></div>
+  <div class="split">
+    <div>
+      <p>O módulo <a href="06-filas.html">Filas</a> apresenta outbox e consumidor idempotente; <a href="10-system-design.html">System Design</a> e <a href="14-microsservicos.html">APIs e microsserviços</a> citam a idempotency key. Aqui você vê como implementar cada um sem as corridas e falhas que aparecem em produção.</p>
+    </div>
+    <div>
+      <div class="box analogy"><span class="tag">Analogia</span><p>Idempotência é o protocolo do caixa que carimba o boleto como "pago". Se o cliente volta com o mesmo boleto, o caixa vê o carimbo e devolve o mesmo comprovante em vez de cobrar de novo. O carimbo é a chave; o comprovante guardado é a resposta gravada.</p></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec" id="api"><div class="in">
+  <h2>Idempotência na API: a mesma chave sempre produz o mesmo resultado</h2>
+  <p class="kicker">Uma operação é idempotente se executá-la várias vezes tem o mesmo efeito que executar uma. GET, PUT e DELETE são idempotentes por definição no HTTP; POST e PATCH não, e é neles que entra a chave.</p>
+  <div class="layers">
+    <div><b>Cliente</b><span>Gera um UUID por intenção de pagamento e envia no cabeçalho <code>Idempotency-Key</code>. Em timeout, repete com a mesma chave.</span></div>
+    <div class="hot"><b>Camada de idempotência</b><span>Grava a chave com restrição única antes de executar; se já existe, devolve a resposta gravada ou 409 se ainda está em andamento.</span></div>
+    <div><b>Operação</b><span>Executa o PIX e grava a resposta (status e corpo) junto da chave, na mesma transação.</span></div>
+    <div class="dim"><b>Limpeza</b><span>Chaves expiram depois de um prazo publicado (a Stripe remove depois de pelo menos 24 h na API v1).</span></div>
+  </div>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Situação</th><th>Resposta sugerida</th><th>Onde aparece</th></tr></thead>
+    <tbody>
+      <tr><th>Chave ausente numa operação que exige</th><td>400 Bad Request</td><td>Draft IETF do Idempotency-Key</td></tr>
+      <tr><th>Mesma chave, corpo diferente</th><td>422 Unprocessable Content</td><td>Draft IETF; a Stripe também recusa parâmetros diferentes</td></tr>
+      <tr><th>Mesma chave, original ainda processando</th><td>409 Conflict</td><td>Draft IETF; brandur.org</td></tr>
+      <tr><th>Mesma chave, original concluído</th><td>A resposta gravada, igual à primeira</td><td>Stripe guarda status e corpo, inclusive erros 500</td></tr>
+    </tbody>
+  </table></div>
+  <div class="split">
+    <div>
+      <div class="box note"><span class="tag">Anote no caderno</span><ul>
+        <li>O cabeçalho <code>Idempotency-Key</code> ainda é um Internet-Draft da IETF (versão 09, novembro de 2026), não uma RFC.</li>
+        <li>A chave é gerada pelo cliente, por intenção, não por tentativa.</li>
+        <li>Nunca use dado pessoal (CPF, e-mail) como chave.</li>
+        <li>Guarde a impressão digital do corpo para detectar reuso com payload diferente.</li>
+      </ul></div>
+    </div>
+    <div>
+      <div class="box warn"><span class="tag">Corrida clássica</span><p><code>if (!repo.existsByChave(k)) repo.save(...)</code> deixa duas requisições simultâneas passarem pela checagem. Quem protege é a restrição <code>UNIQUE</code> no banco (ou um lock): a segunda inserção falha e você responde 409 ou a resposta gravada.</p></div>
+    </div>
+  </div>
+  <h3>Quando a operação chama alguém de fora</h3>
+  <p>Se o fluxo grava no seu banco e chama um parceiro (SPI, adquirente, gateway), não há rollback do lado de lá. O desenho descrito por Brandur Leach divide o processamento em fases atômicas com <b>pontos de recuperação</b> gravados na tabela de chaves: uma nova tentativa retoma do último ponto concluído e repassa ao parceiro a sua própria chave de idempotência. Um processo "completador" termina requisições abandonadas e um "ceifador" apaga chaves antigas.</p>
+</div></section>
+
+<section class="sec" id="consumidor"><div class="in">
+  <h2>Idempotência no consumidor: assuma que toda mensagem chega duas vezes</h2>
+  <div class="split">
+    <div>
+      <dl class="terms">
+        <dt>Tabela de processadas</dt><dd>Grave o id da mensagem numa tabela com chave única, na mesma transação do efeito. Se a inserção falhar por duplicidade, a mensagem já foi aplicada: confirme e siga.</dd>
+        <dt>Upsert natural</dt><dd>Quando o efeito é "estado final" (status do PIX = LIQUIDADO), um <code>INSERT ... ON CONFLICT DO UPDATE</code> com a chave de negócio já é idempotente.</dd>
+        <dt>Versão</dt><dd>Aplique só se a versão do evento for maior que a gravada. Resolve duplicata e também mensagem fora de ordem.</dd>
+        <dt>Inbox</dt><dd>O consumidor grava a mensagem recebida numa tabela inbox e processa a partir dela, com o id como chave. É o espelho do outbox do lado de quem recebe.</dd>
+      </dl>
+    </div>
+    <div>
+      <div class="box warn"><span class="tag">Efeito colateral fora do banco</span><p>Enviar push, e-mail ou chamar outra API não entra na sua transação. Ou o destino aceita chave de idempotência, ou você grava a intenção na sua base e envia por um processo que marca o envio, aceitando que em raros casos haja duplicata ou atraso.</p></div>
+      <div class="box tip"><span class="tag">Na entrevista</span><p>Diga qual é a chave de deduplicação (id do evento ou chave de negócio), onde ela fica, por quanto tempo, e por que a checagem e o efeito acontecem na mesma transação.</p></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec" id="entrega"><div class="in">
+  <h2>At-most, at-least, exactly-once: o que dá para prometer</h2>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Semântica</th><th>Como se obtém</th><th>Risco</th><th>Uso</th></tr></thead>
+    <tbody>
+      <tr><th>At-most-once</th><td>Confirma (commit do offset) antes de processar</td><td class="n">Perde mensagem se cair no meio</td><td>Métrica descartável</td></tr>
+      <tr><th>At-least-once</th><td>Processa e só depois confirma</td><td>Duplica se cair entre processar e confirmar</td><td>Padrão da maioria das filas e do SQS Standard</td></tr>
+      <tr><th>Exactly-once</th><td>Atomicidade entre ler, processar e escrever no mesmo sistema</td><td>Só vale dentro das fronteiras desse sistema</td><td>Kafka para Kafka, Kafka Streams</td></tr>
+      <tr><th>Effectively once</th><td>At-least-once + efeito idempotente</td><td class="y">Resultado igual a uma execução</td><td>O que você entrega em pagamentos</td></tr>
+    </tbody>
+  </table></div>
+  <div class="box analogy"><span class="tag">Analogia</span><p>Entregar "exatamente uma vez" pela rede é como garantir que uma carta chegue uma única vez sem nunca ter de reenviar. Impossível controlar. O que se controla é o destinatário: se ele carimba as cartas já lidas, receber duas vezes não muda nada.</p></div>
+</div></section>
+
+<section class="sec" id="kafka"><div class="in">
+  <h2>O exactly-once do Kafka existe, e termina onde o Kafka termina</h2>
+  <dl class="terms">
+    <dt>Produtor idempotente</dt><dd>Com <code>enable.idempotence=true</code>, cada lote leva um número de sequência; o broker descarta reenvios, então um retry não duplica a mensagem na partição. Nas versões atuais do cliente, já vem ligado por padrão.</dd>
+    <dt>Transações</dt><dd>Com um <code>transactional.id</code>, o produtor escreve em várias partições de forma atômica e pode incluir na mesma transação o commit dos offsets lidos.</dd>
+    <dt>read_committed</dt><dd>Consumidores com esse isolamento só veem mensagens de transações confirmadas. Com <code>read_uncommitted</code>, veem tudo, inclusive o que será abortado.</dd>
+    <dt>Fronteira</dt><dd>Segundo a própria Confluent, a garantia cobre o processamento do Kafka Streams e o que ele grava de volta no Kafka. Gravar num banco externo, chamar uma API ou voltar o offset não é desfeito pela transação do Kafka.</dd>
+  </dl>
+  <figure class="diagram"><div class="scroll">
+    <svg viewBox="0 0 900 220" role="img" aria-label="Exactly-once vale do tópico de entrada ao tópico de saída; o efeito em banco externo precisa ser idempotente">
+      <defs><marker id="a25-2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="s-arrow"/></marker></defs>
+      <rect x="20" y="30" width="560" height="120" rx="16" class="s-mist"/>
+      <text x="40" y="56" class="s-tb">Fronteira transacional do Kafka</text>
+      <rect x="40" y="76" width="140" height="54" rx="10" class="s-box"/><text x="110" y="108" text-anchor="middle" class="s-t">pix-recebido</text>
+      <path d="M180 103H230" class="s-line" marker-end="url(#a25-2)"/>
+      <rect x="240" y="76" width="150" height="54" rx="10" class="s-hot"/><text x="315" y="100" text-anchor="middle" class="s-t s-ton">processa</text><text x="315" y="119" text-anchor="middle" class="s-tm s-ton">+ commit de offset</text>
+      <path d="M390 103H420" class="s-line" marker-end="url(#a25-2)"/>
+      <rect x="430" y="76" width="130" height="54" rx="10" class="s-box"/><text x="495" y="108" text-anchor="middle" class="s-t">pix-validado</text>
+      <path d="M580 103H640" class="s-line s-dash" marker-end="url(#a25-2)"/>
+      <rect x="650" y="68" width="230" height="70" rx="12" class="s-warn"/><text x="765" y="98" text-anchor="middle" class="s-t">banco de extrato, push</text><text x="765" y="118" text-anchor="middle" class="s-tc">fora: precisa ser idempotente</text>
+      <text x="300" y="190" text-anchor="middle" class="s-tm">exactly-once: produtor idempotente + transação + read_committed</text>
+      <text x="765" y="190" text-anchor="middle" class="s-tm">at-least-once + deduplicação</text>
+    </svg>
+  </div><figcaption>Dentro da caixa, leitura, processamento e escrita são atômicos. Na saída para o mundo, volta a valer a regra do consumidor idempotente.</figcaption></figure>
+</div></section>
+
+<section class="sec" id="dual"><div class="in">
+  <h2>Dual writes: duas gravações não viram uma só</h2>
+  <p class="kicker">Dual write é gravar a mesma mudança em dois sistemas que não compartilham transação: banco e Kafka, banco e cache, dois bancos. Sempre existe um instante em que uma gravou e a outra não.</p>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Ordem</th><th>Falha</th><th>Resultado</th></tr></thead>
+    <tbody>
+      <tr><th>Banco, depois Kafka</th><td>Processo cai depois do commit</td><td class="n">PIX gravado, evento nunca publicado: extrato e notificação não sabem</td></tr>
+      <tr><th>Kafka, depois banco</th><td>Commit falha depois de publicar</td><td class="n">Evento de um PIX que não existe</td></tr>
+      <tr><th>Publicar dentro da transação</th><td>Rollback depois de publicar</td><td class="n">Mesmo problema, com a falsa sensação de segurança</td></tr>
+    </tbody>
+  </table></div>
+  <h3>As saídas</h3>
+  <dl class="terms">
+    <dt>Transactional outbox</dt><dd>Grave o evento numa tabela <code>outbox</code> na mesma transação da mudança de negócio. Um relay publica depois, por polling ou lendo o log de transações. Como o relay pode publicar duas vezes, o consumidor deve ser idempotente.</dd>
+    <dt>CDC com Debezium</dt><dd>O Debezium lê o log do banco (WAL do Postgres, binlog do MySQL) e publica as mudanças no Kafka. O Outbox Event Router roteia linhas da outbox pelo campo <code>aggregatetype</code> e usa <code>aggregateid</code> como chave, preservando a ordem por agregado.</dd>
+    <dt>Listen to yourself</dt><dd>O serviço só publica o evento, e ele mesmo consome o próprio evento para atualizar o banco. A gravação passa a ser uma só, ao custo de consistência eventual dentro do próprio serviço.</dd>
+    <dt>Inbox</dt><dd>Do lado do consumidor, grava a mensagem recebida com o id como chave única antes de processar. Junto com o outbox, cobre envio e recebimento.</dd>
+  </dl>
+  <div class="box note"><span class="tag">Anote no caderno</span><ul>
+    <li>2PC entre banco e broker raramente é opção: muitos brokers nem suportam.</li>
+    <li>Outbox transforma dual write em uma escrita + uma publicação at-least-once.</li>
+    <li>A ordem dos eventos de uma mesma conta depende da chave da mensagem.</li>
+  </ul></div>
+</div></section>
+
+<section class="sec tint" id="exemplos"><div class="in">
+  <h2>Exemplos práticos</h2>
+
+  <div class="example">
+    <h3>Exemplo 1: endpoint de PIX com Idempotency-Key</h3>
+    <ol class="steps">
+      <li><h4>Crie a tabela de chaves</h4>
+        <div class="code"><div class="code-h"><span>SQL</span><button type="button">Copiar</button></div><pre><code class="language-sql">CREATE TABLE idempotencia (
+  cliente_id    BIGINT       NOT NULL,
+  chave         VARCHAR(255) NOT NULL,
+  hash_corpo    CHAR(64)     NOT NULL,       -- SHA-256 do payload
+  status        VARCHAR(20)  NOT NULL,       -- EM_ANDAMENTO, CONCLUIDA
+  http_status   INT,
+  resposta      JSONB,
+  criada_em     TIMESTAMPTZ  NOT NULL DEFAULT now(),
+  PRIMARY KEY (cliente_id, chave)            -- a restrição que impede a corrida
+);</code></pre></div>
+      </li>
+      <li><h4>Reserve a chave antes de executar</h4>
+        <div class="code"><div class="code-h"><span>Java</span><button type="button">Copiar</button></div><pre><code class="language-java">@PostMapping("/pix")
+public ResponseEntity&lt;PixResposta&gt; enviar(@RequestHeader("Idempotency-Key") String chave,
+                                          @RequestBody PixPedido pedido,
+                                          @AuthenticationPrincipal Cliente cliente) {
+    String hash = Hash.sha256(pedido);
+    Optional&lt;Registro&gt; existente = idem.tentarReservar(cliente.id(), chave, hash);
+    if (existente.isPresent()) {
+        Registro r = existente.get();
+        if (!r.hash().equals(hash)) return ResponseEntity.unprocessableEntity().build(); // 422
+        if (r.emAndamento())      return ResponseEntity.status(409).build();          // ainda rodando
+        return r.respostaGravada();                                                   // mesmo resultado
+    }
+    PixResposta resp = pixService.enviar(cliente, pedido, chave);  // repassa a chave ao SPI/parceiro
+    idem.concluir(cliente.id(), chave, 201, resp);
+    return ResponseEntity.status(201).body(resp);
+}</code></pre></div>
+        <p class="small"><code>tentarReservar</code> faz <code>INSERT ... ON CONFLICT DO NOTHING</code> e, se não inseriu, lê o registro existente.</p>
+      </li>
+      <li><h4>Grave o resultado na mesma transação do PIX</h4><p>Se possível, <code>pixService.enviar</code> e <code>idem.concluir</code> devem estar na mesma transação local, para que nunca exista PIX gravado com chave ainda "em andamento". O que sai para fora (SPI) leva a mesma chave para o parceiro também deduplicar.</p></li>
+      <li><h4>Expire as chaves</h4><p>Um job apaga chaves mais antigas que o prazo publicado na documentação da sua API. Antes de apagar, encerre as que ficaram "em andamento" tempo demais, reconciliando com o estado real do PIX.</p></li>
+    </ol>
+  </div>
+
+  <div class="example">
+    <h3>Exemplo 2: transactional outbox no Spring</h3>
+    <ol class="steps">
+      <li><h4>Grave o PIX e o evento juntos</h4>
+        <div class="code"><div class="code-h"><span>Java</span><button type="button">Copiar</button></div><pre><code class="language-java">@Transactional
+public Pix registrar(PixPedido pedido) {
+    Pix pix = pixRepo.save(Pix.novo(pedido));
+    outboxRepo.save(new OutboxEvento(
+        UUID.randomUUID(),          // id: consumidores usam para deduplicar
+        "pix",                      // aggregatetype: vira o tópico
+        pix.contaOrigem().toString(),// aggregateid: chave, mantém ordem por conta
+        "PixRegistrado",
+        json.toJson(pix)));
+    return pix;                     // um commit só: os dois ou nenhum
+}</code></pre></div>
+      </li>
+      <li><h4>Publique com Debezium</h4><p>Configure o conector do Postgres com a transformação Outbox Event Router. Linhas com <code>aggregatetype = pix</code> vão para <code>outbox.event.pix</code>, com a conta como chave.</p></li>
+      <li><h4>Ou com um relay por polling</h4><p>Um job lê linhas não publicadas em ordem, publica e marca como enviadas. Simples, mas cuide de lock entre instâncias (<code>FOR UPDATE SKIP LOCKED</code>) e de não reordenar eventos da mesma conta.</p></li>
+      <li><h4>Limpe a outbox</h4><p>Apague linhas publicadas depois de um tempo para a tabela não crescer sem fim.</p></li>
+    </ol>
+  </div>
+
+  <div class="example">
+    <h3>Exemplo 3: consumidor idempotente do extrato</h3>
+    <ol class="steps">
+      <li><h4>Registre o evento e aplique na mesma transação</h4>
+        <div class="code"><div class="code-h"><span>Java</span><button type="button">Copiar</button></div><pre><code class="language-java">@KafkaListener(topics = "outbox.event.pix")
+@Transactional
+public void onPix(ConsumerRecord&lt;String, String&gt; rec) {
+    UUID eventoId = UUID.fromString(new String(rec.headers().lastHeader("id").value()));
+    int inseridas = jdbc.update(
+        "INSERT INTO eventos_processados(id) VALUES (?) ON CONFLICT DO NOTHING", eventoId);
+    if (inseridas == 0) return;           // duplicata: já aplicado, só confirmar
+    extrato.lancar(json.fromJson(rec.value(), PixRegistrado.class));
+}</code></pre></div>
+      </li>
+      <li><h4>Confirme o offset só depois do commit</h4><p>Com o modo de ack padrão do container após o método retornar, se o serviço cair antes do commit a mensagem volta, e a tabela de processadas impede o efeito dobrado.</p></li>
+      <li><h4>Teste a duplicata</h4><p>Um teste de integração publica o mesmo evento duas vezes e verifica que o extrato tem um lançamento só.</p></li>
+    </ol>
+  </div>
+</div></section>
+
+<section class="sec" id="armadilhas"><div class="in">
+  <h2>Armadilhas que cobram duas vezes</h2>
+  <div class="box warn"><span class="tag">Check-then-insert</span><p>Consultar se já existe e depois inserir. Duas requisições concorrentes passam pela consulta. A garantia vem de restrição única ou lock.</p></div>
+  <div class="box warn"><span class="tag">Chave gerada no servidor</span><p>Se o servidor cria a chave a cada requisição, o retry do cliente ganha chave nova e vira outro PIX. A chave nasce no cliente, uma por intenção.</p></div>
+  <div class="box warn"><span class="tag">Confiar no "exactly-once" fora do Kafka</span><p>Ligar transações no produtor e achar que o UPDATE no Postgres feito pelo consumidor também é exactly-once. Não é: deduplique no banco.</p></div>
+  <div class="box warn"><span class="tag">Publicar dentro do @Transactional</span><p>Chamar <code>kafkaTemplate.send</code> dentro da transação do banco: se o commit falhar, o evento já saiu. Use outbox, ou no mínimo publique depois do commit sabendo que pode perder.</p></div>
+  <div class="box warn"><span class="tag">Atualizar cache e banco "juntos"</span><p>Outro dual write disfarçado. Invalide o cache a partir do evento de mudança (CDC) ou aceite TTL curto.</p></div>
+</div></section>
+
+<section class="sec" id="checklist"><div class="in">
+  <h2>O que dominar antes da entrevista</h2>
+  <ul class="check">
+    <li>Definir idempotência e dizer quais métodos HTTP são idempotentes.</li>
+    <li>Desenhar a tabela de chaves com restrição única e resposta gravada.</li>
+    <li>Saber os códigos para chave ausente (400), payload diferente (422) e concorrente (409).</li>
+    <li>Explicar como lidar com chamada a parceiro externo no meio do fluxo.</li>
+    <li>Implementar consumidor idempotente com tabela de processadas.</li>
+    <li>Explicar at-most, at-least, exactly e effectively once.</li>
+    <li>Dizer o que o Kafka garante: produtor idempotente, transações, read_committed, e o limite.</li>
+    <li>Explicar o problema do dual write com as duas ordens possíveis.</li>
+    <li>Implementar outbox e explicar relay por polling e CDC.</li>
+    <li>Descrever listen-to-yourself e inbox.</li>
+  </ul>
+</div></section>
+
+<section class="sec tint" id="perguntas"><div class="in">
+  <h2>Perguntas para saber responder</h2>
+  <p class="kicker">Tente responder em voz alta antes de abrir. Marque "Sei responder" quando conseguir explicar sem olhar.</p>
+  <div class="qbar">
+    <div class="qmeter"><div class="track"><div class="fill"></div></div><p>0 de 17</p></div>
+    <button class="btn pri" id="q-random" type="button">Sortear uma pergunta</button>
+    <button class="btn" id="q-all" type="button">Abrir todas as respostas</button>
+    <button class="btn" id="q-reset" type="button">Zerar</button>
+  </div>
+  <div class="qlist">
+    <div class="q" id="q-25-1"><details><summary><span class="lvl">Júnior</span><span>O que é uma operação idempotente? Dê exemplos de métodos HTTP.</span></summary>
+      <div class="a"><p>É uma operação que, executada várias vezes, tem o mesmo efeito de uma execução. No HTTP, GET, HEAD, OPTIONS, PUT e DELETE são idempotentes por definição: repetir um PUT deixa o recurso no mesmo estado. POST e PATCH não são, então repetir um POST de pagamento pode cobrar duas vezes. Para eles, usa-se uma chave de idempotência.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-25-2"><details><summary><span class="lvl">Júnior</span><span>Por que um cliente repetiria uma requisição de pagamento?</span></summary>
+      <div class="a"><p>Porque ele não sabe se a primeira funcionou: timeout, conexão caída, app fechado, proxy que reenvia, usuário que toca duas vezes no botão. A requisição pode ter sido processada e só a resposta se perdeu. Sem idempotência, cada retry vira um novo pagamento.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-25-3"><details><summary><span class="lvl">Júnior</span><span>Qual a diferença entre at-most-once e at-least-once?</span></summary>
+      <div class="a"><p>At-most-once confirma a mensagem antes de processar: se o processo cair, a mensagem se perde, mas nunca duplica. At-least-once processa e só depois confirma: se cair entre os dois, a mensagem é entregue de novo e pode duplicar, mas nunca se perde. Em pagamentos, usa-se at-least-once com consumidor idempotente.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-25-4"><details><summary><span class="lvl">Júnior</span><span>O que é o problema do dual write?</span></summary>
+      <div class="a"><p>É gravar a mesma mudança em dois sistemas sem transação comum, como salvar o PIX no banco e publicar o evento no Kafka. Se o processo cai entre as duas gravações, uma acontece e a outra não: o PIX existe sem evento, ou o evento existe sem PIX. Não há ordem de gravação que elimine o problema; resolve-se com outbox, CDC ou listen-to-yourself.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-25-5"><details><summary><span class="lvl">Júnior</span><span>O que é o transactional outbox?</span></summary>
+      <div class="a"><p>É gravar o evento numa tabela outbox na mesma transação que altera os dados de negócio, e deixar um processo separado (relay ou CDC) ler essa tabela e publicar no broker. Assim, dado e evento são confirmados juntos. Como o relay pode publicar a mesma mensagem mais de uma vez, os consumidores precisam ser idempotentes.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-25-6"><details><summary><span class="lvl p">Pleno</span><span>Como você implementaria Idempotency-Key num endpoint de pagamento?</span></summary>
+      <div class="a"><p>O cliente gera um UUID por intenção e envia no cabeçalho. Antes de executar, insiro a chave numa tabela com restrição única por cliente, guardando o hash do corpo e o status "em andamento". Se a inserção falhar, leio o registro: corpo diferente responde 422, ainda em andamento responde 409, concluído devolve a resposta gravada. Executo o pagamento, gravo status e corpo da resposta junto da chave e expiro chaves depois de um prazo publicado. O cabeçalho é um Internet-Draft da IETF, usado na prática por Stripe e outros.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-25-7"><details><summary><span class="lvl p">Pleno</span><span>Duas requisições com a mesma chave chegam ao mesmo tempo. O que acontece no seu desenho?</span></summary>
+      <div class="a"><p>As duas tentam inserir a chave; a restrição única do banco deixa só uma vencer. A perdedora lê o registro em andamento e recebe 409, podendo tentar de novo depois e então receber a resposta gravada. Uma checagem "existe? então insere" sem restrição deixaria as duas passarem, que é o bug clássico.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-25-8"><details><summary><span class="lvl p">Pleno</span><span>Seu fluxo grava no banco e chama um parceiro externo. Como manter a idempotência?</span></summary>
+      <div class="a"><p>Divido em fases atômicas com pontos de recuperação gravados junto da chave: primeiro registro a intenção localmente, depois chamo o parceiro passando a minha própria chave de idempotência, e só então gravo o resultado. Se cair no meio, o retry retoma do último ponto e a chamada repetida ao parceiro é deduplicada por ele. Um processo de fundo termina requisições abandonadas. É o desenho descrito por Brandur Leach.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-25-9"><details><summary><span class="lvl p">Pleno</span><span>Como tornar um consumidor de Kafka idempotente?</span></summary>
+      <div class="a"><p>Na mesma transação do efeito, insiro o id do evento numa tabela de processados com chave única; se já existe, é duplicata e só confirmo. Quando o efeito é um estado final, um upsert pela chave de negócio basta. Para mensagens fora de ordem, aplico só se a versão for maior que a gravada. O commit do offset vem depois do commit no banco.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-25-10"><details><summary><span class="lvl p">Pleno</span><span>O Kafka garante exactly-once? Até onde?</span></summary>
+      <div class="a"><p>Dentro do Kafka, sim. O produtor idempotente usa números de sequência para que retries não dupliquem na partição; transações escrevem em várias partições e no offset de forma atômica; consumidores com read_committed só veem transações confirmadas. A garantia cobre ler, processar e escrever de volta no Kafka, como no Kafka Streams. Efeitos externos, como gravar num banco ou chamar uma API, não são desfeitos; ali volta a ser at-least-once com deduplicação.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-25-11"><details><summary><span class="lvl p">Pleno</span><span>O que significa "effectively once" e por que é o termo mais honesto?</span></summary>
+      <div class="a"><p>É a combinação de entrega at-least-once com processamento idempotente: a mensagem pode chegar várias vezes, mas o efeito final é o de uma execução. É mais honesto porque, ao cruzar fronteiras de sistemas, não dá para garantir que a entrega aconteça uma única vez; dá para garantir que a repetição não cause dano.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-25-12"><details><summary><span class="lvl p">Pleno</span><span>Publicar no Kafka dentro de um método @Transactional resolve o dual write?</span></summary>
+      <div class="a"><p>Não. A publicação não participa da transação do banco: se o commit falhar depois do send, o evento já saiu para um dado que não existe. Mesmo usando transações do Kafka, são duas transações separadas, e coordená-las exigiria 2PC. A saída correta é outbox ou CDC.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-25-13"><details><summary><span class="lvl p">Pleno</span><span>Relay por polling ou CDC com Debezium: como escolher?</span></summary>
+      <div class="a"><p>Polling é simples e não exige infraestrutura nova, mas adiciona carga e latência no banco e exige cuidado com várias instâncias (SKIP LOCKED) e com a ordem. CDC lê o log de transações, tem latência baixa, não consulta a tabela e preserva a ordem de commit, mas exige operar Kafka Connect e Debezium e configurar o log do banco. Para volume alto e times que já têm Kafka, CDC costuma compensar.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-25-14"><details><summary><span class="lvl p">Pleno</span><span>O que é o padrão listen-to-yourself?</span></summary>
+      <div class="a"><p>O serviço não grava no banco diretamente: publica o evento e consome o próprio evento para atualizar seu banco, como faria qualquer outro consumidor. Com isso, existe uma única gravação primária, o log de eventos. O custo é que o próprio serviço passa a ver o dado com atraso, então leituras logo após a ação precisam de cuidado.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-25-15"><details><summary><span class="lvl p">Pleno</span><span>O que é o padrão inbox e quando usá-lo junto do outbox?</span></summary>
+      <div class="a"><p>No inbox, o consumidor grava a mensagem recebida numa tabela com o id como chave única antes de processar, e processa a partir dela. Isso deduplica e permite reprocessar com segurança mesmo que o broker reentregue. Com outbox no emissor e inbox no receptor, cada lado tem uma gravação atômica e o caminho todo vira effectively once.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-25-16"><details><summary><span class="lvl p">Pleno</span><span>Por quanto tempo guardar chaves de idempotência e o que fazer quando elas expiram?</span></summary>
+      <div class="a"><p>O suficiente para cobrir a janela realista de retries do cliente, e esse prazo deve ser publicado na documentação; a Stripe, por exemplo, remove chaves com pelo menos 24 horas na API v1. Depois da expiração, a mesma chave é tratada como nova. Antes de apagar, reconcilio chaves que ficaram em andamento e uso também chaves naturais de negócio (como o identificador da transação PIX) como segunda barreira.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-25-17"><details><summary><span class="lvl p">Pleno</span><span>Com outbox, como garantir que os eventos de uma mesma conta cheguem em ordem?</span></summary>
+      <div class="a"><p>Usando a conta (o agregado) como chave da mensagem, para que todos os eventos dela caiam na mesma partição, e publicando na ordem de commit. O Debezium com Outbox Event Router usa o aggregateid como chave e lê o log na ordem de commit. No polling, ordeno por sequência e evito que duas instâncias publiquem eventos da mesma conta em paralelo. No consumidor, um número de versão protege contra reordenação residual.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+  </div>
+</div></section>
+
+<section class="sec" id="fontes"><div class="in">
+  <h2>Fontes para aprofundar</h2>
+  <ol class="src">
+    <li><a href="https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/">The Idempotency-Key HTTP Header Field</a> <span>IETF, Internet-Draft 09 (nov. 2026): regras e códigos de erro</span></li>
+    <li><a href="https://docs.stripe.com/api/idempotent_requests">Idempotent requests</a> <span>Stripe: chave gerada pelo cliente, resposta gravada, expiração</span></li>
+    <li><a href="https://brandur.org/idempotency-keys">Implementing Stripe-like Idempotency Keys in Postgres</a> <span>Brandur Leach: fases atômicas, pontos de recuperação, completador e ceifador</span></li>
+    <li><a href="https://www.confluent.io/blog/exactly-once-semantics-are-possible-heres-how-apache-kafka-does-it/">Exactly-once Semantics Are Possible: Here's How Kafka Does It</a> <span>Confluent: produtor idempotente, transações e o limite da garantia</span></li>
+    <li><a href="https://microservices.io/patterns/data/transactional-outbox.html">Pattern: Transactional outbox</a> <span>Chris Richardson: problema, relay por polling e por log</span></li>
+    <li><a href="https://debezium.io/documentation/reference/stable/transformations/outbox-event-router.html">Outbox Event Router</a> <span>Debezium: colunas da outbox, roteamento e chave</span></li>
+    <li><a href="https://www.rfc-editor.org/rfc/rfc9110.html">RFC 9110: HTTP Semantics</a> <span>IETF: definição de métodos seguros e idempotentes</span></li>
+    <li><a href="https://dataintensive.net/">Designing Data-Intensive Applications</a> <span>Martin Kleppmann: capítulos 11 e 12 sobre streams, exactly-once e derivação de dados</span></li>
+  </ol>
+</div></section>
+</main>
+
+<nav class="pager" data-current="25"></nav>
+<footer class="foot">Trilha Backend Java · material de estudo. Confira versões e detalhes nas fontes oficiais.</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="trilha.js"></script>
+</body>
+</html>

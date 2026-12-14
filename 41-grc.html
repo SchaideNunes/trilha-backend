@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GRC e regulação bancária</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="trilha.css">
+</head>
+<body data-mod="41">
+
+<header class="hero">
+  <nav class="line" data-current="41"><a href="index.html">← Trilha</a></nav>
+  <div class="in">
+    <h1>GRC e regulação bancária: segurança que se prova com evidência</h1>
+    <p class="lede">Em banco, não basta estar seguro: é preciso provar para o Banco Central, para auditores e para a ANPD. Governança, risco e conformidade ligam o código que você escreve às normas que a instituição precisa cumprir.</p>
+    <div class="facts">
+      <div><b>~10 h</b><span>de estudo estimado</span></div>
+      <div><b>16</b><span>perguntas de entrevista</span></div>
+      <div><b>3 dias úteis</b><span>para comunicar incidente à ANPD</span></div>
+    </div>
+    <figure class="pic">
+      <div class="diagram"><div class="scroll">
+        <svg viewBox="0 0 900 270" role="img" aria-label="Das normas aos controles e às evidências: leis e normas no topo, frameworks no meio, controles no código e na infraestrutura, e evidências que voltam para a auditoria">
+          <defs><marker id="a41-1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="s-arrow"/></marker></defs>
+          <rect x="10" y="14" width="880" height="56" rx="12" class="s-ink"/>
+          <text x="450" y="40" text-anchor="middle" class="s-tb s-tinv">Obrigações: CMN 4.893/5.274 · LGPD · PCI DSS · contratos</text>
+          <text x="450" y="60" text-anchor="middle" class="s-t s-tinv">o que a instituição é obrigada a cumprir</text>
+          <rect x="10" y="94" width="880" height="56" rx="12" class="s-hot"/>
+          <text x="450" y="120" text-anchor="middle" class="s-tb s-ton">Frameworks: ISO 27001 · NIST CSF 2.0 · CIS Controls</text>
+          <text x="450" y="140" text-anchor="middle" class="s-t s-ton">como organizar a segurança para cumprir</text>
+          <g text-anchor="middle">
+            <rect x="10" y="174" width="205" height="56" rx="12" class="s-box"/><text x="112" y="200" class="s-tb">Código</text><text x="112" y="219" class="s-tm">autorização, criptografia</text>
+            <rect x="235" y="174" width="205" height="56" rx="12" class="s-box"/><text x="337" y="200" class="s-tb">Pipeline</text><text x="337" y="219" class="s-tm">SAST, SCA, aprovação</text>
+            <rect x="460" y="174" width="205" height="56" rx="12" class="s-box"/><text x="562" y="200" class="s-tb">Infra e nuvem</text><text x="562" y="219" class="s-tm">acesso, logs, backup</text>
+            <rect x="685" y="174" width="205" height="56" rx="12" class="s-box"/><text x="787" y="200" class="s-tb">Processos</text><text x="787" y="219" class="s-tm">incidentes, terceiros</text>
+          </g>
+          <path d="M450 70V88M450 150V168" class="s-line" marker-end="url(#a41-1)"/>
+          <text x="450" y="258" text-anchor="middle" class="s-tm">Cada controle gera evidência (log, relatório, aprovação) que a auditoria verifica.</text>
+        </svg>
+      </div></div>
+      <figcaption>Da norma ao controle e do controle à evidência. O dev está na linha de baixo, gerando boa parte das evidências.</figcaption>
+    </figure>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Seções"><div class="in scroll">
+  <a href="#porque">Por que importa</a>
+  <a href="#grc">GRC e risco</a>
+  <a href="#iso">ISO 27001 e CSF</a>
+  <a href="#pci">PCI DSS</a>
+  <a href="#lgpd">LGPD</a>
+  <a href="#bacen">Banco Central</a>
+  <a href="#vuln">Vulnerabilidades</a>
+  <a href="#auditoria">Terceiros e auditoria</a>
+  <a href="#exemplos">Exemplos práticos</a>
+  <a href="#armadilhas">Armadilhas</a>
+  <a href="#checklist">Checklist</a>
+  <a href="#perguntas">Perguntas</a>
+  <a href="#aulas">Aulas de universidades</a>
+  <a href="#fontes">Fontes</a>
+</div></nav>
+
+<main>
+<section class="sec" id="porque"><div class="in">
+  <h2>Por que um dev de banco precisa falar a língua de GRC</h2>
+  <div class="niveis"><span class="lvl">Júnior</span><span class="lvl p">Pleno</span><span class="lvl s">Sênior</span></div>
+  <div class="split">
+    <div>
+      <p>Toda funcionalidade que guarda cartão, dados pessoais ou movimenta dinheiro tem requisito regulatório por trás. Quando o auditor pergunta "como vocês garantem que só quem pode aprova esse deploy?", a resposta está no pipeline. Quando a ANPD pergunta "quais titulares foram afetados?", a resposta está nos logs e no modelo de dados.</p>
+      <div class="box analogy"><span class="tag">Analogia</span><p>GRC é o livro de bordo do avião. A tripulação voa bem, mas precisa registrar cada checklist feito, porque a autoridade aeronáutica não acredita em "a gente sempre confere".</p></div>
+    </div>
+    <div>
+      <div class="box tip"><span class="tag">Júnior, pleno e sênior respondem diferente</span><ul>
+        <li><b>Júnior:</b> "Sei que existem LGPD e PCI DSS e que não posso guardar CVV nem logar CPF."</li>
+        <li><b>Pleno:</b> "Sei que controles da ISO 27001 e da CMN 4.893 meu sistema atende e que evidência ele gera; priorizo vulnerabilidades por risco."</li>
+        <li><b>Sênior:</b> "Desenho a arquitetura para reduzir escopo regulatório, por exemplo com tokenização, e traduzo risco técnico em risco de negócio para a diretoria."</li>
+      </ul></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec" id="grc"><div class="in">
+  <h2>Governança decide, risco prioriza, conformidade prova</h2>
+  <div class="niveis"><span class="lvl">Júnior</span><span class="lvl p">Pleno</span></div>
+  <dl class="terms">
+    <dt>Governança</dt><dd>Quem decide o quê: políticas aprovadas pela diretoria, papéis e responsabilidades, apetite a risco.</dd>
+    <dt>Risco</dt><dd>Combinação de probabilidade e impacto de uma ameaça explorar uma vulnerabilidade. Tratar risco é mitigar, transferir (seguro, contrato), evitar ou aceitar formalmente.</dd>
+    <dt>Conformidade</dt><dd>Demonstrar, com evidência, que leis, normas e contratos são cumpridos.</dd>
+    <dt>Controle</dt><dd>Medida que reduz um risco: técnica (MFA, criptografia), processual (aprovação de mudança) ou física.</dd>
+    <dt>Evidência</dt><dd>Registro que prova que o controle funciona: log de acesso, relatório do SAST, ata de aprovação, print de configuração.</dd>
+  </dl>
+  <div class="layers">
+    <div class="hot"><b>Diretoria e conselho</b><span>Aprovam a política de segurança cibernética e o apetite a risco.</span></div>
+    <div><b>Segurança e GRC</b><span>Traduzem a política em controles, monitoram e reportam.</span></div>
+    <div><b>Times de produto e engenharia</b><span>Implementam os controles e geram evidência no dia a dia.</span></div>
+    <div class="dim"><b>Auditoria interna e externa</b><span>Verificam de forma independente.</span></div>
+  </div>
+</div></section>
+
+<section class="sec" id="iso"><div class="in">
+  <h2>ISO 27001 organiza a gestão; NIST CSF 2.0 dá a visão das funções</h2>
+  <div class="niveis"><span class="lvl p">Pleno</span><span class="lvl s">Sênior</span></div>
+  <h3>ISO/IEC 27001:2022 e 27002</h3>
+  <p>A 27001 define os requisitos de um sistema de gestão de segurança da informação (SGSI): contexto, liderança, avaliação e tratamento de riscos, melhoria contínua. É certificável por auditoria externa. O Anexo A traz 93 controles organizados em quatro temas: organizacionais, de pessoas, físicos e tecnológicos. A 27002 detalha como implementar cada controle.</p>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Tema do Anexo A</th><th>Exemplos que tocam o dev</th></tr></thead>
+    <tbody>
+      <tr><th>Organizacionais</th><td>Classificação da informação, segurança no uso de nuvem, gestão de incidentes</td></tr>
+      <tr><th>Pessoas</th><td>Conscientização e treinamento, termo de confidencialidade</td></tr>
+      <tr><th>Físicos</th><td>Acesso ao data center, descarte seguro de mídias</td></tr>
+      <tr><th>Tecnológicos</th><td>Codificação segura, testes de segurança no desenvolvimento, separação de ambientes, gestão de mudanças, logs, criptografia</td></tr>
+    </tbody>
+  </table></div>
+  <h3>NIST CSF 2.0</h3>
+  <p>Publicado em fevereiro de 2024, organiza a segurança em seis funções: Governar (nova na versão 2.0), Identificar, Proteger, Detectar, Responder e Recuperar. É uma linguagem comum para conversar com a diretoria e comparar o estado atual com o desejado. A base conceitual está no módulo <a href="31-fundamentos-seg.html">Fundamentos</a>.</p>
+  <div class="box note"><span class="tag">Anote no caderno</span><ul>
+    <li>ISO 27001:2022: SGSI certificável; Anexo A com 93 controles em 4 temas.</li>
+    <li>NIST CSF 2.0: 6 funções, Governar é a nova.</li>
+    <li>Frameworks não são lei; ajudam a cumprir a lei.</li>
+  </ul></div>
+</div></section>
+
+<section class="sec" id="pci"><div class="in">
+  <h2>PCI DSS: quanto menos sistemas tocam o cartão, menor o problema</h2>
+  <div class="niveis"><span class="lvl">Júnior</span><span class="lvl p">Pleno</span><span class="lvl s">Sênior</span></div>
+  <p>O PCI DSS é o padrão do setor de cartões para quem armazena, processa ou transmite dados de cartão. A versão vigente é a 4.0.1, publicada em junho de 2024; os requisitos que tinham data futura passaram a valer em 31 de março de 2025. São 12 requisitos agrupados em 6 objetivos: rede segura, proteção dos dados do titular, gestão de vulnerabilidades, controle de acesso, monitoramento e testes, e política de segurança.</p>
+  <figure class="diagram"><div class="scroll">
+    <svg viewBox="0 0 900 220" role="img" aria-label="Sem tokenização, todos os serviços entram no escopo do PCI; com tokenização, só o cofre de cartões fica no escopo">
+      <rect x="10" y="10" width="420" height="200" rx="14" class="s-warn"/>
+      <text x="220" y="38" text-anchor="middle" class="s-tb">Sem tokenização</text>
+      <g text-anchor="middle">
+        <rect x="30" y="60" width="180" height="50" rx="10" class="s-box"/><text x="120" y="90" class="s-t">API de pagamentos</text>
+        <rect x="230" y="60" width="180" height="50" rx="10" class="s-box"/><text x="320" y="90" class="s-t">Antifraude</text>
+        <rect x="30" y="126" width="180" height="50" rx="10" class="s-box"/><text x="120" y="156" class="s-t">Banco de dados</text>
+        <rect x="230" y="126" width="180" height="50" rx="10" class="s-box"/><text x="320" y="156" class="s-t">Logs e relatórios</text>
+      </g>
+      <text x="220" y="198" text-anchor="middle" class="s-tc">tudo vê o número do cartão: tudo no escopo</text>
+      <rect x="470" y="10" width="420" height="200" rx="14" class="s-mist"/>
+      <text x="680" y="38" text-anchor="middle" class="s-tb">Com tokenização</text>
+      <g text-anchor="middle">
+        <rect x="490" y="60" width="180" height="116" rx="12" class="s-hot"/><text x="580" y="108" class="s-tb s-ton">Cofre de cartões</text><text x="580" y="130" class="s-t s-ton">único no escopo</text>
+        <rect x="690" y="60" width="180" height="50" rx="10" class="s-box"/><text x="780" y="90" class="s-t">Serviços usam token</text>
+        <rect x="690" y="126" width="180" height="50" rx="10" class="s-box"/><text x="780" y="156" class="s-t">Logs sem cartão</text>
+      </g>
+      <text x="680" y="198" text-anchor="middle" class="s-t" style="fill:var(--green-ink);font-weight:700">escopo reduzido a um sistema</text>
+    </svg>
+  </div><figcaption>Tokenização troca o número do cartão por um valor sem significado fora do cofre, tirando os outros sistemas do escopo do PCI.</figcaption></figure>
+  <div class="box warn"><span class="tag">Regra que cai em entrevista</span><p>Dados sensíveis de autenticação, como o código de segurança (CVV) e a trilha completa da tarja, não podem ser guardados depois da autorização, nem criptografados. Número do cartão exibido só mascarado (no máximo os seis primeiros e os quatro últimos dígitos).</p></div>
+</div></section>
+
+<section class="sec" id="lgpd"><div class="in">
+  <h2>LGPD: dado pessoal tem finalidade, base legal e prazo</h2>
+  <div class="niveis"><span class="lvl">Júnior</span><span class="lvl p">Pleno</span><span class="lvl s">Sênior</span></div>
+  <dl class="terms">
+    <dt>Base legal</dt><dd>Todo tratamento de dado pessoal precisa de uma das hipóteses da lei (art. 7º), como consentimento, cumprimento de obrigação legal ou regulatória, execução de contrato ou prevenção à fraude no caso de dados sensíveis. Em banco, muita coisa se apoia em obrigação legal e contrato, não em consentimento.</dd>
+    <dt>Princípios</dt><dd>Finalidade, necessidade (só o mínimo), transparência, segurança, prevenção, entre outros. Necessidade é o mais prático para o dev: não colete o que não usa.</dd>
+    <dt>Direitos do titular</dt><dd>Confirmação e acesso, correção, anonimização ou eliminação do desnecessário, portabilidade, informação sobre compartilhamento (art. 18). O sistema precisa conseguir atender.</dd>
+    <dt>Incidente</dt><dd>Pela Resolução CD/ANPD 15/2024, incidente que possa causar risco ou dano relevante aos titulares deve ser comunicado à ANPD e aos titulares em três dias úteis da ciência de que dados pessoais foram afetados, com complemento em até 20 dias úteis.</dd>
+  </dl>
+  <div class="box analogy"><span class="tag">Analogia</span><p>Dado pessoal é como dinheiro de terceiro em custódia: você só pode usar para o que foi combinado, precisa saber onde está cada centavo e devolver ou destruir quando acabar a finalidade.</p></div>
+  <div class="box tip"><span class="tag">O que isso muda no código</span><p>Mascarar em logs e telas, criptografar campos sensíveis, ter rotina de expurgo por prazo de retenção, conseguir listar tudo que o sistema guarda de um CPF e registrar quem acessou. Sem isso, os 3 dias úteis do incidente não dão para descobrir quem foi afetado.</p></div>
+</div></section>
+
+<section class="sec" id="bacen"><div class="in">
+  <h2>Banco Central: a CMN 4.893 define o mínimo de segurança cibernética</h2>
+  <div class="niveis"><span class="lvl p">Pleno</span><span class="lvl s">Sênior</span></div>
+  <p>A Resolução CMN 4.893/2021 dispõe sobre a política de segurança cibernética e sobre a contratação de serviços de processamento e armazenamento de dados e de computação em nuvem pelas instituições autorizadas pelo Banco Central. Ela foi alterada pela Resolução CMN 5.274, de 18 de dezembro de 2025, com prazo de adequação em 1º de março de 2026. Na mesma época saiu a Resolução BCB 538/2025, que altera a BCB 85/2021, a norma equivalente para as instituições reguladas diretamente pelo BC, como instituições de pagamento.</p>
+  <ol class="tl">
+    <li><div class="v">Política<small>aprovada pela diretoria</small></div><div><h4>Política de segurança cibernética</h4><p>Objetivos, procedimentos e controles; diretor responsável; revisão periódica.</p></div></li>
+    <li><div class="v">Plano<small>de ação e resposta</small></div><div><h4>Incidentes</h4><p>Plano de resposta a incidentes, registro e análise de causa e impacto, e relatório anual sobre a implementação.</p></div></li>
+    <li class="hot"><div class="v">Mínimos<small>art. 3º-A, de 2025</small></div><div><h4>Controles mínimos acrescentados</h4><p>Autenticação, criptografia, prevenção e detecção de intrusão, prevenção de vazamento, antimalware, rastreabilidade, cópias de segurança, gestão de vulnerabilidades e controle de acesso.</p></div></li>
+    <li><div class="v">Nuvem<small>e terceiros</small></div><div><h4>Contratação de serviços</h4><p>Avaliação do fornecedor, garantias contratuais de acesso aos dados e de comunicação ao BC, e cuidados com serviços no exterior.</p></div></li>
+  </ol>
+  <div class="box warn"><span class="tag">Leia a fonte</span><p>Resumos de consultorias variam. Antes de afirmar um requisito específico numa entrevista ou num projeto, leia o texto consolidado no site do Banco Central.</p></div>
+  <p>Repare como os controles mínimos de 2025 se ligam à trilha: autenticação em <a href="35-identidade.html">Identidade</a>, criptografia em <a href="34-criptografia.html">Criptografia</a>, detecção e rastreabilidade em <a href="39-soc.html">SOC</a>, vulnerabilidades em <a href="37-devsecops.html">DevSecOps</a>.</p>
+</div></section>
+
+<section class="sec" id="vuln"><div class="in">
+  <h2>Gestão de vulnerabilidades: priorize pelo risco real, não só pela nota</h2>
+  <div class="niveis"><span class="lvl p">Pleno</span><span class="lvl s">Sênior</span></div>
+  <div class="flow">
+    <div class="node"><b>Descobrir</b><small>SCA, SAST, scanners, pentest, bug bounty</small></div>
+    <div class="arr"><span>→</span></div>
+    <div class="node hot"><b>Priorizar</b><small>CVSS + EPSS + KEV + exposição</small></div>
+    <div class="arr"><span>→</span></div>
+    <div class="node"><b>Corrigir</b><small>Dentro do prazo por severidade</small></div>
+    <div class="arr"><span>→</span></div>
+    <div class="node"><b>Verificar</b><small>Reteste e evidência</small></div>
+    <div class="arr"><span>→</span></div>
+    <div class="node dim"><b>Exceção</b><small>Risco aceito formalmente, com prazo</small></div>
+  </div>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Sinal</th><th>Quem mantém</th><th>O que responde</th></tr></thead>
+    <tbody>
+      <tr><th>CVSS</th><td>FIRST (versão 4.0)</td><td>Quão grave é a falha em termos técnicos</td></tr>
+      <tr><th>EPSS</th><td>FIRST</td><td>Qual a probabilidade de ela ser explorada em breve</td></tr>
+      <tr><th>KEV</th><td>CISA (EUA)</td><td>Ela já está sendo explorada de verdade?</td></tr>
+      <tr><th>Contexto</th><td>Você</td><td>O sistema é exposto à internet? Guarda dado de cliente? Há controle compensatório?</td></tr>
+    </tbody>
+  </table></div>
+  <div class="box analogy"><span class="tag">Analogia</span><p>CVSS é a gravidade de uma doença; EPSS é a chance de você pegá-la agora; KEV diz que há um surto na sua cidade. O médico prioriza o surto antes da doença grave e rara.</p></div>
+</div></section>
+
+<section class="sec" id="auditoria"><div class="in">
+  <h2>Terceiros, auditoria e o relatório para a diretoria</h2>
+  <div class="niveis"><span class="lvl p">Pleno</span><span class="lvl s">Sênior</span></div>
+  <dl class="terms">
+    <dt>Gestão de terceiros</dt><dd>Avaliar segurança de fornecedores antes de contratar (questionário, certificações, relatórios de auditoria), cláusulas contratuais e reavaliação periódica. A biblioteca open source que você adiciona também é um terceiro.</dd>
+    <dt>Auditoria</dt><dd>Verificação independente. O auditor pede amostras: "mostre 10 deploys do trimestre e a aprovação de cada um". Pipeline com aprovação registrada gera essa evidência sozinho.</dd>
+    <dt>Métricas</dt><dd>Vulnerabilidades críticas abertas e tempo médio de correção, cobertura de MFA, incidentes por severidade, percentual de sistemas com logs no SIEM, treinamentos concluídos.</dd>
+    <dt>Relatório para diretoria</dt><dd>Poucos números, tendência, risco em linguagem de negócio ("exposição de dados de X mil clientes") e o que se pede: orçamento, prazo ou aceite de risco.</dd>
+  </dl>
+</div></section>
+
+<section class="sec tint" id="exemplos"><div class="in">
+  <h2>Exemplos práticos</h2>
+  <div class="example">
+    <h3>Exemplo 1: tirar o serviço de cobrança do escopo do PCI</h3>
+    <ol class="steps">
+      <li><h4>Mapeie onde o cartão passa</h4><p>Desenhe o fluxo: app, API, antifraude, banco de dados, logs, relatórios. Todo lugar onde o número aparece está no escopo.</p></li>
+      <li><h4>Coloque um cofre na entrada</h4><p>O número vai direto para um serviço de tokenização (próprio ou de um provedor certificado), que devolve um token.</p></li>
+      <li><h4>Troque o número pelo token</h4><p>Cobrança recorrente, antifraude e relatórios passam a usar o token. Só o cofre conversa com a adquirente.</p></li>
+      <li><h4>Prove</h4><p>Varra bancos e logs procurando padrões de número de cartão e guarde o resultado como evidência.</p></li>
+    </ol>
+  </div>
+  <div class="example">
+    <h3>Exemplo 2: incidente com dados pessoais e o relógio de 3 dias úteis</h3>
+    <ol class="steps">
+      <li><h4>Confirme e contenha</h4><p>O que vazou, desde quando, a porta foi fechada? Acione o plano de resposta.</p></li>
+      <li><h4>Meça o alcance</h4><p>Quais titulares e quais dados. Aqui o modelo de dados e os logs de acesso fazem diferença entre horas e semanas.</p></li>
+      <li><h4>Avalie o risco aos titulares</h4><p>Com o encarregado (DPO) e o jurídico, use os critérios da Resolução CD/ANPD 15/2024.</p></li>
+      <li><h4>Comunique e registre</h4><p>ANPD e titulares no prazo, complemento depois, e o registro do incidente guardado mesmo que não comunicado.</p></li>
+    </ol>
+  </div>
+  <div class="example">
+    <h3>Exemplo 3: priorizar 200 vulnerabilidades do scanner de dependências</h3>
+    <ol class="steps">
+      <li><h4>Remova o ruído</h4><p>Dependência só de teste, código não alcançável, falha corrigida em versão já usada.</p></li>
+      <li><h4>Cruze com KEV e EPSS</h4><p>O que está na KEV vai para o topo; EPSS alto vem logo depois.</p></li>
+      <li><h4>Aplique o contexto</h4><p>Serviço exposto à internet e com dados de cliente antes de ferramenta interna.</p></li>
+      <li><h4>Defina prazos e exceções</h4><p>Prazos por severidade e, quando não der, exceção formal com dono, controle compensatório e data.</p></li>
+    </ol>
+  </div>
+</div></section>
+
+<section class="sec" id="armadilhas"><div class="in">
+  <h2>Armadilhas de conformidade</h2>
+  <div class="niveis"><span class="lvl">Júnior</span><span class="lvl p">Pleno</span></div>
+  <div class="box warn"><span class="tag">Conformidade de planilha</span><p>Controle que só existe no documento falha na primeira amostra do auditor. Controle bom é automático e gera evidência sozinho.</p></div>
+  <div class="box warn"><span class="tag">Guardar tudo "por via das dúvidas"</span><p>Dado que não tem finalidade é risco sem benefício e contraria o princípio da necessidade da LGPD.</p></div>
+  <div class="box warn"><span class="tag">CVV no banco de dados</span><p>Proibido pelo PCI DSS depois da autorização, mesmo criptografado.</p></div>
+  <div class="box warn"><span class="tag">Corrigir só pela nota CVSS</span><p>Uma falha média explorada ativamente pode ser mais urgente que uma crítica teórica num sistema interno.</p></div>
+  <div class="box warn"><span class="tag">Exceção eterna</span><p>Risco aceito sem data de revisão vira dívida esquecida. Toda exceção tem dono e prazo.</p></div>
+</div></section>
+
+<section class="sec" id="checklist"><div class="in">
+  <h2>O que dominar antes da entrevista</h2>
+  <div class="niveis"><span class="lvl">Júnior</span><span class="lvl p">Pleno</span><span class="lvl s">Sênior</span></div>
+  <ul class="check">
+    <li>Explicar governança, risco e conformidade em uma frase cada.</li>
+    <li>Dizer o que é a ISO 27001 e o Anexo A.</li>
+    <li>Citar as seis funções do NIST CSF 2.0.</li>
+    <li>Explicar escopo do PCI DSS e como tokenização o reduz.</li>
+    <li>Saber que CVV não pode ser armazenado.</li>
+    <li>Citar bases legais e direitos do titular da LGPD.</li>
+    <li>Saber o prazo de comunicação de incidente à ANPD.</li>
+    <li>Explicar o que a CMN 4.893 exige e o que mudou em 2025.</li>
+    <li>Priorizar vulnerabilidades com CVSS, EPSS e KEV.</li>
+    <li>Dar exemplos de evidência que um pipeline gera.</li>
+  </ul>
+</div></section>
+
+<section class="sec tint" id="perguntas"><div class="in">
+  <h2>Perguntas para saber responder</h2>
+  <p class="kicker">Tente responder em voz alta antes de abrir. Marque "Sei responder" quando conseguir explicar sem olhar.</p>
+  <div class="qbar">
+    <div class="qmeter"><div class="track"><div class="fill"></div></div><p>0 de 16</p></div>
+    <button class="btn pri" id="q-random" type="button">Sortear uma pergunta</button>
+    <button class="btn" id="q-all" type="button">Abrir todas as respostas</button>
+    <button class="btn" id="q-reset" type="button">Zerar</button>
+  </div>
+  <div class="qlist">
+    <div class="q" id="q-41-1"><details><summary><span class="lvl">Júnior</span><span>O que significa GRC?</span></summary><div class="a"><p>Governança, risco e conformidade. Governança define quem decide e as políticas; gestão de risco identifica e prioriza o que pode dar errado e como tratar; conformidade demonstra com evidência que leis, normas e contratos são cumpridos.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-41-2"><details><summary><span class="lvl">Júnior</span><span>O que é a LGPD e o que ela muda no código?</span></summary><div class="a"><p>É a Lei Geral de Proteção de Dados (Lei 13.709/2018). Todo tratamento de dado pessoal precisa de finalidade e base legal, só o necessário deve ser coletado e o titular tem direitos como acesso e correção. No código: mascarar em logs e telas, criptografar campos sensíveis, ter prazo de retenção e expurgo, conseguir localizar os dados de uma pessoa e registrar acessos.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-41-3"><details><summary><span class="lvl">Júnior</span><span>Posso guardar o CVV do cartão criptografado para cobranças futuras?</span></summary><div class="a"><p>Não. O PCI DSS proíbe armazenar dados sensíveis de autenticação, como o CVV, depois da autorização, mesmo criptografados. Para cobrança recorrente, usa-se token do cartão fornecido por um cofre ou pela adquirente.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-41-4"><details><summary><span class="lvl">Júnior</span><span>O que é a ISO 27001?</span></summary><div class="a"><p>É a norma internacional que define os requisitos de um sistema de gestão de segurança da informação: avaliar e tratar riscos, ter políticas, papéis e melhoria contínua. A empresa pode ser certificada por auditoria externa. A versão atual é de 2022, e o Anexo A lista 93 controles em quatro temas.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-41-5"><details><summary><span class="lvl">Júnior</span><span>Qual o prazo para comunicar um incidente com dados pessoais à ANPD?</span></summary><div class="a"><p>Pela Resolução CD/ANPD 15/2024, quando o incidente pode causar risco ou dano relevante aos titulares, a comunicação à ANPD e aos titulares deve ocorrer em três dias úteis contados da ciência de que dados pessoais foram afetados, com possibilidade de complementar em até 20 dias úteis. Agentes de pequeno porte têm prazos em dobro.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-41-6"><details><summary><span class="lvl">Júnior</span><span>O que é um controle e o que é uma evidência?</span></summary><div class="a"><p>Controle é a medida que reduz um risco, técnica (MFA, criptografia), processual (aprovação de mudança) ou física. Evidência é o registro que prova que o controle funciona, como logs de aprovação de deploy, relatórios do SAST ou a configuração de MFA. Auditoria verifica as duas coisas.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-41-7"><details><summary><span class="lvl p">Pleno</span><span>Como a tokenização reduz o escopo do PCI DSS?</span></summary><div class="a"><p>O escopo do PCI inclui todo sistema que armazena, processa ou transmite dados do cartão, e os que se conectam a eles. Com tokenização, o número entra direto num cofre que devolve um token sem valor fora dele; os demais serviços usam o token e saem do escopo. Menos sistemas no escopo significa menos controles, auditoria menor e menos risco.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-41-8"><details><summary><span class="lvl p">Pleno</span><span>Quais são as funções do NIST CSF 2.0?</span></summary><div class="a"><p>Governar, Identificar, Proteger, Detectar, Responder e Recuperar. A função Governar foi a novidade da versão 2.0, de fevereiro de 2024, e coloca estratégia, papéis, políticas e gestão de risco de terceiros no centro. O CSF serve para medir maturidade e falar de segurança com a diretoria numa linguagem comum.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-41-9"><details><summary><span class="lvl p">Pleno</span><span>O que a Resolução CMN 4.893 exige das instituições financeiras?</span></summary><div class="a"><p>Política de segurança cibernética aprovada pela diretoria, com diretor responsável; plano de ação e de resposta a incidentes; registro e análise de incidentes; relatório anual; e regras para contratar processamento, armazenamento e nuvem, inclusive no exterior. A alteração pela CMN 5.274/2025 acrescentou controles mínimos como autenticação, criptografia, detecção de intrusão, prevenção de vazamento, rastreabilidade, backup, gestão de vulnerabilidades e controle de acesso, com adequação até 1º de março de 2026.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-41-10"><details><summary><span class="lvl p">Pleno</span><span>Como você prioriza vulnerabilidades?</span></summary><div class="a"><p>Combino a gravidade técnica (CVSS) com a probabilidade de exploração (EPSS), se já está sendo explorada (lista KEV da CISA) e o contexto do sistema: exposição à internet, dados de clientes e controles compensatórios. Defino prazos por severidade e trato exceções com aceite formal, dono e data de revisão.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-41-11"><details><summary><span class="lvl p">Pleno</span><span>Que evidências de segurança um pipeline de CI/CD pode gerar?</span></summary><div class="a"><p>Registro de quem aprovou cada mudança e quando, resultado de testes, SAST, SCA e varredura de segredos por build, lista de componentes (SBOM), assinatura do artefato, separação entre quem escreve e quem aprova o deploy em produção e histórico de deploys. Tudo automático, que é o que torna a evidência confiável.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-41-12"><details><summary><span class="lvl p">Pleno</span><span>Consentimento é a única base legal da LGPD?</span></summary><div class="a"><p>Não. A lei prevê várias bases legais, como cumprimento de obrigação legal ou regulatória, execução de contrato, legítimo interesse, exercício regular de direitos e proteção do crédito. Em banco, boa parte dos tratamentos se apoia em contrato e obrigação legal. Usar consentimento onde não é necessário pode até atrapalhar, porque o titular pode revogá-lo.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-41-13"><details><summary><span class="lvl s">Sênior</span><span>Como você apresentaria o risco de segurança de um sistema para a diretoria?</span></summary><div class="a"><p>Em linguagem de negócio: o que pode acontecer, com que probabilidade, qual o impacto (clientes afetados, perdas, multa, reputação), a tendência dos indicadores e o que proponho, com custo e prazo, ou o pedido de aceite formal do risco. Poucos números, comparação com o apetite a risco aprovado e nada de jargão técnico.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-41-14"><details><summary><span class="lvl s">Sênior</span><span>Como você desenharia um sistema para facilitar a conformidade desde o início?</span></summary><div class="a"><p>Minimizando dados (coletar só o necessário), isolando o que é regulado (cofre de cartões, serviço de dados pessoais), criptografando por padrão, centralizando autorização e logs de acesso, automatizando retenção e expurgo e fazendo o pipeline gerar evidências. Mapeio requisitos para controles desde o desenho, em vez de adaptar depois da auditoria.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-41-15"><details><summary><span class="lvl s">Sênior</span><span>Como gerenciar o risco de um fornecedor de nuvem ou SaaS crítico?</span></summary><div class="a"><p>Avaliação antes da contratação (certificações, relatórios de auditoria, localização dos dados, resposta a incidentes), cláusulas contratuais de acesso aos dados, comunicação de incidentes e saída, monitoramento contínuo e plano de contingência para indisponibilidade. Em banco, a CMN 4.893 traz requisitos específicos para contratar processamento, armazenamento e nuvem, inclusive fora do país.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-41-16"><details><summary><span class="lvl s">Sênior</span><span>Quando faz sentido aceitar um risco em vez de corrigir?</span></summary><div class="a"><p>Quando o custo de corrigir é desproporcional ao risco, há controle compensatório eficaz e o risco cabe no apetite aprovado pela organização. O aceite precisa ser formal, assinado por quem tem autoridade, com justificativa, dono e data de revisão. Nunca é decisão do dev sozinho, e nunca é permanente.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+  </div>
+</div></section>
+
+<section class="sec tint" id="aulas"><div class="in">
+  <h2>Aulas de universidades para ir além</h2>
+  <p class="kicker">Material aberto. Os links levam ao site de cada instituição.</p>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Material</th><th>Instituição</th><th>Formato</th><th>O que estudar ali</th></tr></thead>
+    <tbody>
+      <tr><td><a href="https://www.cybok.org/knowledgebase1_1/">CyBOK: Risk Management &amp; Governance; Law &amp; Regulation</a></td><td>CyBOK (Universidade de Bristol)</td><td>PDFs gratuitos</td><td>As áreas de gestão de risco, governança e lei: a base acadêmica de GRC.</td></tr>
+      <tr><td><a href="https://cs155.stanford.edu/syllabus.html">CS155: Computer and Network Security</a></td><td>Stanford University</td><td>Slides em PDF · 2026</td><td>As aulas sobre privacidade e o contexto das decisões de segurança nas organizações.</td></tr>
+    </tbody>
+  </table></div>
+</div></section>
+
+<section class="sec" id="fontes"><div class="in">
+  <h2>Fontes para aprofundar</h2>
+  <ol class="src">
+    <li><a href="https://www.bcb.gov.br/estabilidadefinanceira/buscanormas">Busca de normas</a> <span>Banco Central: textos da CMN 4.893, CMN 5.274 e BCB 538</span></li>
+    <li><a href="https://www.legisweb.com.br/legislacao/?id=488277">Resolução CMN 5.274/2025</a> <span>LegisWeb: texto que alterou a CMN 4.893</span></li>
+    <li><a href="https://www.gov.br/anpd/pt-br">ANPD</a> <span>Autoridade Nacional de Proteção de Dados</span></li>
+    <li><a href="https://www.legisweb.com.br/legislacao/?id=458235">Resolução CD/ANPD 15/2024</a> <span>LegisWeb: regulamento de comunicação de incidentes</span></li>
+    <li><a href="https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709.htm">Lei 13.709/2018 (LGPD)</a> <span>Planalto: texto da lei</span></li>
+    <li><a href="https://www.pcisecuritystandards.org/">PCI Security Standards Council</a> <span>PCI DSS v4.0.1 e documentos de apoio</span></li>
+    <li><a href="https://www.iso.org/standard/27001">ISO/IEC 27001:2022</a> <span>ISO: página oficial da norma</span></li>
+    <li><a href="https://www.nist.gov/cyberframework">NIST Cybersecurity Framework 2.0</a> <span>NIST: as seis funções</span></li>
+    <li><a href="https://www.first.org/cvss/">CVSS</a> e <a href="https://www.first.org/epss/">EPSS</a> <span>FIRST: severidade e probabilidade de exploração</span></li>
+    <li><a href="https://www.cisa.gov/known-exploited-vulnerabilities-catalog">Known Exploited Vulnerabilities Catalog</a> <span>CISA: falhas exploradas ativamente</span></li>
+  </ol>
+</div></section>
+</main>
+
+<nav class="pager" data-current="41"></nav>
+<footer class="foot">Trilha Backend Java · material de estudo, não é orientação jurídica. Confira normas no texto oficial.</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="trilha.js"></script>
+</body>
+</html>

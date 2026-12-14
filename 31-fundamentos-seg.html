@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fundamentos de segurança</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="trilha.css">
+</head>
+<body data-mod="31">
+
+<header class="hero">
+  <nav class="line" data-current="31"><a href="index.html">← Trilha</a></nav>
+  <div class="in">
+    <h1>Fundamentos de segurança: CIA, risco e NIST CSF</h1>
+    <p class="lede">Antes de ferramenta e de ataque, segurança é gestão de risco: saber o que proteger, contra quem, quanto custa se der errado e quais controles valem o investimento. É a linguagem comum entre dev, time de segurança, auditoria e diretoria.</p>
+    <div class="facts">
+      <div><b>~7 h</b><span>de estudo estimado</span></div>
+      <div><b>16</b><span>perguntas de entrevista</span></div>
+      <div><b>6</b><span>funções do NIST CSF 2.0</span></div>
+    </div>
+    <figure class="pic">
+      <div class="diagram"><div class="scroll">
+        <svg viewBox="0 0 900 290" role="img" aria-label="Cadeia de risco: ameaça explora vulnerabilidade, atinge ativo e gera impacto; controles reduzem probabilidade e impacto">
+          <defs><marker id="a31-1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="s-arrow"/></marker></defs>
+          <rect x="16" y="40" width="180" height="90" rx="14" class="s-warn"/>
+          <text x="106" y="72" text-anchor="middle" class="s-tb">Ameaça</text>
+          <text x="106" y="94" text-anchor="middle" class="s-t">golpista com lista</text>
+          <text x="106" y="112" text-anchor="middle" class="s-t">de senhas vazadas</text>
+          <path d="M196 85H236" class="s-line" marker-end="url(#a31-1)"/>
+          <text x="216" y="72" text-anchor="middle" class="s-tm">explora</text>
+          <rect x="244" y="40" width="180" height="90" rx="14" class="s-box"/>
+          <text x="334" y="72" text-anchor="middle" class="s-tb">Vulnerabilidade</text>
+          <text x="334" y="94" text-anchor="middle" class="s-t">login sem MFA e</text>
+          <text x="334" y="112" text-anchor="middle" class="s-t">sem limite de tentativas</text>
+          <path d="M424 85H464" class="s-line" marker-end="url(#a31-1)"/>
+          <text x="444" y="72" text-anchor="middle" class="s-tm">atinge</text>
+          <rect x="472" y="40" width="180" height="90" rx="14" class="s-hot"/>
+          <text x="562" y="72" text-anchor="middle" class="s-tb s-ton">Ativo</text>
+          <text x="562" y="94" text-anchor="middle" class="s-t s-ton">contas e saldo</text>
+          <text x="562" y="112" text-anchor="middle" class="s-t s-ton">dos clientes</text>
+          <path d="M652 85H692" class="s-line" marker-end="url(#a31-1)"/>
+          <text x="672" y="72" text-anchor="middle" class="s-tm">gera</text>
+          <rect x="700" y="40" width="184" height="90" rx="14" class="s-box"/>
+          <text x="792" y="72" text-anchor="middle" class="s-tb">Impacto</text>
+          <text x="792" y="94" text-anchor="middle" class="s-t">perda financeira,</text>
+          <text x="792" y="112" text-anchor="middle" class="s-t">multa, reputação</text>
+          <rect x="16" y="176" width="868" height="96" rx="14" class="s-mist"/>
+          <text x="450" y="206" text-anchor="middle" class="s-tb">Risco = probabilidade de a ameaça explorar a vulnerabilidade × impacto</text>
+          <text x="450" y="234" text-anchor="middle" class="s-t">Controles: MFA e limite de tentativas reduzem a probabilidade;</text>
+          <text x="450" y="256" text-anchor="middle" class="s-t">limite de valor e antifraude reduzem o impacto</text>
+          <path d="M334 176V136" class="s-gline s-dash" marker-end="url(#a31-1)"/>
+          <path d="M792 176V136" class="s-gline s-dash" marker-end="url(#a31-1)"/>
+        </svg>
+      </div></div>
+      <figcaption>A cadeia que todo time de segurança usa para conversar: quem ataca, por onde, o quê e quanto custa. Controles atacam a probabilidade ou o impacto.</figcaption>
+    </figure>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Seções"><div class="in scroll">
+  <a href="#porque">Por que importa</a>
+  <a href="#cia">CIA</a>
+  <a href="#risco">Risco</a>
+  <a href="#atacantes">Atacantes</a>
+  <a href="#cve">CVE, CWE e CVSS</a>
+  <a href="#csf">NIST CSF 2.0</a>
+  <a href="#cis">CIS Controls</a>
+  <a href="#carreiras">Carreiras</a>
+  <a href="#exemplos">Exemplos práticos</a>
+  <a href="#armadilhas">Armadilhas</a>
+  <a href="#checklist">Checklist</a>
+  <a href="#perguntas">Perguntas</a>
+  <a href="#aulas">Aulas de universidades</a>
+  <a href="#fontes">Fontes</a>
+</div></nav>
+
+<main>
+<section class="sec" id="porque"><div class="in">
+  <h2>Por que todo backend de banco precisa falar a língua do risco</h2>
+  <div class="niveis"><span class="lvl">Júnior</span><span class="lvl p">Pleno</span><span class="lvl s">Sênior</span></div>
+  <div class="split">
+    <div>
+      <p>Num banco, a pergunta nunca é "isso é seguro?", porque nada é 100% seguro. A pergunta é "qual o risco e ele está aceitável?". Quem sabe responder isso conversa de igual para igual com o time de segurança, com a auditoria e com o regulador.</p>
+      <p>Este módulo dá o vocabulário: os três objetivos da segurança (CIA), como medir risco, quem são os atacantes, como vulnerabilidades são catalogadas e pontuadas, e os dois frameworks mais citados em vagas: NIST CSF 2.0 e CIS Controls.</p>
+    </div>
+    <div>
+      <div class="box analogy"><span class="tag">Analogia</span><p>Seguro de carro: a seguradora não pergunta se você vai bater, pergunta qual a chance e quanto custaria. Segurança da informação faz a mesma conta com contas, dados e sistemas.</p></div>
+      <div class="box tip"><span class="tag">Na entrevista</span><p>Júnior: "segurança é proteger contra hacker". Sênior: "é reduzir o risco a um nível que o negócio aceita, escolhendo controles pelo custo e pelo impacto".</p></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec" id="cia"><div class="in">
+  <h2>CIA: os três objetivos que qualquer controle protege</h2>
+  <div class="niveis"><span class="lvl">Júnior</span><span class="lvl p">Pleno</span></div>
+  <figure class="diagram"><div class="scroll">
+    <svg viewBox="0 0 900 260" role="img" aria-label="Tríade CIA: confidencialidade, integridade e disponibilidade com exemplos de banco">
+      <path d="M450 30L700 230H200Z" class="s-mist"/>
+      <circle cx="450" cy="40" r="34" class="s-hot"/><text x="450" y="46" text-anchor="middle" class="s-tb s-ton">C</text>
+      <circle cx="210" cy="222" r="34" class="s-hot"/><text x="210" y="228" text-anchor="middle" class="s-tb s-ton">I</text>
+      <circle cx="690" cy="222" r="34" class="s-hot"/><text x="690" y="228" text-anchor="middle" class="s-tb s-ton">A</text>
+      <text x="500" y="36" class="s-tb">Confidencialidade</text>
+      <text x="500" y="58" class="s-t">só quem pode vê o extrato</text>
+      <text x="20" y="160" class="s-tb">Integridade</text>
+      <text x="20" y="182" class="s-t">o valor do PIX não é</text>
+      <text x="20" y="200" class="s-t">alterado no caminho</text>
+      <text x="740" y="160" class="s-tb">Disponibilidade</text>
+      <text x="740" y="182" class="s-t">o app funciona</text>
+      <text x="740" y="200" class="s-t">quando o cliente precisa</text>
+      <text x="450" y="160" text-anchor="middle" class="s-tm">dados e sistemas</text>
+    </svg>
+  </div><figcaption>A tríade CIA. Todo incidente afeta pelo menos um vértice: vazamento (C), fraude ou adulteração (I), ataque de negação de serviço (A).</figcaption></figure>
+  <dl class="terms">
+    <dt>Confidencialidade</dt><dd>A informação só é acessada por quem tem autorização. Controles: autenticação, autorização, criptografia, mascaramento.</dd>
+    <dt>Integridade</dt><dd>A informação não é alterada de forma indevida ou sem detecção. Controles: assinaturas, MAC, trilha de auditoria, validação, controle de mudanças.</dd>
+    <dt>Disponibilidade</dt><dd>O sistema funciona quando precisa. Controles: redundância, backup, proteção contra DDoS, capacidade.</dd>
+    <dt>Autenticidade</dt><dd>Saber que a mensagem veio de quem diz ter vindo. Ex.: o banco confere a assinatura da mensagem do parceiro.</dd>
+    <dt>Não repúdio</dt><dd>Quem fez não consegue negar depois. Ex.: assinatura digital e log imutável de quem aprovou uma transferência grande.</dd>
+  </dl>
+  <div class="box note"><span class="tag">Anote no caderno</span><ul>
+    <li>CIA = confidencialidade, integridade, disponibilidade. Em inglês: confidentiality, integrity, availability.</li>
+    <li>Autenticidade e não repúdio completam o quadro em sistemas financeiros.</li>
+    <li>Os objetivos competem: mais controle de acesso pode custar disponibilidade.</li>
+  </ul></div>
+</div></section>
+
+<section class="sec" id="risco"><div class="in">
+  <h2>Risco: ameaça, vulnerabilidade, impacto e o que fazer com cada risco</h2>
+  <div class="niveis"><span class="lvl">Júnior</span><span class="lvl p">Pleno</span><span class="lvl s">Sênior</span></div>
+  <div class="split">
+    <div>
+      <dl class="terms">
+        <dt>Ativo</dt><dd>O que tem valor: dinheiro, dado de cliente, sistema, reputação.</dd>
+        <dt>Ameaça</dt><dd>Quem ou o que pode causar dano: atacante, erro humano, falha de energia.</dd>
+        <dt>Vulnerabilidade</dt><dd>A fraqueza que a ameaça explora: bug, configuração errada, processo frágil.</dd>
+        <dt>Impacto</dt><dd>O dano se acontecer: financeiro, regulatório, de imagem, operacional.</dd>
+        <dt>Risco</dt><dd>A combinação de probabilidade e impacto. Sem ameaça ou sem vulnerabilidade, o risco cai muito.</dd>
+        <dt>Controle</dt><dd>A medida que reduz a probabilidade ou o impacto: preventiva, detectiva ou corretiva.</dd>
+      </dl>
+    </div>
+    <div>
+      <div class="tbl"><table>
+        <thead><tr><th>Probabilidade ↓ · Impacto →</th><th>Baixo</th><th>Médio</th><th>Alto</th></tr></thead>
+        <tbody>
+          <tr><th>Alta</th><td>Médio</td><td class="n">Alto</td><td class="n">Crítico</td></tr>
+          <tr><th>Média</th><td>Baixo</td><td>Médio</td><td class="n">Alto</td></tr>
+          <tr><th>Baixa</th><td class="y">Baixo</td><td class="y">Baixo</td><td>Médio</td></tr>
+        </tbody>
+      </table></div>
+      <p class="small">Matriz de risco qualitativa simples, comum em análise inicial. Cada empresa define suas escalas.</p>
+    </div>
+  </div>
+  <h3>As quatro respostas a um risco</h3>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Resposta</th><th>O que é</th><th>Exemplo</th></tr></thead>
+    <tbody>
+      <tr><th>Mitigar</th><td>Aplicar controles para reduzir probabilidade ou impacto.</td><td>Colocar MFA e limite de tentativas no login.</td></tr>
+      <tr><th>Transferir</th><td>Passar parte do impacto para outro.</td><td>Seguro cibernético; contrato com fornecedor assumindo responsabilidade.</td></tr>
+      <tr><th>Evitar</th><td>Deixar de fazer a atividade arriscada.</td><td>Não guardar número de cartão: usar tokenização.</td></tr>
+      <tr><th>Aceitar</th><td>Decidir conviver com o risco, de forma documentada e por quem tem autoridade.</td><td>Sistema legado sem patch até a migração, com monitoramento extra.</td></tr>
+    </tbody>
+  </table></div>
+  <div class="box tip"><span class="tag">Visão de sênior</span><p>Aceitar risco não é decisão do dev: é de quem responde pelo negócio, por escrito e com prazo de revisão. O papel do engenheiro é deixar o risco claro, com probabilidade, impacto e o custo de cada opção.</p></div>
+</div></section>
+
+<section class="sec" id="atacantes"><div class="in">
+  <h2>Quem ataca um banco, e por quê</h2>
+  <div class="niveis"><span class="lvl">Júnior</span><span class="lvl p">Pleno</span></div>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Atacante</th><th>Motivação</th><th>Como costuma agir</th></tr></thead>
+    <tbody>
+      <tr><th>Fraudador e crime organizado</th><td>Dinheiro</td><td>Engenharia social, contas laranja, golpes de PIX, roubo de credenciais.</td></tr>
+      <tr><th>Grupos de ransomware</th><td>Extorsão</td><td>Invadem, cifram sistemas e ameaçam vazar dados.</td></tr>
+      <tr><th>Insider (interno)</th><td>Dinheiro, vingança ou descuido</td><td>Abusa de acesso legítimo; por isso menor privilégio e separação de funções.</td></tr>
+      <tr><th>Atacante oportunista</th><td>Alvo fácil</td><td>Varre a internet atrás de serviço exposto e vulnerabilidade conhecida sem patch.</td></tr>
+      <tr><th>Grupos patrocinados por Estado</th><td>Espionagem ou sabotagem</td><td>Ataques persistentes e sofisticados, raros mas de alto impacto.</td></tr>
+      <tr><th>Hacktivistas</th><td>Causa política ou social</td><td>Negação de serviço e exposição pública.</td></tr>
+    </tbody>
+  </table></div>
+  <div class="box analogy"><span class="tag">Analogia</span><p>O oportunista é quem testa maçaneta de carro na rua: pega o que está aberto. Patch em dia e nada exposto sem necessidade afastam quase todos eles. O crime organizado é quem estuda a rotina do dono: exige defesa em camadas e detecção.</p></div>
+</div></section>
+
+<section class="sec" id="cve"><div class="in">
+  <h2>CVE, CWE e CVSS: como vulnerabilidades ganham nome e nota</h2>
+  <div class="niveis"><span class="lvl">Júnior</span><span class="lvl p">Pleno</span></div>
+  <dl class="terms">
+    <dt>CVE</dt><dd>Identificador de uma vulnerabilidade específica publicada, num produto específico. Ex.: CVE-2021-44228 é o Log4Shell, no Log4j 2.</dd>
+    <dt>CWE</dt><dd>Catálogo de <em>tipos</em> de fraqueza. Ex.: CWE-89 é SQL injection, CWE-79 é XSS. Um CVE costuma apontar para um CWE.</dd>
+    <dt>CVSS</dt><dd>Sistema de pontuação de gravidade de 0 a 10, mantido pelo FIRST. A versão 4.0 tem os grupos de métricas Base, Threat, Environmental e Supplemental.</dd>
+    <dt>NVD</dt><dd>Base do NIST que enriquece os CVEs com pontuação e referências.</dd>
+  </dl>
+  <div class="tbl"><table>
+    <thead><tr><th>Nota CVSS</th><th>Gravidade</th></tr></thead>
+    <tbody>
+      <tr><td>0.0</td><td>Nenhuma</td></tr>
+      <tr><td>0.1 a 3.9</td><td>Baixa</td></tr>
+      <tr><td>4.0 a 6.9</td><td>Média</td></tr>
+      <tr><td>7.0 a 8.9</td><td class="n">Alta</td></tr>
+      <tr><td>9.0 a 10.0</td><td class="n">Crítica</td></tr>
+    </tbody>
+  </table></div>
+  <div class="box note"><span class="tag">Anote no caderno</span><ul>
+    <li>CVE = a falha específica. CWE = o tipo de falha. CVSS = a nota de gravidade.</li>
+    <li>A nota base não é o seu risco: a mesma CVE pode ser crítica num serviço exposto e irrelevante numa biblioteca que você nem chama.</li>
+  </ul></div>
+</div></section>
+
+<section class="sec" id="csf"><div class="in">
+  <h2>NIST CSF 2.0: seis funções para organizar um programa de segurança</h2>
+  <div class="niveis"><span class="lvl p">Pleno</span><span class="lvl s">Sênior</span></div>
+  <p class="kicker">O Cybersecurity Framework do NIST foi atualizado para a versão 2.0 em 26 de fevereiro de 2024. A grande mudança foi a nova função Govern, que trata segurança como risco de negócio a ser decidido pela liderança.</p>
+  <figure class="diagram"><div class="scroll">
+    <svg viewBox="0 0 900 240" role="img" aria-label="As seis funções do NIST CSF 2.0 com Govern no centro">
+      <rect x="330" y="80" width="240" height="80" rx="16" class="s-hot"/>
+      <text x="450" y="114" text-anchor="middle" class="s-tb s-ton">Govern</text>
+      <text x="450" y="138" text-anchor="middle" class="s-t s-ton">estratégia, papéis, políticas</text>
+      <rect x="20" y="20" width="200" height="70" rx="12" class="s-box"/><text x="120" y="50" text-anchor="middle" class="s-tb">Identify</text><text x="120" y="72" text-anchor="middle" class="s-tm">ativos e riscos</text>
+      <rect x="20" y="150" width="200" height="70" rx="12" class="s-box"/><text x="120" y="180" text-anchor="middle" class="s-tb">Protect</text><text x="120" y="202" text-anchor="middle" class="s-tm">controles preventivos</text>
+      <rect x="350" y="186" width="200" height="50" rx="12" class="s-box"/><text x="450" y="216" text-anchor="middle" class="s-tb">Detect</text>
+      <rect x="680" y="150" width="200" height="70" rx="12" class="s-box"/><text x="780" y="180" text-anchor="middle" class="s-tb">Respond</text><text x="780" y="202" text-anchor="middle" class="s-tm">conter o incidente</text>
+      <rect x="680" y="20" width="200" height="70" rx="12" class="s-box"/><text x="780" y="50" text-anchor="middle" class="s-tb">Recover</text><text x="780" y="72" text-anchor="middle" class="s-tm">voltar a operar</text>
+      <path d="M220 55L330 100M220 185L330 140M450 186V160M680 185L570 140M680 55L570 100" class="s-line s-dash"/>
+    </svg>
+  </div><figcaption>Govern no centro orienta as outras cinco: identificar, proteger, detectar, responder e recuperar.</figcaption></figure>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Função</th><th>Pergunta que responde</th><th>Exemplo no banco</th></tr></thead>
+    <tbody>
+      <tr><th>Govern</th><td>Quem decide e com que regras?</td><td>Política de segurança aprovada pela diretoria, apetite a risco definido.</td></tr>
+      <tr><th>Identify</th><td>O que temos e quais riscos?</td><td>Inventário de serviços e de dados pessoais, análise de risco.</td></tr>
+      <tr><th>Protect</th><td>Como evitamos o incidente?</td><td>MFA, menor privilégio, criptografia, treinamento.</td></tr>
+      <tr><th>Detect</th><td>Como percebemos?</td><td>Logs centralizados, SIEM, alertas de comportamento anômalo.</td></tr>
+      <tr><th>Respond</th><td>O que fazemos na hora?</td><td>Plano de resposta, comunicação ao regulador e aos clientes.</td></tr>
+      <tr><th>Recover</th><td>Como voltamos?</td><td>Backup testado, lições aprendidas.</td></tr>
+    </tbody>
+  </table></div>
+</div></section>
+
+<section class="sec" id="cis"><div class="in">
+  <h2>CIS Controls: a lista prática do que fazer primeiro</h2>
+  <div class="niveis"><span class="lvl p">Pleno</span><span class="lvl s">Sênior</span></div>
+  <div class="split">
+    <div>
+      <p>Enquanto o NIST CSF diz <em>o que</em> um programa de segurança deve cobrir, os CIS Controls, do Center for Internet Security, dizem <em>quais ações</em> priorizar. A versão 8 tem 18 controles, divididos em salvaguardas, e três grupos de implementação: IG1 (higiene básica que toda empresa deveria ter), IG2 e IG3, para organizações mais expostas.</p>
+      <p>A versão 8.1 acrescentou a função Govern do CSF 2.0 e realinhou o mapeamento entre os dois frameworks.</p>
+    </div>
+    <div>
+      <div class="layers">
+        <div class="hot"><b>Inventário</b><span>Saber quais ativos e softwares existem (controles 1 e 2).</span></div>
+        <div><b>Proteção de dados</b><span>Classificar e proteger dados sensíveis.</span></div>
+        <div><b>Configuração segura</b><span>Defaults seguros em servidores, nuvem e apps.</span></div>
+        <div><b>Contas e acesso</b><span>Gestão de contas, MFA, menor privilégio.</span></div>
+        <div class="dim"><b>Vulnerabilidades e logs</b><span>Patch contínuo e auditoria de eventos.</span></div>
+      </div>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec" id="carreiras"><div class="in">
+  <h2>Carreiras e certificações: onde o backend entra</h2>
+  <div class="niveis"><span class="lvl">Júnior</span><span class="lvl p">Pleno</span><span class="lvl s">Sênior</span></div>
+  <p class="kicker">No levantamento de vagas desta trilha, o grupo mais numeroso foi AppSec e DevSecOps: a porta mais natural para quem vem do backend.</p>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Área</th><th>O que faz</th><th>Módulos da trilha</th></tr></thead>
+    <tbody>
+      <tr><th>AppSec</th><td>Segurança no desenho e no código das aplicações: revisão, threat modeling, testes.</td><td><a href="36-appsec.html">36</a>, <a href="30-principios.html">30</a>, <a href="11-seguranca.html">11</a></td></tr>
+      <tr><th>DevSecOps</th><td>Segurança automatizada na esteira: SAST, SCA, segredos, containers.</td><td><a href="37-devsecops.html">37</a>, <a href="08-pipelines.html">8</a></td></tr>
+      <tr><th>Cloud Security</th><td>Configuração segura e monitoramento da nuvem.</td><td><a href="38-cloud-sec.html">38</a></td></tr>
+      <tr><th>SOC e resposta</th><td>Detectar, investigar e responder a incidentes.</td><td><a href="39-soc.html">39</a></td></tr>
+      <tr><th>Pentest e red team</th><td>Testar defesas atacando de forma autorizada.</td><td><a href="40-ofensiva.html">40</a></td></tr>
+      <tr><th>GRC</th><td>Governança, risco, conformidade e auditoria.</td><td><a href="41-grc.html">41</a></td></tr>
+    </tbody>
+  </table></div>
+  <dl class="terms">
+    <dt>CompTIA Security+</dt><dd>Certificação de entrada mais citada. A CompTIA indica a versão V8 como recomendada; a V7 (SY0-701) segue disponível até ser aposentada, em 11/06/2027 para o exame em inglês.</dd>
+    <dt>CISSP</dt><dd>Certificação de nível sênior e gestão, com 8 domínios e exigência de experiência comprovada.</dd>
+    <dt>OSCP</dt><dd>Certificação prática de pentest da OffSec, com prova hands-on.</dd>
+  </dl>
+</div></section>
+
+<section class="sec tint" id="exemplos"><div class="in">
+  <h2>Exemplos práticos</h2>
+  <div class="niveis"><span class="lvl">Júnior</span><span class="lvl p">Pleno</span><span class="lvl s">Sênior</span></div>
+  <div class="example">
+    <h3>Exemplo 1: analisar o risco de um novo endpoint de "PIX por aproximação"</h3>
+    <ol class="steps">
+      <li><h4>Ativo</h4><p>Dinheiro das contas e o dado de pagamento trafegado.</p></li>
+      <li><h4>Ameaças e vulnerabilidades</h4><p>Golpista com celular roubado desbloqueado; endpoint que não exige nova autenticação para valores altos.</p></li>
+      <li><h4>Probabilidade e impacto</h4><p>Roubo de celular é frequente (probabilidade alta); sem limite, o impacto é o saldo inteiro (alto). Resultado: risco crítico na matriz.</p></li>
+      <li><h4>Resposta</h4><p>Mitigar: limite de valor por transação sem nova biometria, limite diário e antifraude. O risco residual vai para aceitação formal do responsável pelo produto.</p></li>
+    </ol>
+  </div>
+  <div class="example">
+    <h3>Exemplo 2: o alerta do Dependabot chegou. Qual a prioridade?</h3>
+    <ol class="steps">
+      <li><h4>Leia o CVE e o CWE</h4><p>Que tipo de falha é, em qual versão, e qual a correção.</p></li>
+      <li><h4>Veja a nota CVSS</h4><p>9.8 é crítica no papel. Mas confira o vetor: precisa de acesso de rede? de autenticação?</p></li>
+      <li><h4>Coloque no seu contexto</h4><p>O serviço é exposto à internet? O código vulnerável é chamado? Há exploração ativa conhecida? A mesma CVE pode ser urgente num serviço e baixa em outro.</p></li>
+      <li><h4>Decida e registre</h4><p>Corrigir agora, corrigir no ciclo normal ou aceitar com justificativa e prazo.</p></li>
+    </ol>
+  </div>
+  <div class="example">
+    <h3>Exemplo 3: mapear os controles de um time nas funções do CSF</h3>
+    <ol class="steps">
+      <li><h4>Liste o que existe</h4><p>MFA, backups, logs no CloudWatch, Dependabot, plano de incidente.</p></li>
+      <li><h4>Encaixe em cada função</h4><p>MFA e Dependabot em Protect; logs em Detect; plano em Respond; backups em Recover.</p></li>
+      <li><h4>Ache os buracos</h4><p>Não há inventário de serviços (Identify) nem dono formal de risco (Govern). Esses viram as próximas ações.</p></li>
+    </ol>
+  </div>
+</div></section>
+
+<section class="sec" id="armadilhas"><div class="in">
+  <h2>Armadilhas comuns</h2>
+  <div class="niveis"><span class="lvl">Júnior</span><span class="lvl p">Pleno</span></div>
+  <div class="box warn"><span class="tag">Tratar CVSS como prioridade absoluta</span><p>A nota base ignora o seu contexto. Priorize por exposição, uso real do código e exploração conhecida.</p></div>
+  <div class="box warn"><span class="tag">Só pensar em confidencialidade</span><p>Fraude é ataque à integridade e queda do app é perda de disponibilidade. Os três contam.</p></div>
+  <div class="box warn"><span class="tag">Aceitar risco sem dono</span><p>"Vamos ver depois" não é aceitação. Aceitação tem responsável, justificativa e data de revisão.</p></div>
+  <div class="box warn"><span class="tag">Esquecer o insider</span><p>Boa parte dos incidentes envolve acesso legítimo mal usado ou erro humano. Por isso existem menor privilégio, separação de funções e auditoria.</p></div>
+</div></section>
+
+<section class="sec" id="checklist"><div class="in">
+  <h2>O que dominar antes da entrevista</h2>
+  <div class="niveis"><span class="lvl">Júnior</span><span class="lvl p">Pleno</span><span class="lvl s">Sênior</span></div>
+  <ul class="check">
+    <li>Explicar CIA com um exemplo de banco para cada letra.</li>
+    <li>Diferenciar ameaça, vulnerabilidade, impacto e risco.</li>
+    <li>Citar as quatro respostas a risco com exemplos.</li>
+    <li>Usar uma matriz de probabilidade e impacto.</li>
+    <li>Explicar CVE, CWE e CVSS e a escala de gravidade.</li>
+    <li>Explicar por que a nota CVSS não é a prioridade final.</li>
+    <li>Citar as seis funções do NIST CSF 2.0 e o que o Govern trouxe.</li>
+    <li>Explicar para que servem os CIS Controls e os grupos de implementação.</li>
+    <li>Descrever as áreas de carreira em segurança e onde o backend entra.</li>
+  </ul>
+</div></section>
+
+<section class="sec tint" id="perguntas"><div class="in">
+  <h2>Perguntas para saber responder</h2>
+  <p class="kicker">Tente responder em voz alta antes de abrir. Marque "Sei responder" quando conseguir explicar sem olhar.</p>
+  <div class="qbar">
+    <div class="qmeter"><div class="track"><div class="fill"></div></div><p>0 de 16</p></div>
+    <button class="btn pri" id="q-random" type="button">Sortear uma pergunta</button>
+    <button class="btn" id="q-all" type="button">Abrir todas as respostas</button>
+    <button class="btn" id="q-reset" type="button">Zerar</button>
+  </div>
+  <div class="qlist">
+    <div class="q" id="q-31-1"><details><summary><span class="lvl">Júnior</span><span>O que é a tríade CIA? Dê um exemplo de banco para cada letra.</span></summary><div class="a"><p>Confidencialidade, integridade e disponibilidade. Confidencialidade: só o titular e quem tem autorização veem o extrato. Integridade: o valor de um PIX não pode ser alterado entre o app e o banco sem que se perceba. Disponibilidade: o app e o PIX funcionam quando o cliente precisa, inclusive à noite. Todo incidente afeta pelo menos um desses três.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-31-2"><details><summary><span class="lvl">Júnior</span><span>Qual a diferença entre ameaça, vulnerabilidade e risco?</span></summary><div class="a"><p>Ameaça é quem ou o que pode causar dano, como um golpista. Vulnerabilidade é a fraqueza explorável, como um login sem limite de tentativas. Risco é a combinação da probabilidade de a ameaça explorar a vulnerabilidade com o impacto que isso causaria. Sem vulnerabilidade, a ameaça não tem por onde entrar; sem impacto relevante, o risco é baixo.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-31-3"><details><summary><span class="lvl">Júnior</span><span>O que são CVE, CWE e CVSS?</span></summary><div class="a"><p>CVE é o identificador de uma vulnerabilidade específica num produto, como o CVE-2021-44228 do Log4j. CWE é o catálogo de tipos de fraqueza, como CWE-89 para SQL injection. CVSS é a nota de gravidade de 0 a 10, mantida pelo FIRST: de 7.0 a 8.9 é alta e de 9.0 a 10.0 é crítica.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-31-4"><details><summary><span class="lvl">Júnior</span><span>O que são autenticidade e não repúdio?</span></summary><div class="a"><p>Autenticidade é ter garantia de quem é o autor de uma mensagem ou ação, como conferir a assinatura de uma mensagem de um parceiro. Não repúdio é impedir que o autor negue depois o que fez, com assinatura digital e registro imutável, por exemplo de quem aprovou uma transferência grande. Em sistemas financeiros, os dois são tão importantes quanto o CIA.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-31-5"><details><summary><span class="lvl">Júnior</span><span>Quais tipos de atacantes um banco enfrenta?</span></summary><div class="a"><p>Fraudadores e crime organizado, atrás de dinheiro; grupos de ransomware, que extorquem; insiders, que abusam de acesso legítimo ou erram; oportunistas, que varrem a internet atrás de serviços expostos e sem patch; e, mais raramente, grupos patrocinados por Estado e hacktivistas. Cada perfil pede controles diferentes: patch e superfície mínima afastam oportunistas; menor privilégio e auditoria ajudam contra insiders.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-31-6"><details><summary><span class="lvl">Júnior</span><span>Quais são as quatro respostas possíveis a um risco?</span></summary><div class="a"><p>Mitigar, aplicando controles para reduzir probabilidade ou impacto; transferir, por exemplo com seguro ou contrato; evitar, deixando de fazer a atividade, como não armazenar número de cartão; e aceitar, convivendo com o risco de forma documentada, com responsável e prazo de revisão.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-31-7"><details><summary><span class="lvl p">Pleno</span><span>Uma dependência tem CVE com CVSS 9.8. Você para tudo para corrigir?</span></summary><div class="a"><p>Não automaticamente: avalio o contexto. Confiro o vetor (precisa de rede, de autenticação?), se o serviço é exposto, se o código vulnerável é de fato chamado e se há exploração ativa conhecida. Se o serviço é público e a falha é explorável remotamente, corrijo com urgência. Se a biblioteca nem é usada naquele caminho, corrijo no ciclo normal e registro a análise. A nota base é ponto de partida, não a prioridade final.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-31-8"><details><summary><span class="lvl p">Pleno</span><span>Quais são as funções do NIST CSF 2.0 e o que mudou em relação à versão anterior?</span></summary><div class="a"><p>São seis: Govern, Identify, Protect, Detect, Respond e Recover. A versão 2.0, de fevereiro de 2024, acrescentou o Govern, que trata segurança como risco de negócio: estratégia, papéis, responsabilidades e políticas definidas pela liderança. As outras cinco já existiam e organizam o ciclo de conhecer, proteger, perceber, reagir e voltar a operar.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-31-9"><details><summary><span class="lvl p">Pleno</span><span>Qual a diferença entre o NIST CSF e os CIS Controls?</span></summary><div class="a"><p>O NIST CSF é um framework de alto nível que organiza o que um programa de segurança deve cobrir, em funções e categorias de resultado. Os CIS Controls são uma lista priorizada de ações concretas, 18 controles na versão 8, com grupos de implementação que dizem o que fazer primeiro conforme o porte e a exposição da empresa. É comum usar o CSF para estruturar e os CIS Controls para executar.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-31-10"><details><summary><span class="lvl p">Pleno</span><span>Dê exemplos de controles preventivos, detectivos e corretivos.</span></summary><div class="a"><p>Preventivos evitam o incidente: MFA, menor privilégio, parâmetro vinculado contra SQL injection. Detectivos percebem que algo aconteceu: logs centralizados, alertas de login de lugar incomum, monitoramento de transações. Corretivos restauram depois: restauração de backup, revogação de credencial vazada, rollback de deploy. Um bom programa combina os três.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-31-11"><details><summary><span class="lvl p">Pleno</span><span>Como você explicaria um risco técnico para alguém de produto?</span></summary><div class="a"><p>Traduzo para impacto de negócio e probabilidade, sem jargão: "hoje um golpista com o celular roubado consegue transferir o saldo inteiro sem nova biometria; isso já acontece com clientes de outros bancos". Depois apresento opções com custo: limite de valor (rápido), nova autenticação acima de um valor (médio) ou não fazer nada (aceitar o risco, com dono e prazo). A decisão de aceitar fica com quem responde pelo produto.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-31-12"><details><summary><span class="lvl p">Pleno</span><span>Por que o insider é uma ameaça importante e quais controles ajudam?</span></summary><div class="a"><p>Porque já tem acesso legítimo, conhece os sistemas e suas ações se confundem com trabalho normal; além disso, muitos incidentes vêm de erro humano, não de má-fé. Ajudam menor privilégio, separação de funções, acesso elevado temporário e aprovado, auditoria de acessos a dados sensíveis, alertas de comportamento incomum e revogação rápida de acesso quando alguém muda de função ou sai.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-31-13"><details><summary><span class="lvl s">Sênior</span><span>Quem pode aceitar um risco, e como isso deve ser feito?</span></summary><div class="a"><p>Quem tem autoridade sobre o negócio afetado, conforme a política de risco da empresa, não o desenvolvedor. A aceitação é documentada: descrição do risco, probabilidade e impacto, controles compensatórios, responsável, data de revisão e prazo. O papel do engenheiro é deixar o risco claro e propor as opções. Riscos aceitos entram num registro revisado periodicamente, e reguladores e auditores costumam pedir esse registro.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-31-14"><details><summary><span class="lvl s">Sênior</span><span>Como você montaria um programa de segurança mínimo para um time novo de produto?</span></summary><div class="a"><p>Começaria pelo Govern e pelo Identify: dono de segurança no time, inventário de serviços e dados sensíveis, e análise de risco das funcionalidades críticas. Depois a higiene do IG1 dos CIS Controls: MFA, menor privilégio, defaults seguros, Dependabot e SAST na esteira, logs centralizados. Em seguida, detecção e resposta: alertas para eventos sensíveis e um plano de incidente testado. Tudo com métricas simples, como tempo para corrigir vulnerabilidade crítica.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-31-15"><details><summary><span class="lvl s">Sênior</span><span>Os objetivos de CIA competem entre si. Dê um exemplo e como equilibrar.</span></summary><div class="a"><p>Exigir nova autenticação forte em toda operação aumenta confidencialidade e integridade, mas piora a disponibilidade na prática, porque o cliente desiste. O equilíbrio vem de controles proporcionais ao risco: autenticação adicional só acima de um valor ou em comportamento incomum, limites por horário e antifraude em segundo plano. Também com falhar fechado nas operações críticas e degradar com segurança nas de baixo risco.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-31-16"><details><summary><span class="lvl s">Sênior</span><span>Como priorizar centenas de vulnerabilidades abertas com um time pequeno?</span></summary><div class="a"><p>Combinando gravidade com contexto: exposição à internet, se o código vulnerável é alcançável, exploração ativa conhecida, criticidade do ativo e dados envolvidos. Agrupo por correção (uma atualização de biblioteca fecha dezenas de CVEs), defino prazos por severidade efetiva e automatizo o fluxo com SCA e PRs automáticos. Riscos que não dá para corrigir no prazo viram aceitação formal com controle compensatório. Meço o tempo de correção para mostrar evolução.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+  </div>
+</div></section>
+
+<section class="sec tint" id="aulas"><div class="in">
+  <h2>Aulas de universidades para ir além</h2>
+  <p class="kicker">Material aberto de cursos universitários e corpos de conhecimento. Os links levam ao site de cada instituição; nada aqui é cópia do conteúdo.</p>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Material</th><th>Instituição</th><th>Formato</th><th>O que estudar ali</th></tr></thead>
+    <tbody>
+      <tr><td><a href="https://www.cybok.org/knowledgebase1_1/">CyBOK v1.1</a></td><td>Universidade de Bristol e parceiros (Reino Unido)</td><td>21 áreas, cada uma com PDF grátis</td><td>Risk Management and Governance, para aprofundar risco e governança.</td></tr>
+      <tr><td><a href="https://textbook.cs161.org/">CS 161 Computer Security, livro-texto</a></td><td>UC Berkeley</td><td>Livro aberto</td><td>Introdução e princípios: modelo de ameaças e pensar como atacante.</td></tr>
+      <tr><td><a href="https://ocw.mit.edu/courses/6-858-computer-systems-security-fall-2014/">6.858 Computer Systems Security</a></td><td>MIT OpenCourseWare</td><td>Curso com vídeos e notas</td><td>Aula de introdução e modelo de ameaças.</td></tr>
+    </tbody>
+  </table></div>
+</div></section>
+
+<section class="sec" id="fontes"><div class="in">
+  <h2>Fontes para aprofundar</h2>
+  <ol class="src">
+    <li><a href="https://www.nist.gov/news-events/news/2024/02/nist-releases-version-20-landmark-cybersecurity-framework">NIST releases version 2.0 of landmark Cybersecurity Framework</a> <span>NIST: as seis funções e a nova função Govern</span></li>
+    <li><a href="https://www.cisecurity.org/controls/v8-1">CIS Critical Security Controls v8.1</a> <span>Center for Internet Security: controles e grupos de implementação</span></li>
+    <li><a href="https://www.first.org/cvss/v4.0/specification-document">CVSS v4.0 Specification</a> <span>FIRST: grupos de métricas e escala de gravidade</span></li>
+    <li><a href="https://www.cve.org/About/Overview">CVE Program Overview</a> <span>MITRE/CVE: como CVEs são identificados</span></li>
+    <li><a href="https://cwe.mitre.org/top25/">CWE Top 25</a> <span>MITRE: os tipos de fraqueza mais perigosos</span></li>
+    <li><a href="https://www.cybok.org/knowledgebase1_1/">CyBOK v1.1</a> <span>Corpo de conhecimento de cibersegurança em 21 áreas</span></li>
+    <li><a href="https://www.comptia.org/en-us/certifications/security/">CompTIA Security+</a> <span>CompTIA: versões do exame e datas de aposentadoria</span></li>
+    <li><a href="https://www.isc2.org/certifications/cissp/cissp-certification-exam-outline">CISSP Exam Outline</a> <span>ISC2: os 8 domínios</span></li>
+    <li><a href="https://www.nist.gov/itl/applied-cybersecurity/nice/nice-framework-resource-center">NICE Framework Resource Center</a> <span>NIST: papéis e competências da força de trabalho em segurança</span></li>
+  </ol>
+</div></section>
+</main>
+
+<nav class="pager" data-current="31"></nav>
+<footer class="foot">Trilha Backend Java · material de estudo. Confira versões e detalhes nas fontes oficiais.</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="trilha.js"></script>
+</body>
+</html>

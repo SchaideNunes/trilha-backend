@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Defesa e SOC</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="trilha.css">
+</head>
+<body data-mod="39">
+
+<header class="hero">
+  <nav class="line" data-current="39"><a href="index.html">← Trilha</a></nav>
+  <div class="in">
+    <h1>Defesa e SOC: do log que o backend escreve ao incidente fechado</h1>
+    <p class="lede">O SOC só enxerga o que o sistema registra. O dev que sabe o que logar, como uma detecção nasce e o que acontece num incidente vira peça-chave para o time de segurança de um banco, e não o motivo de uma investigação às cegas.</p>
+    <div class="facts">
+      <div><b>~10 h</b><span>de estudo estimado</span></div>
+      <div><b>16</b><span>perguntas de entrevista</span></div>
+      <div><b>Júnior → Sênior</b><span>nível coberto</span></div>
+    </div>
+    <figure class="pic">
+      <div class="diagram"><div class="scroll">
+        <svg viewBox="0 0 900 270" role="img" aria-label="Caminho de um evento: aplicação e infraestrutura geram logs, o SIEM correlaciona, uma regra gera alerta, o analista faz a triagem e o SOAR ou a equipe responde">
+          <defs><marker id="a39-1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="s-arrow"/></marker></defs>
+          <rect x="10" y="30" width="150" height="56" rx="10" class="s-box"/><text x="85" y="55" text-anchor="middle" class="s-tb">API do banco</text><text x="85" y="74" text-anchor="middle" class="s-tm">login, PIX, perfil</text>
+          <rect x="10" y="106" width="150" height="56" rx="10" class="s-box"/><text x="85" y="131" text-anchor="middle" class="s-tb">Infra e nuvem</text><text x="85" y="150" text-anchor="middle" class="s-tm">WAF, CloudTrail</text>
+          <rect x="10" y="182" width="150" height="56" rx="10" class="s-box"/><text x="85" y="207" text-anchor="middle" class="s-tb">Endpoints</text><text x="85" y="226" text-anchor="middle" class="s-tm">EDR nos servidores</text>
+          <path d="M160 58C200 58 200 134 236 134" class="s-line" marker-end="url(#a39-1)"/>
+          <path d="M160 134H236" class="s-line" marker-end="url(#a39-1)"/>
+          <path d="M160 210C200 210 200 134 236 134" class="s-line" marker-end="url(#a39-1)"/>
+          <rect x="244" y="94" width="160" height="80" rx="14" class="s-hot"/><text x="324" y="128" text-anchor="middle" class="s-tb s-ton">SIEM</text><text x="324" y="150" text-anchor="middle" class="s-t s-ton">normaliza e correlaciona</text>
+          <path d="M404 134H456" class="s-line" marker-end="url(#a39-1)"/>
+          <rect x="464" y="94" width="130" height="80" rx="14" class="s-warn"/><text x="529" y="128" text-anchor="middle" class="s-tb">Alerta</text><text x="529" y="150" text-anchor="middle" class="s-tm">regra Sigma</text>
+          <path d="M594 134H646" class="s-line" marker-end="url(#a39-1)"/>
+          <rect x="654" y="94" width="110" height="80" rx="14" class="s-box"/><text x="709" y="128" text-anchor="middle" class="s-tb">Triagem</text><text x="709" y="150" text-anchor="middle" class="s-tm">analista N1</text>
+          <path d="M764 120C800 120 800 60 830 60" class="s-gline" marker-end="url(#a39-1)"/>
+          <path d="M764 148C800 148 800 208 830 208" class="s-line s-dash" marker-end="url(#a39-1)"/>
+          <text x="866" y="55" text-anchor="middle" class="s-tb">SOAR</text><text x="866" y="75" text-anchor="middle" class="s-tm">bloqueia</text>
+          <text x="866" y="203" text-anchor="middle" class="s-tb">Incidente</text><text x="866" y="223" text-anchor="middle" class="s-tm">N2 e N3</text>
+          <text x="450" y="258" text-anchor="middle" class="s-tm">Falso positivo é fechado na triagem; o resto vira resposta automática ou incidente.</text>
+        </svg>
+      </div></div>
+      <figcaption>O caminho de um evento até a resposta. O backend está na primeira caixa: se o log não existir ou vier pobre, nada do resto funciona.</figcaption>
+    </figure>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Seções"><div class="in scroll">
+  <a href="#porque">Por que importa</a>
+  <a href="#soc">O SOC</a>
+  <a href="#logs">Logs de segurança</a>
+  <a href="#siem">SIEM e SOAR</a>
+  <a href="#deteccao">Detecção e ATT&amp;CK</a>
+  <a href="#ir">Resposta a incidentes</a>
+  <a href="#exemplos">Exemplos práticos</a>
+  <a href="#armadilhas">Armadilhas</a>
+  <a href="#checklist">Checklist</a>
+  <a href="#perguntas">Perguntas</a>
+  <a href="#aulas">Aulas de universidades</a>
+  <a href="#fontes">Fontes</a>
+</div></nav>
+
+<main>
+<section class="sec" id="porque"><div class="in">
+  <h2>Por que um dev de backend precisa entender o SOC</h2>
+  <div class="niveis"><span class="lvl">Júnior</span><span class="lvl p">Pleno</span><span class="lvl s">Sênior</span></div>
+  <div class="split">
+    <div>
+      <p>Num banco, o time de segurança vigia o ambiente 24 horas por dia. Ele depende de três coisas que nascem no código: o que é registrado, com que detalhe e em que formato. Quando um cliente diz que não fez um PIX, a investigação começa nos logs da sua API.</p>
+      <p>Na <a href="41-grc.html">regulação bancária</a> a detecção e a rastreabilidade são obrigatórias. Vagas de AppSec e DevSecOps pedem SIEM e resposta a incidentes porque quem escreve o sistema sabe melhor o que é comportamento anormal nele.</p>
+      <div class="box analogy"><span class="tag">Analogia</span><p>O SOC é a central de monitoramento de um shopping. As câmeras são os logs. Se a câmera do corredor dos caixas eletrônicos não existe, o vigia mais atento do mundo não vê o assalto.</p></div>
+    </div>
+    <div>
+      <div class="box tip"><span class="tag">Júnior, pleno e sênior respondem diferente</span><ul>
+        <li><b>Júnior:</b> "SIEM junta logs e gera alertas."</li>
+        <li><b>Pleno:</b> "Eu logo autenticação, negação de acesso e mudança de dado sensível em JSON com trace id, e sei escrever a regra que detecta abuso no meu endpoint."</li>
+        <li><b>Sênior:</b> "Defino com o SOC o que é crítico, mapeio para ATT&amp;CK, meço cobertura de detecção e participo do post-mortem sem caça a culpados."</li>
+      </ul></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec" id="soc"><div class="in">
+  <h2>O SOC é uma linha de produção de alertas, organizada em níveis</h2>
+  <div class="niveis"><span class="lvl">Júnior</span><span class="lvl p">Pleno</span></div>
+  <div class="layers">
+    <div class="dim"><b>N1 · triagem</b><span>Recebe os alertas, descarta falsos positivos, enriquece com contexto e escala o que é real.</span></div>
+    <div><b>N2 · investigação</b><span>Analisa a fundo, correlaciona eventos, contém o incidente e coordena com os times donos do sistema.</span></div>
+    <div class="hot"><b>N3 · caça e engenharia</b><span>Threat hunting, criação e ajuste de detecções, forense e análise de malware.</span></div>
+    <div class="dim"><b>Gestão e inteligência</b><span>Métricas, playbooks, threat intelligence e ligação com risco e diretoria.</span></div>
+  </div>
+  <dl class="terms">
+    <dt>MTTD e MTTR</dt><dd>Tempo médio para detectar e para responder. São as métricas que mais aparecem em relatórios de SOC.</dd>
+    <dt>Falso positivo</dt><dd>Alerta que não era ataque. Em excesso, causa fadiga: o analista passa a ignorar alertas, inclusive os verdadeiros.</dd>
+    <dt>Playbook</dt><dd>Roteiro de resposta para um tipo de alerta: o que verificar, quem acionar, que ação tomar.</dd>
+    <dt>Threat hunting</dt><dd>Procurar ameaças sem esperar alerta, a partir de uma hipótese ("e se alguém estiver usando tokens vazados?").</dd>
+  </dl>
+</div></section>
+
+<section class="sec" id="logs"><div class="in">
+  <h2>O que um backend deve logar para o SOC conseguir trabalhar</h2>
+  <div class="niveis"><span class="lvl">Júnior</span><span class="lvl p">Pleno</span></div>
+  <p class="kicker">O OWASP Logging Cheat Sheet lista os eventos de segurança que toda aplicação deve registrar. Em banco, eles viram requisito de auditoria.</p>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Evento</th><th>Exemplo no banco</th><th>Campos mínimos</th></tr></thead>
+    <tbody>
+      <tr><th>Autenticação</th><td>Login com sucesso e com falha, troca de senha, MFA</td><td>Usuário, resultado, motivo, IP, dispositivo, horário</td></tr>
+      <tr><th>Autorização negada</th><td>Tentar ver o extrato de outra conta (IDOR)</td><td>Usuário, recurso pedido, regra que negou</td></tr>
+      <tr><th>Mudança sensível</th><td>Novo dispositivo, novo contato PIX, aumento de limite</td><td>Quem, o quê, valor antes e depois (mascarado)</td></tr>
+      <tr><th>Validação que falhou</th><td>Payload malformado repetido, possível ataque de injeção</td><td>Endpoint, tipo de erro, origem</td></tr>
+      <tr><th>Ações administrativas</th><td>Operador do backoffice libera conta bloqueada</td><td>Operador, justificativa, aprovador</td></tr>
+      <tr><th>Uso anormal</th><td>Muitas chamadas por segundo, limite de taxa estourado</td><td>Chave do cliente, contagem, janela</td></tr>
+    </tbody>
+  </table></div>
+  <div class="box warn"><span class="tag">Nunca no log</span><p>Senha, token de sessão, número completo de cartão, CVV, chave de criptografia. CPF e conta, só mascarados. Log vazado é incidente de dados pessoais (veja <a href="41-grc.html#lgpd">LGPD</a>).</p></div>
+  <div class="code"><div class="code-h"><span>Java · log estruturado de segurança</span><button type="button">Copiar</button></div><pre><code class="language-java">// Evento de segurança em JSON, com trace id vindo do MDC
+log.atWarn()
+   .addKeyValue("evento", "auth.login.falha")
+   .addKeyValue("usuario", mascarar(cpf))       // ***.456.789-**
+   .addKeyValue("motivo", "senha_invalida")
+   .addKeyValue("ip", request.getRemoteAddr())
+   .addKeyValue("dispositivo", deviceId)
+   .log("login falhou");</code></pre></div>
+  <div class="box note"><span class="tag">Anote no caderno</span><ul>
+    <li>Log de segurança é evento com nome estável (<code>auth.login.falha</code>), não frase solta.</li>
+    <li>Horário em UTC e trace id em todo evento.</li>
+    <li>Proteja o log contra adulteração e defina retenção com o jurídico.</li>
+  </ul></div>
+</div></section>
+
+<section class="sec" id="siem"><div class="in">
+  <h2>SIEM guarda e correlaciona; SOAR executa a resposta</h2>
+  <div class="niveis"><span class="lvl p">Pleno</span><span class="lvl s">Sênior</span></div>
+  <div class="flow">
+    <div class="node"><b>Coleta</b><small>Agentes, syslog, APIs de nuvem</small></div>
+    <div class="arr"><span>→</span></div>
+    <div class="node"><b>Normalização</b><small>Campos com o mesmo nome em todas as fontes</small></div>
+    <div class="arr"><span>→</span></div>
+    <div class="node hot"><b>Correlação</b><small>Regras que juntam eventos no tempo</small></div>
+    <div class="arr"><span>→</span></div>
+    <div class="node"><b>Alerta e caso</b><small>Fila do analista</small></div>
+    <div class="arr"><span>→</span></div>
+    <div class="node"><b>SOAR</b><small>Playbook automático</small></div>
+  </div>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Ferramenta</th><th>O que é</th><th>Onde aparece</th></tr></thead>
+    <tbody>
+      <tr><th>Splunk</th><td>SIEM e plataforma de busca em logs, linguagem SPL</td><td>Muito comum em bancos grandes</td></tr>
+      <tr><th>Microsoft Sentinel</th><td>SIEM e SOAR em nuvem no Azure, linguagem KQL</td><td>Empresas com ambiente Microsoft</td></tr>
+      <tr><th>Elastic Security</th><td>SIEM sobre Elasticsearch, com detecções prontas</td><td>Times que já usam a stack ELK</td></tr>
+      <tr><th>EDR / XDR</th><td>Agente no servidor ou estação que detecta e isola; XDR junta várias fontes</td><td>Defesa de endpoints e servidores</td></tr>
+    </tbody>
+  </table></div>
+  <div class="box analogy"><span class="tag">Analogia</span><p>O SIEM é o caderno onde todas as câmeras escrevem e que alguém lê procurando padrões. O SOAR é o segurança que, ao ver o padrão, fecha a porta automaticamente seguindo um roteiro.</p></div>
+</div></section>
+
+<section class="sec" id="deteccao"><div class="in">
+  <h2>Detecções bem feitas descrevem comportamento do atacante, não um IP</h2>
+  <div class="niveis"><span class="lvl p">Pleno</span><span class="lvl s">Sênior</span></div>
+  <h3>MITRE ATT&amp;CK e D3FEND</h3>
+  <p>O ATT&amp;CK é uma base pública de táticas (o objetivo do atacante) e técnicas (como ele chega lá), montada a partir de ataques reais. A matriz Enterprise atual tem 15 táticas, de Reconhecimento a Impacto; nas versões recentes, a antiga tática de evasão de defesa foi dividida em Stealth e Defense Impairment. O D3FEND é o lado defensivo: um mapa de contramedidas (modelar, endurecer, detectar, isolar, enganar, expulsar, restaurar) ligado às técnicas de ataque.</p>
+  <figure class="diagram"><div class="scroll">
+    <svg viewBox="0 0 900 200" role="img" aria-label="Exemplo de táticas ATT&amp;CK num ataque a contas do internet banking">
+      <defs><marker id="a39-2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="s-arrow"/></marker></defs>
+      <g text-anchor="middle">
+        <rect x="10" y="40" width="150" height="70" rx="10" class="s-box"/><text x="85" y="70" class="s-tb">Reconhecimento</text><text x="85" y="92" class="s-tm">lista de e-mails vazados</text>
+        <rect x="190" y="40" width="150" height="70" rx="10" class="s-box"/><text x="265" y="70" class="s-tb">Acesso inicial</text><text x="265" y="92" class="s-tm">contas válidas</text>
+        <rect x="370" y="40" width="150" height="70" rx="10" class="s-hot"/><text x="445" y="70" class="s-tb s-ton">Credential Access</text><text x="445" y="92" class="s-t s-ton">força bruta / stuffing</text>
+        <rect x="550" y="40" width="150" height="70" rx="10" class="s-box"/><text x="625" y="70" class="s-tb">Persistência</text><text x="625" y="92" class="s-tm">cadastra dispositivo</text>
+        <rect x="730" y="40" width="160" height="70" rx="10" class="s-warn"/><text x="810" y="70" class="s-tb">Impacto</text><text x="810" y="92" class="s-tm">PIX para conta laranja</text>
+      </g>
+      <path d="M160 75H184" class="s-line" marker-end="url(#a39-2)"/><path d="M340 75H364" class="s-line" marker-end="url(#a39-2)"/><path d="M520 75H544" class="s-line" marker-end="url(#a39-2)"/><path d="M700 75H724" class="s-line" marker-end="url(#a39-2)"/>
+      <text x="445" y="150" text-anchor="middle" class="s-t">Detectar cedo, em Credential Access, custa muito menos do que perceber no Impacto.</text>
+      <text x="445" y="176" text-anchor="middle" class="s-tm">Cada caixa é uma tática; ATT&amp;CK lista as técnicas e as detecções sugeridas para cada uma.</text>
+    </svg>
+  </div><figcaption>Um ataque de tomada de conta visto pelas táticas do ATT&amp;CK.</figcaption></figure>
+  <h3>Sigma: detecção como código</h3>
+  <p>Sigma é um formato aberto, em YAML, para escrever regras de detecção uma vez e convertê-las para a linguagem de vários SIEMs. Regras ficam versionadas no Git, passam por revisão e têm teste, como qualquer código.</p>
+  <div class="code"><div class="code-h"><span>YAML · regra Sigma simplificada</span><button type="button">Copiar</button></div><pre><code class="language-yaml">title: Muitas falhas de login vindas do mesmo IP
+status: experimental
+logsource:
+  product: internet_banking
+  category: authentication
+detection:
+  selection:
+    evento: auth.login.falha
+  condition: selection | count(usuario) by ip &gt; 20
+timeframe: 5m
+level: high
+tags:
+  - attack.credential_access</code></pre></div>
+  <p class="small">A agregação <code>count() by</code> da sintaxe clássica do Sigma está sendo substituída por regras de correlação na especificação nova; confira no sigmahq.io qual o seu SIEM suporta.</p>
+  <h3>Pirâmide da dor</h3>
+  <p>Bloquear um IP ou um hash de arquivo incomoda pouco o atacante: ele troca em minutos. Detectar o comportamento (muitos usuários diferentes falhando a partir da mesma origem, cadastro de dispositivo seguido de PIX alto) obriga o atacante a mudar o jeito de agir. Por isso detecções boas olham para técnicas, não só para indicadores.</p>
+  <dl class="terms">
+    <dt>IOC</dt><dd>Indicador de comprometimento: IP, domínio, hash, conta. Útil, mas efêmero.</dd>
+    <dt>TTP</dt><dd>Táticas, técnicas e procedimentos: o comportamento do atacante. Mais difícil de mudar, e por isso mais valioso para detectar.</dd>
+    <dt>Threat intelligence</dt><dd>Informação sobre ameaças relevantes para o setor (por exemplo, campanhas contra bancos brasileiros) usada para priorizar detecções.</dd>
+  </dl>
+</div></section>
+
+<section class="sec" id="ir"><div class="in">
+  <h2>Resposta a incidentes: agir rápido sem destruir as evidências</h2>
+  <div class="niveis"><span class="lvl p">Pleno</span><span class="lvl s">Sênior</span></div>
+  <p>O ciclo clássico de resposta, da revisão 2 do guia do NIST, tem quatro fases: preparação; detecção e análise; contenção, erradicação e recuperação; e atividades pós-incidente. Em abril de 2025, o NIST publicou a revisão 3 do SP 800-61, que substitui a anterior e encaixa a resposta a incidentes nas seis funções do NIST CSF 2.0 (Governar, Identificar, Proteger, Detectar, Responder, Recuperar), tratando a resposta como parte contínua da gestão de risco.</p>
+  <ol class="tl">
+    <li><div class="v">Antes<small>preparação</small></div><div><h4>Governar, identificar, proteger</h4><p>Plano de resposta, contatos, playbooks, logs prontos, simulações.</p></div></li>
+    <li class="hot"><div class="v">Durante<small>detectar e responder</small></div><div><h4>Triagem, contenção, erradicação</h4><p>Confirmar, medir o alcance, conter (bloquear conta, revogar token, isolar servidor) e remover a causa.</p></div></li>
+    <li><div class="v">Depois<small>recuperar e aprender</small></div><div><h4>Recuperação e post-mortem</h4><p>Voltar ao normal com monitoramento reforçado; post-mortem sem culpados com ações concretas.</p></div></li>
+  </ol>
+  <h3>Forense básica e cadeia de custódia</h3>
+  <p>Antes de reiniciar ou reimplantar um servidor comprometido, alguém precisa decidir o que preservar: memória, disco, logs. Cada evidência guarda o registro de quem a coletou, quando, como e por onde passou (cadeia de custódia), para que valha numa investigação ou num processo.</p>
+  <div class="box tip"><span class="tag">Na entrevista</span><p>"Se eu descobrisse uma chave de API vazada no GitHub, eu revogaria a chave primeiro, avisaria o time de segurança, verificaria nos logs o que foi feito com ela e só depois limparia o histórico. Limpar antes de revogar não adianta: a chave já foi copiada."</p></div>
+</div></section>
+
+<section class="sec tint" id="exemplos"><div class="in">
+  <h2>Exemplos práticos</h2>
+  <div class="example">
+    <h3>Exemplo 1: detectar credential stuffing no login do internet banking</h3>
+    <p>Credential stuffing é usar listas de usuário e senha vazadas de outros sites para tentar entrar em contas. Cada usuário recebe poucas tentativas, por isso o bloqueio por usuário não pega.</p>
+    <ol class="steps">
+      <li><h4>Garanta o evento certo</h4><p>A API registra <code>auth.login.falha</code> e <code>auth.login.sucesso</code> com usuário mascarado, IP, ASN, identificador de dispositivo e motivo.</p></li>
+      <li><h4>Escreva a hipótese</h4><p>"Uma mesma origem testa muitos usuários diferentes, com taxa de falha alta e alguns sucessos no meio."</p></li>
+      <li><h4>Monte a detecção</h4><p>Conte usuários distintos com falha por IP e por dispositivo em 5 minutos; gere alerta acima do limiar e eleve a severidade se houver sucesso seguido de cadastro de novo dispositivo.</p></li>
+      <li><h4>Defina a resposta</h4><p>SOAR: exigir MFA adicional para logins dessa origem, aplicar <a href="27-carga.html">rate limiting</a> mais duro e notificar o cliente que teve sucesso suspeito.</p></li>
+      <li><h4>Meça e ajuste</h4><p>Acompanhe falsos positivos (redes de operadora com NAT compartilham IP) e mapeie a regra para a tática Credential Access.</p></li>
+    </ol>
+  </div>
+  <div class="example">
+    <h3>Exemplo 2: playbook para "cliente diz que não fez o PIX"</h3>
+    <ol class="steps">
+      <li><h4>Reconstrua a linha do tempo</h4><p>Pelo trace id e pelo usuário: logins, dispositivos, mudanças de limite e o PIX em questão, em ordem.</p></li>
+      <li><h4>Procure o ponto de entrada</h4><p>Dispositivo novo pouco antes? Senha trocada? Login de outra região? Cada resposta aponta para um tipo de fraude diferente.</p></li>
+      <li><h4>Contenha</h4><p>Bloquear sessões e dispositivos, acionar o MED (Mecanismo Especial de Devolução do PIX) pelo fluxo da área responsável.</p></li>
+      <li><h4>Escale se for padrão</h4><p>Se o mesmo padrão aparece em muitas contas, deixa de ser caso isolado e vira incidente.</p></li>
+    </ol>
+  </div>
+  <div class="example">
+    <h3>Exemplo 3: post-mortem sem culpados</h3>
+    <ol class="steps">
+      <li><h4>Linha do tempo com fatos</h4><p>Horários de detecção, decisões e ações, sem adjetivos.</p></li>
+      <li><h4>Causas, não culpados</h4><p>"O endpoint aceitava ID de conta sem checar o dono" e não "fulano esqueceu".</p></li>
+      <li><h4>Ações com dono e prazo</h4><p>Teste automatizado de autorização, nova detecção, ajuste de log. Cada uma com responsável.</p></li>
+      <li><h4>Compartilhe o aprendizado</h4><p>Outros times têm o mesmo padrão de código? O post-mortem vira checklist de revisão.</p></li>
+    </ol>
+  </div>
+</div></section>
+
+<section class="sec" id="armadilhas"><div class="in">
+  <h2>Armadilhas que cegam o SOC</h2>
+  <div class="niveis"><span class="lvl">Júnior</span><span class="lvl p">Pleno</span></div>
+  <div class="box warn"><span class="tag">Logar dado sensível</span><p>Token ou senha no log transforma o SIEM em alvo e cria um incidente de dados pessoais.</p></div>
+  <div class="box warn"><span class="tag">Log sem padrão</span><p>Frases livres ("erro ao logar o cara") não viram regra. Eventos precisam de nome e campos estáveis.</p></div>
+  <div class="box warn"><span class="tag">Alerta demais</span><p>Regra que dispara centenas de vezes por dia é desligada pelo analista. Ajuste limiar, contexto e severidade.</p></div>
+  <div class="box warn"><span class="tag">Detecção só por IOC</span><p>Lista de IPs maliciosos envelhece em horas. Combine com detecção de comportamento.</p></div>
+  <div class="box warn"><span class="tag">Apagar antes de preservar</span><p>Reimplantar o container comprometido na hora destrói a evidência. Conter primeiro, coletar e só depois recriar.</p></div>
+</div></section>
+
+<section class="sec" id="checklist"><div class="in">
+  <h2>O que dominar antes da entrevista</h2>
+  <div class="niveis"><span class="lvl">Júnior</span><span class="lvl p">Pleno</span><span class="lvl s">Sênior</span></div>
+  <ul class="check">
+    <li>Explicar o que fazem N1, N2 e N3.</li>
+    <li>Listar os eventos de segurança que uma API deve logar.</li>
+    <li>Dizer o que nunca pode ir para o log.</li>
+    <li>Diferenciar SIEM, SOAR, EDR e XDR.</li>
+    <li>Explicar tática e técnica no ATT&amp;CK com um exemplo de banco.</li>
+    <li>Ler e escrever uma regra Sigma simples.</li>
+    <li>Diferenciar IOC de TTP e explicar a pirâmide da dor.</li>
+    <li>Descrever as fases de resposta a incidentes e a mudança do NIST 800-61 rev. 3.</li>
+    <li>Explicar cadeia de custódia.</li>
+    <li>Conduzir um post-mortem sem culpados.</li>
+  </ul>
+</div></section>
+
+<section class="sec tint" id="perguntas"><div class="in">
+  <h2>Perguntas para saber responder</h2>
+  <p class="kicker">Tente responder em voz alta antes de abrir. Marque "Sei responder" quando conseguir explicar sem olhar.</p>
+  <div class="qbar">
+    <div class="qmeter"><div class="track"><div class="fill"></div></div><p>0 de 16</p></div>
+    <button class="btn pri" id="q-random" type="button">Sortear uma pergunta</button>
+    <button class="btn" id="q-all" type="button">Abrir todas as respostas</button>
+    <button class="btn" id="q-reset" type="button">Zerar</button>
+  </div>
+  <div class="qlist">
+    <div class="q" id="q-39-1"><details><summary><span class="lvl">Júnior</span><span>O que é um SOC e o que fazem os níveis N1, N2 e N3?</span></summary><div class="a"><p>É o centro de operações de segurança, que monitora o ambiente continuamente. O N1 faz a triagem dos alertas e descarta falsos positivos; o N2 investiga, correlaciona e contém incidentes; o N3 faz caça a ameaças, forense e cria ou ajusta detecções. Acima disso ficam gestão, métricas e inteligência de ameaças.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-39-2"><details><summary><span class="lvl">Júnior</span><span>Quais eventos de segurança uma API de banco deve registrar?</span></summary><div class="a"><p>Login com sucesso e falha, troca de senha e MFA, autorização negada (como tentar ver a conta de outro cliente), mudanças sensíveis (novo dispositivo, novo contato PIX, limite), falhas de validação repetidas, ações administrativas e uso anormal como estouro de limite de taxa. Cada evento com nome estável, usuário mascarado, origem, horário em UTC e trace id.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-39-3"><details><summary><span class="lvl">Júnior</span><span>O que nunca deve aparecer num log?</span></summary><div class="a"><p>Senhas, tokens de sessão ou de API, número completo de cartão e CVV, chaves de criptografia e dados pessoais sem máscara. O log é copiado para vários sistemas e lido por muita gente; dado sensível nele vira vazamento e incidente de LGPD.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-39-4"><details><summary><span class="lvl">Júnior</span><span>Qual a diferença entre SIEM e SOAR?</span></summary><div class="a"><p>O SIEM coleta, normaliza, guarda e correlaciona eventos de muitas fontes e gera alertas. O SOAR orquestra a resposta: executa playbooks automáticos ou semiautomáticos, como bloquear uma conta, abrir um chamado ou enriquecer o alerta com dados de outras ferramentas. Muitos produtos hoje juntam os dois.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-39-5"><details><summary><span class="lvl">Júnior</span><span>O que é um falso positivo e por que ele é um problema?</span></summary><div class="a"><p>É um alerta disparado sem ataque real. Em excesso, causa fadiga de alertas: a equipe passa a ignorar ou fechar alertas sem olhar, e o verdadeiro ataque passa no meio. Por isso detecções precisam de ajuste contínuo de limiar e contexto.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-39-6"><details><summary><span class="lvl">Júnior</span><span>O que é EDR?</span></summary><div class="a"><p>Endpoint Detection and Response: agente instalado em estações e servidores que observa processos, arquivos e conexões, detecta comportamento malicioso e permite responder, por exemplo isolando a máquina da rede. XDR amplia isso juntando sinais de outras fontes, como e-mail, rede e nuvem.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-39-7"><details><summary><span class="lvl p">Pleno</span><span>O que é o MITRE ATT&amp;CK e como você usaria no dia a dia?</span></summary><div class="a"><p>É uma base pública de táticas e técnicas de atacantes baseada em casos reais. Uso para nomear o que uma detecção cobre, achar lacunas (que técnicas relevantes para nós não têm detecção) e conversar com o SOC numa linguagem comum. Por exemplo, mapear a detecção de força bruta para a tática Credential Access.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-39-8"><details><summary><span class="lvl p">Pleno</span><span>Qual a diferença entre IOC e TTP? O que é a pirâmide da dor?</span></summary><div class="a"><p>IOC é um indicador concreto, como IP, domínio ou hash; TTP é o comportamento do atacante. A pirâmide da dor mostra que bloquear hashes e IPs incomoda pouco, porque o atacante troca rápido, enquanto detectar TTPs obriga a mudar o modo de operação, o que custa caro para ele. Detecções robustas focam em comportamento e usam IOC como complemento.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-39-9"><details><summary><span class="lvl p">Pleno</span><span>Como você detectaria credential stuffing?</span></summary><div class="a"><p>Com logs de login completos, procuro uma mesma origem (IP, ASN, dispositivo) testando muitos usuários diferentes em pouco tempo, com taxa de falha alta e alguns sucessos. Gero alerta acima de um limiar e aumento a severidade se o sucesso vier seguido de cadastro de dispositivo ou PIX. Como resposta: MFA adicional, rate limiting, bloqueio de origem e aviso ao cliente. Cuido de NAT de operadora, que gera falsos positivos.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-39-10"><details><summary><span class="lvl p">Pleno</span><span>O que é Sigma e por que tratar detecção como código?</span></summary><div class="a"><p>Sigma é um formato aberto em YAML para regras de detecção que podem ser convertidas para vários SIEMs. Tratar detecção como código traz versionamento no Git, revisão por pares, testes com eventos de exemplo e deploy controlado, em vez de regras editadas à mão na tela do SIEM sem histórico.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-39-11"><details><summary><span class="lvl p">Pleno</span><span>Quais são as fases de resposta a incidentes?</span></summary><div class="a"><p>No modelo clássico do NIST: preparação; detecção e análise; contenção, erradicação e recuperação; e atividades pós-incidente. A revisão 3 do SP 800-61, de abril de 2025, reorganiza isso em torno das seis funções do CSF 2.0, colocando governança, preparação e aprendizado como partes contínuas da gestão de risco.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-39-12"><details><summary><span class="lvl p">Pleno</span><span>Você achou uma chave da AWS commitada num repositório público. O que faz?</span></summary><div class="a"><p>Revogo ou desativo a chave imediatamente, porque robôs varrem repositórios públicos em minutos. Aviso o time de segurança, verifico no CloudTrail o que foi feito com ela, contenho o que for necessário e só então limpo o histórico do Git. Depois, gero chave nova guardada em gerenciador de segredos e adiciono varredura de segredos no pipeline.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-39-13"><details><summary><span class="lvl p">Pleno</span><span>O que é cadeia de custódia?</span></summary><div class="a"><p>É o registro de quem coletou cada evidência, quando, como e por onde ela passou até a análise. Garante que a evidência não foi alterada e que pode ser usada numa investigação ou processo. Na prática, envolve cópias com hash, acesso controlado e documentação de cada passo.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-39-14"><details><summary><span class="lvl s">Sênior</span><span>Como medir se o SOC detecta bem os ataques que importam?</span></summary><div class="a"><p>Mapeio as técnicas ATT&amp;CK mais relevantes para o negócio, a partir de inteligência de ameaças do setor e de incidentes anteriores, e meço a cobertura de detecção para elas. Valido com testes (simulação de adversário, purple team) e acompanho MTTD, MTTR, taxa de falsos positivos e incidentes descobertos por fora. Cobertura no papel sem teste não conta.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-39-15"><details><summary><span class="lvl s">Sênior</span><span>Como você conduz um post-mortem de incidente de segurança?</span></summary><div class="a"><p>Monto a linha do tempo com fatos, separo causa raiz de fatores contribuintes, analiso o que funcionou e o que falhou na detecção e na resposta, e gero ações com dono e prazo. O tom é sem culpados, para que as pessoas relatem o que fizeram com honestidade. Verifico também se outros sistemas têm o mesmo padrão e acompanho as ações até o fim.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-39-16"><details><summary><span class="lvl s">Sênior</span><span>Como o time de desenvolvimento e o SOC deveriam trabalhar juntos?</span></summary><div class="a"><p>Combinando desde o desenho quais eventos o sistema emite e em que formato, mantendo um catálogo de eventos de segurança, escrevendo detecções específicas da aplicação junto com o SOC e tendo um caminho claro para o SOC acionar o time dono em incidentes. Também participando de simulações e post-mortems. O resultado esperado é detecção que entende a regra de negócio, não só a infraestrutura.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+  </div>
+</div></section>
+
+<section class="sec tint" id="aulas"><div class="in">
+  <h2>Aulas de universidades para ir além</h2>
+  <p class="kicker">Material aberto de cursos universitários. Os links levam ao site de cada instituição.</p>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Material</th><th>Instituição</th><th>Formato</th><th>O que estudar ali</th></tr></thead>
+    <tbody>
+      <tr><td><a href="https://sp25.cs161.org/">CS 161: Computer Security</a></td><td>UC Berkeley</td><td>Curso com livro-texto aberto · 2025</td><td>Os capítulos de rede e detecção de intrusão: base para entender o que o SIEM correlaciona.</td></tr>
+      <tr><td><a href="https://www.cybok.org/knowledgebase1_1/">CyBOK: Security Operations &amp; Incident Management</a></td><td>CyBOK (Universidade de Bristol)</td><td>PDF gratuito</td><td>A área de conhecimento sobre operações de segurança e gestão de incidentes, do monitoramento à forense.</td></tr>
+    </tbody>
+  </table></div>
+</div></section>
+
+<section class="sec" id="fontes"><div class="in">
+  <h2>Fontes para aprofundar</h2>
+  <ol class="src">
+    <li><a href="https://csrc.nist.gov/pubs/sp/800/61/r3/final">NIST SP 800-61 Rev. 3</a> <span>NIST, abril de 2025: resposta a incidentes como perfil do CSF 2.0</span></li>
+    <li><a href="https://csrc.nist.gov/projects/incident-response">Incident Response project</a> <span>NIST: o novo ciclo e recursos complementares</span></li>
+    <li><a href="https://attack.mitre.org/tactics/enterprise/">MITRE ATT&amp;CK Enterprise Tactics</a> <span>MITRE: táticas e técnicas</span></li>
+    <li><a href="https://d3fend.mitre.org/">MITRE D3FEND</a> <span>MITRE: contramedidas defensivas</span></li>
+    <li><a href="https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html">Logging Cheat Sheet</a> <span>OWASP: eventos de segurança e o que não logar</span></li>
+    <li><a href="https://sigmahq.io/">Sigma</a> <span>SigmaHQ: formato aberto de regras de detecção</span></li>
+    <li><a href="https://www.cybok.org/knowledgebase1_1/">CyBOK</a> <span>Corpo de conhecimento em segurança, com PDFs gratuitos</span></li>
+    <li><a href="https://www.nist.gov/cyberframework">NIST Cybersecurity Framework 2.0</a> <span>NIST: as seis funções</span></li>
+  </ol>
+</div></section>
+</main>
+
+<nav class="pager" data-current="39"></nav>
+<footer class="foot">Trilha Backend Java · material de estudo. Confira versões e detalhes nas fontes oficiais.</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="trilha.js"></script>
+</body>
+</html>

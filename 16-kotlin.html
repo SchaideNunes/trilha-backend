@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kotlin para quem vem do Java</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="trilha.css">
+</head>
+<body data-mod="16">
+
+<header class="hero">
+  <nav class="line" data-current="16"><a href="index.html">← Trilha</a></nav>
+  <div class="in">
+    <h1>Kotlin para quem vem do Java: mesma JVM, menos cerimônia</h1>
+    <p class="lede">Itaú, C6, BTG e Cielo anunciam vagas "Java/Kotlin". Kotlin compila para o mesmo bytecode, usa as mesmas bibliotecas e o Spring Boot 4 o trata como cidadão de primeira classe. Quem já sabe Java aprende o essencial em poucas semanas, e o ganho mais visível é parar de tomar NullPointerException em produção.</p>
+    <div class="facts">
+      <div><b>~10 h</b><span>de estudo estimado</span></div>
+      <div><b>16</b><span>perguntas de entrevista</span></div>
+      <div><b>Kotlin 2.4</b><span>linha atual (2.4.20, set/2026)</span></div>
+      <div><b>Boot 4 · base 2.2</b><span>Kotlin mínimo no Spring</span></div>
+    </div>
+    <figure class="pic">
+      <div class="diagram"><div class="scroll">
+        <svg viewBox="0 0 900 280" role="img" aria-label="Arquivos Kotlin e Java compilados para o mesmo bytecode e executados na mesma JVM com as mesmas bibliotecas">
+          <defs><marker id="a16-1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="s-arrow"/></marker></defs>
+          <rect x="20" y="36" width="200" height="66" rx="12" class="s-mist"/>
+          <text x="120" y="64" text-anchor="middle" class="s-tb">Transferencia.kt</text>
+          <text x="120" y="86" text-anchor="middle" class="s-tm">código novo em Kotlin</text>
+          <rect x="20" y="150" width="200" height="66" rx="12" class="s-box"/>
+          <text x="120" y="178" text-anchor="middle" class="s-tb">ContaLegada.java</text>
+          <text x="120" y="200" text-anchor="middle" class="s-tm">código Java que já existe</text>
+          <path d="M120 106V146" class="s-line s-dash" marker-start="url(#a16-1)" marker-end="url(#a16-1)"/>
+          <text x="132" y="131" class="s-tm">um chama o outro</text>
+          <rect x="280" y="36" width="140" height="66" rx="12" class="s-box"/>
+          <text x="350" y="74" text-anchor="middle" class="s-tb">kotlinc</text>
+          <rect x="280" y="150" width="140" height="66" rx="12" class="s-box"/>
+          <text x="350" y="188" text-anchor="middle" class="s-tb">javac</text>
+          <path d="M220 69H276" class="s-line" marker-end="url(#a16-1)"/>
+          <path d="M220 183H276" class="s-line" marker-end="url(#a16-1)"/>
+          <rect x="480" y="76" width="170" height="100" rx="14" class="s-hot"/>
+          <text x="565" y="118" text-anchor="middle" class="s-tb s-ton">bytecode .class</text>
+          <text x="565" y="142" text-anchor="middle" class="s-t s-ton">o mesmo formato</text>
+          <path d="M420 69L476 104" class="s-line" marker-end="url(#a16-1)"/>
+          <path d="M420 183L476 150" class="s-line" marker-end="url(#a16-1)"/>
+          <rect x="710" y="76" width="170" height="100" rx="14" class="s-box"/>
+          <text x="795" y="118" text-anchor="middle" class="s-tb">JVM</text>
+          <text x="795" y="142" text-anchor="middle" class="s-tm">GC, JIT, threads</text>
+          <path d="M650 126H706" class="s-line" marker-end="url(#a16-1)"/>
+          <rect x="20" y="230" width="860" height="40" rx="10" class="s-mist"/>
+          <text x="450" y="255" text-anchor="middle" class="s-t">Mesmas bibliotecas: Spring Boot · JPA · Kafka · Jackson · JUnit · Micrometer</text>
+        </svg>
+      </div></div>
+      <figcaption>Kotlin não é uma plataforma nova: é outro compilador para a mesma JVM. Por isso dá para migrar um arquivo de cada vez.</figcaption>
+    </figure>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Seções"><div class="in scroll">
+  <a href="#porque">Por que importa</a>
+  <a href="#conceitos">Conceitos</a>
+  <a href="#exemplos">Exemplos práticos</a>
+  <a href="#armadilhas">Armadilhas</a>
+  <a href="#checklist">Checklist</a>
+  <a href="#perguntas">Perguntas</a>
+  <a href="#fontes">Fontes</a>
+</div></nav>
+
+<main>
+<section class="sec" id="porque"><div class="in">
+  <h2>Por que bancos contratam "Java ou Kotlin"</h2>
+  <div class="split">
+    <div>
+      <p>Quando a vaga diz "Java/Kotlin", ela está dizendo: o serviço roda na JVM, com Spring, e parte do código já está em Kotlin. Bancos adotaram Kotlin por três motivos práticos. O primeiro é a <b>segurança contra nulo</b>: o compilador obriga você a tratar o que pode ser nulo, e NPE em produção custa caro num sistema de pagamento. O segundo é <b>menos código repetitivo</b>: classes de dados, getters e builders somem. O terceiro é a <b>interoperabilidade total</b>: Kotlin chama Java e Java chama Kotlin, então ninguém precisa reescrever o sistema para começar.</p>
+      <p>Para você, a boa notícia é que tudo que aprendeu nos módulos de Java e Spring continua valendo. A JVM, o Spring, o JPA, o Kafka e os testes são os mesmos. Muda a sintaxe e algumas ideias da linguagem.</p>
+      <div class="box analogy"><span class="tag">Analogia</span><p>Kotlin é um painel de carro novo instalado no mesmo motor. A estrada (JVM), o combustível (bibliotecas Java) e a oficina (Spring, Maven, Gradle) são os mesmos. O painel só avisa antes quando você esqueceu o cinto: o nulo.</p></div>
+    </div>
+    <div>
+      <div class="box tip"><span class="tag">Na entrevista</span><p>Se você só tem Java no currículo, diga que conhece Kotlin e mostre que entende o que importa: null safety, data e sealed classes, interop com Java e o que muda no Spring (plugins de compilação). Não diga que Kotlin "é mais rápido": o bytecode roda na mesma JVM.</p></div>
+      <div class="box note"><span class="tag">Anote no caderno</span><ul>
+        <li>Kotlin 2.0 trouxe o compilador K2; a linha atual é a 2.4.</li>
+        <li>Spring Framework 7 e Spring Boot 4 exigem Kotlin 2.2 ou mais novo.</li>
+        <li>Classes Kotlin são <code>final</code> por padrão. Por isso existe o plugin <code>kotlin-spring</code>.</li>
+        <li><code>String</code> nunca é nula; <code>String?</code> pode ser.</li>
+      </ul></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec" id="conceitos"><div class="in">
+  <h2>Conceitos fundamentais</h2>
+  <p class="kicker">Tudo aqui é visto pelo olhar de quem já escreve Java: o que é igual, o que muda e o que o entrevistador costuma perguntar.</p>
+
+  <h3>Java e Kotlin lado a lado</h3>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Assunto</th><th>Java</th><th>Kotlin</th></tr></thead>
+    <tbody>
+      <tr><th>Variável</th><td><code>var saldo = BigDecimal.ZERO;</code></td><td><code>var saldo = BigDecimal.ZERO</code></td></tr>
+      <tr><th>Constante local</th><td><code>final var taxa = ...;</code></td><td><code>val taxa = ...</code></td></tr>
+      <tr><th>Nulo</th><td>Qualquer referência pode ser <code>null</code></td><td><code>String</code> não aceita; <code>String?</code> aceita</td></tr>
+      <tr><th>Classe de dados</th><td><code>record</code> (Java 16+)</td><td><code>data class</code>, com <code>copy()</code></td></tr>
+      <tr><th>Switch</th><td><code>switch</code> com pattern matching (Java 21)</td><td><code>when</code>, que é expressão</td></tr>
+      <tr><th>Ternário</th><td><code>a ? b : c</code></td><td><code>if (a) b else c</code> (if é expressão)</td></tr>
+      <tr><th>Cast</th><td><code>instanceof Pix p</code></td><td><code>is Pix</code> com smart cast automático</td></tr>
+      <tr><th>Estático</th><td><code>static</code></td><td><code>companion object</code> ou função de topo</td></tr>
+      <tr><th>Texto</th><td><code>"Saldo: " + saldo</code></td><td><code>"Saldo: $saldo"</code></td></tr>
+      <tr><th>Exceção checada</th><td>Obrigatório declarar ou tratar</td><td>Não existe: toda exceção é não checada</td></tr>
+      <tr><th>Getter e setter</th><td>Métodos escritos ou gerados</td><td>Propriedades: <code>conta.saldo</code></td></tr>
+      <tr><th>Herança</th><td>Classe aberta por padrão</td><td>Classe <code>final</code> por padrão; use <code>open</code></td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>Null safety: o compilador cobra o tratamento do nulo</h3>
+  <dl class="terms">
+    <dt><code>String?</code></dt><dd>Tipo que aceita nulo. Sem o <code>?</code>, o compilador não deixa atribuir <code>null</code>.</dd>
+    <dt><code>?.</code> chamada segura</dt><dd>Se o objeto for nulo, a expressão inteira vira nula em vez de lançar exceção. <code>cliente?.endereco?.cep</code> devolve <code>null</code> se qualquer elo for nulo.</dd>
+    <dt><code>?:</code> Elvis</dt><dd>Valor alternativo quando a esquerda é nula: <code>email ?: "sem e-mail"</code>. A direita pode ser um <code>throw</code> ou um <code>return</code>.</dd>
+    <dt><code>!!</code></dt><dd>"Confia em mim, não é nulo." Se for, lança NullPointerException. Em código de produção, cada <code>!!</code> é um ponto de falha que você escolheu ter.</dd>
+    <dt><code>as?</code></dt><dd>Cast seguro: devolve <code>null</code> se o tipo não bater, em vez de lançar exceção.</dd>
+    <dt>Platform type</dt><dd>Valor que vem de código Java sem anotação de nulidade. O Kotlin não sabe se pode ser nulo e deixa você escolher; se escolher errado, o NPE volta. Spring 7 anota suas APIs com JSpecify, e o Kotlin traduz essas anotações para tipos com e sem <code>?</code>.</dd>
+  </dl>
+  <div class="code"><div class="code-h"><span>Kotlin</span><button type="button">Copiar</button></div><pre><code class="language-kotlin">val email: String? = cliente.email              // pode ser nulo
+val tamanho = email?.length                     // Int? : null se email for null
+val destino = email ?: "nao-informado@banco"    // valor padrão
+val cep = cliente.endereco?.cep ?: throw CepObrigatorio(cliente.id)
+val forcado = email!!.length                    // lança NPE se for null: evite</code></pre></div>
+  <div class="box analogy"><span class="tag">Analogia</span><p>O tipo <code>String?</code> é um envelope que pode chegar vazio. O <code>?.</code> é abrir com cuidado; o <code>?:</code> é ter um plano B se estiver vazio; o <code>!!</code> é rasgar o envelope jurando que tem algo dentro.</p></div>
+
+  <h3>val, var e imutabilidade</h3>
+  <p><code>val</code> é uma referência que não pode ser reatribuída, como <code>final</code> em Java. Isso não torna o objeto imutável: um <code>val lista: MutableList</code> ainda aceita <code>add</code>. A regra prática em código de banco é usar <code>val</code> por padrão e <code>var</code> só quando o valor muda de verdade, como o saldo de uma entidade.</p>
+
+  <h3>data class e record</h3>
+  <div class="split">
+    <div>
+      <p>Uma <code>data class</code> gera <code>equals</code>, <code>hashCode</code> e <code>toString</code> a partir das propriedades do construtor primário, mais <code>copy()</code> para criar uma cópia com alterações e funções <code>componentN()</code> para desestruturação. O <code>record</code> do Java gera os três primeiros, mas é sempre imutável e não tem <code>copy()</code>.</p>
+      <div class="code"><div class="code-h"><span>Kotlin</span><button type="button">Copiar</button></div><pre><code class="language-kotlin">data class Lancamento(val id: Long, val valor: BigDecimal, val descricao: String)
+
+// estorno: cópia com dois campos trocados
+val estorno = original.copy(id = 99, valor = original.valor.negate())
+val (id, valor) = original      // desestruturação</code></pre></div>
+    </div>
+    <div class="tbl" style="margin-top:0"><table class="stack">
+      <thead><tr><th></th><th>data class</th><th>record</th></tr></thead>
+      <tbody>
+        <tr><th>equals, hashCode, toString</th><td class="y">Sim</td><td class="y">Sim</td></tr>
+        <tr><th>Cópia com alteração</th><td class="y"><code>copy()</code></td><td class="n">Não tem</td></tr>
+        <tr><th>Campos mutáveis</th><td>Pode ter <code>var</code></td><td>Nunca</td></tr>
+        <tr><th>Herança</th><td>Final, pode implementar interfaces</td><td>Final, pode implementar interfaces</td></tr>
+        <tr><th>Uso ideal</th><td>DTOs, eventos, valores</td><td>DTOs, eventos, valores</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+
+  <h3>sealed e when: o compilador confere se você tratou todos os casos</h3>
+  <p>Uma <code>sealed class</code> ou <code>sealed interface</code> tem um conjunto fechado de subtipos, todos conhecidos na compilação. Com <code>when</code> usado como expressão, o compilador exige que todos os casos sejam tratados. Se alguém criar um novo resultado de transferência, todo <code>when</code> que não o trata deixa de compilar. É o mesmo ganho das sealed classes do Java 17 com o switch do Java 21.</p>
+  <figure class="diagram"><div class="scroll">
+    <svg viewBox="0 0 900 210" role="img" aria-label="Interface selada ResultadoTransferencia com três subtipos">
+      <rect x="300" y="16" width="300" height="62" rx="12" class="s-hot"/>
+      <text x="450" y="44" text-anchor="middle" class="s-tb s-ton">ResultadoTransferencia</text>
+      <text x="450" y="66" text-anchor="middle" class="s-t s-ton">sealed interface</text>
+      <path d="M450 78V100H150V130M450 100V130M450 100H750V130" class="s-line"/>
+      <rect x="40" y="130" width="220" height="62" rx="12" class="s-box"/>
+      <text x="150" y="158" text-anchor="middle" class="s-tb">Sucesso</text>
+      <text x="150" y="180" text-anchor="middle" class="s-tm">id, valor</text>
+      <rect x="340" y="130" width="220" height="62" rx="12" class="s-box"/>
+      <text x="450" y="158" text-anchor="middle" class="s-tb">SaldoInsuficiente</text>
+      <text x="450" y="180" text-anchor="middle" class="s-tm">quanto falta</text>
+      <rect x="640" y="130" width="220" height="62" rx="12" class="s-warn"/>
+      <text x="750" y="158" text-anchor="middle" class="s-tb">ContaBloqueada</text>
+      <text x="750" y="180" text-anchor="middle" class="s-tm">motivo</text>
+    </svg>
+  </div><figcaption>Resultados de negócio como tipos, não como exceções. O controller converte cada um no status HTTP certo.</figcaption></figure>
+  <div class="code"><div class="code-h"><span>Kotlin</span><button type="button">Copiar</button></div><pre><code class="language-kotlin">val tarifa = when (tipo) {
+    TipoConta.CORRENTE -&gt; BigDecimal("12.90")
+    TipoConta.POUPANCA, TipoConta.SALARIO -&gt; BigDecimal.ZERO
+}   // when é expressão: se faltar um valor do enum, não compila</code></pre></div>
+
+  <h3>Extension functions</h3>
+  <p>Permitem "adicionar" funções a uma classe que você não controla, como <code>BigDecimal</code> ou <code>String</code>, sem herança. No bytecode viram métodos estáticos que recebem o objeto como primeiro parâmetro, por isso Java também consegue chamá-las. É assim que o Spring Data oferece <code>findByIdOrNull</code> para Kotlin.</p>
+  <div class="code"><div class="code-h"><span>Kotlin</span><button type="button">Copiar</button></div><pre><code class="language-kotlin">fun BigDecimal.emReais(): String =
+    NumberFormat.getCurrencyInstance(Locale.of("pt", "BR")).format(this)
+
+val texto = BigDecimal("1530.5").emReais()   // "R$ 1.530,50"</code></pre></div>
+
+  <h3>Funções de escopo: let, run, with, apply e also</h3>
+  <p>As cinco executam um bloco com um objeto. Diferem em como o objeto aparece dentro do bloco (<code>it</code> ou <code>this</code>) e no que devolvem (o resultado do bloco ou o próprio objeto).</p>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Função</th><th>Objeto no bloco</th><th>Devolve</th><th>Uso típico</th></tr></thead>
+    <tbody>
+      <tr><th><code>let</code></th><td><code>it</code></td><td>Resultado do bloco</td><td>Rodar algo só se não for nulo: <code>email?.let { enviar(it) }</code></td></tr>
+      <tr><th><code>run</code></th><td><code>this</code></td><td>Resultado do bloco</td><td>Calcular um valor usando várias propriedades do objeto</td></tr>
+      <tr><th><code>with</code></th><td><code>this</code></td><td>Resultado do bloco</td><td>Agrupar chamadas a um objeto: <code>with(conta) { ... }</code></td></tr>
+      <tr><th><code>apply</code></th><td><code>this</code></td><td>O próprio objeto</td><td>Configurar um objeto recém-criado</td></tr>
+      <tr><th><code>also</code></th><td><code>it</code></td><td>O próprio objeto</td><td>Efeito colateral no meio da cadeia: log, métrica</td></tr>
+    </tbody>
+  </table></div>
+  <div class="code"><div class="code-h"><span>Kotlin</span><button type="button">Copiar</button></div><pre><code class="language-kotlin">val conta = Conta(id = 1L).apply {          // configura e devolve a conta
+    saldo = BigDecimal("100.00")
+    limite = BigDecimal("500.00")
+}.also { log.info("conta criada {}", it.id) }   // loga e devolve a conta
+
+val mascarado = cliente.email?.let { mascarar(it) } ?: "sem e-mail"</code></pre></div>
+  <div class="box note"><span class="tag">Anote no caderno</span><ul>
+    <li><code>it</code>: <b>let</b> e <b>also</b>. <code>this</code>: <b>run</b>, <b>with</b> e <b>apply</b>.</li>
+    <li>Devolvem o objeto: <b>apply</b> e <b>also</b>. Os outros devolvem o resultado do bloco.</li>
+    <li>Encadear muitas funções de escopo deixa o código ilegível. Use quando simplifica.</li>
+  </ul></div>
+
+  <h3>Coleções, lambdas e argumentos</h3>
+  <dl class="terms">
+    <dt><code>List</code> e <code>MutableList</code></dt><dd><code>List</code> é uma interface só de leitura, mas não garante imutabilidade: por baixo pode ser um <code>ArrayList</code> que Java altera. <code>MutableList</code> expõe <code>add</code> e <code>remove</code>.</dd>
+    <dt>Operações</dt><dd><code>filter</code>, <code>map</code>, <code>sumOf</code>, <code>groupBy</code>, <code>associateBy</code> e <code>partition</code> funcionam direto na coleção, sem <code>.stream()</code> e <code>collect</code>. São ansiosas: cada etapa cria uma lista. Para cadeias longas ou grandes, use <code>asSequence()</code>, que é preguiçosa como um Stream.</dd>
+    <dt>Argumentos padrão e nomeados</dt><dd><code>fun tarifar(valor: BigDecimal, perc: BigDecimal = BigDecimal("0.01"))</code> substitui vários construtores sobrecarregados e o padrão Builder. Na chamada, <code>tarifar(valor = v, perc = p)</code> deixa claro o que é cada argumento.</dd>
+    <dt><code>object</code> e <code>companion object</code></dt><dd><code>object</code> declara um singleton. <code>companion object</code> guarda o que em Java seria <code>static</code>. Para Java enxergar como estático de verdade, anote com <code>@JvmStatic</code>.</dd>
+  </dl>
+  <div class="code"><div class="code-h"><span>Kotlin</span><button type="button">Copiar</button></div><pre><code class="language-kotlin">val totalPorTipo: Map&lt;TipoLancamento, BigDecimal&gt; = lancamentos
+    .filter { it.data.month == Month.NOVEMBER }
+    .groupBy { it.tipo }
+    .mapValues { (_, itens) -&gt; itens.sumOf { it.valor } }</code></pre></div>
+
+  <h3>Corrotinas: concorrência sem bloquear threads</h3>
+  <p>Uma função <code>suspend</code> pode pausar (por exemplo, esperando uma resposta HTTP) sem segurar a thread; quando a resposta chega, ela continua de onde parou, talvez em outra thread. <code>launch</code> dispara uma corrotina sem resultado, <code>async</code> dispara uma que devolve um <code>Deferred</code> e <code>await()</code> espera o resultado. <code>Flow</code> é a versão para vários valores ao longo do tempo, parecida com um <code>Flux</code>.</p>
+  <p><b>Structured concurrency</b> é a regra que torna corrotinas seguras: toda corrotina nasce dentro de um escopo, o escopo pai só termina quando todos os filhos terminam, e se um filho falha os irmãos são cancelados e o erro sobe. Não sobram tarefas órfãs rodando depois que a requisição já respondeu.</p>
+  <figure class="diagram"><div class="scroll">
+    <svg viewBox="0 0 900 300" role="img" aria-label="Escopo de corrotinas com três filhos; a falha de um cancela os outros">
+      <defs><marker id="a16-2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="s-arrow"/></marker></defs>
+      <rect x="310" y="14" width="280" height="50" rx="12" class="s-box"/>
+      <text x="450" y="45" text-anchor="middle" class="s-tb">GET /contas/42/resumo</text>
+      <path d="M450 64V96" class="s-line" marker-end="url(#a16-2)"/>
+      <rect x="40" y="100" width="820" height="140" rx="16" class="s-mist s-dash"/>
+      <text x="60" y="126" class="s-tb">coroutineScope { ... }</text>
+      <text x="840" y="126" text-anchor="end" class="s-tm">o pai espera os três filhos</text>
+      <rect x="80" y="144" width="230" height="74" rx="12" class="s-box"/>
+      <text x="195" y="174" text-anchor="middle" class="s-tb">async { saldo() }</text>
+      <text x="195" y="198" text-anchor="middle" class="s-tc">cancelada</text>
+      <rect x="335" y="144" width="230" height="74" rx="12" class="s-box"/>
+      <text x="450" y="174" text-anchor="middle" class="s-tb">async { limite() }</text>
+      <text x="450" y="198" text-anchor="middle" class="s-tc">cancelada</text>
+      <rect x="590" y="144" width="230" height="74" rx="12" class="s-warn"/>
+      <text x="705" y="174" text-anchor="middle" class="s-tb">async { antifraude() }</text>
+      <text x="705" y="198" text-anchor="middle" class="s-tc">lançou exceção</text>
+      <text x="450" y="268" text-anchor="middle" class="s-t">A falha do antifraude cancela saldo e limite e sobe para quem chamou.</text>
+      <text x="450" y="290" text-anchor="middle" class="s-tm">Nenhuma tarefa fica rodando depois que a resposta foi enviada.</text>
+    </svg>
+  </div><figcaption>Structured concurrency: o ciclo de vida das tarefas segue a estrutura do código.</figcaption></figure>
+
+  <h3>Corrotinas ou virtual threads?</h3>
+  <p>As duas resolvem o mesmo problema, que é atender muitas operações de I/O sem uma thread do sistema operacional parada para cada uma. A diferença está em onde o truque acontece.</p>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Critério</th><th>Corrotinas (Kotlin)</th><th>Virtual threads (Java 21+)</th></tr></thead>
+    <tbody>
+      <tr><th>Onde vive</th><td>Biblioteca e compilador Kotlin</td><td>Dentro da JVM</td></tr>
+      <tr><th>Como se escreve</th><td>Funções marcadas com <code>suspend</code></td><td>Código bloqueante comum, sem marcação</td></tr>
+      <tr><th>Concorrência estruturada</th><td class="y">Estável, no centro da API</td><td>API de Structured Concurrency ainda em preview</td></tr>
+      <tr><th>Bibliotecas bloqueantes (JDBC)</th><td>Precisa de <code>Dispatchers.IO</code></td><td class="y">Funcionam direto</td></tr>
+      <tr><th>Cancelamento e timeout</th><td class="y">Nativos e cooperativos</td><td>Interrupção de thread</td></tr>
+      <tr><th>Spring</th><td>Controllers <code>suspend</code> no MVC e no WebFlux</td><td><code>spring.threads.virtual.enabled=true</code></td></tr>
+    </tbody>
+  </table></div>
+  <div class="box tip"><span class="tag">Resposta curta para a entrevista</span><p>"Num serviço Spring MVC com JPA, eu ligaria virtual threads, porque o código continua simples e o JDBC funciona direto. Em Kotlin, uso corrotinas quando preciso compor chamadas paralelas com cancelamento e timeout, ou quando o projeto já é reativo. As duas convivem."</p></div>
+
+  <h3>Spring Boot com Kotlin</h3>
+  <dl class="terms">
+    <dt>Versão mínima</dt><dd>Spring Framework 7 e Spring Boot 4 exigem Kotlin 2.2 ou superior, e o Boot gerencia a versão do Kotlin. Precisam estar no classpath <code>kotlin-stdlib</code>, <code>kotlin-reflect</code> e o módulo Kotlin do Jackson.</dd>
+    <dt><code>kotlin-spring</code> (all-open)</dt><dd>Classes Kotlin são <code>final</code>, e o Spring cria proxies estendendo suas classes para aplicar <code>@Transactional</code>, <code>@Cacheable</code> e <code>@Async</code>. O plugin abre automaticamente classes anotadas com <code>@Component</code>, <code>@Async</code>, <code>@Transactional</code>, <code>@Cacheable</code> e <code>@SpringBootTest</code>, o que inclui <code>@Service</code>, <code>@Controller</code>, <code>@Repository</code> e <code>@Configuration</code>.</dd>
+    <dt><code>kotlin-jpa</code> (no-arg)</dt><dd>O JPA precisa de um construtor sem argumentos. O plugin gera esse construtor para classes com <code>@Entity</code>, <code>@Embeddable</code> e <code>@MappedSuperclass</code>.</dd>
+    <dt>Injeção</dt><dd>Injeção pelo construtor primário, sem <code>@Autowired</code>: <code>class PixService(private val repo: PixRepository)</code>.</dd>
+    <dt>Corrotinas no Spring</dt><dd>Controllers do MVC e do WebFlux aceitam funções <code>suspend</code> e retorno <code>Flow</code>. Exige <code>kotlinx-coroutines-core</code> e <code>kotlinx-coroutines-reactor</code>. No Boot 4, o trace id pode ser propagado automaticamente para dentro das corrotinas com <code>spring.reactor.context-propagation=auto</code> e a biblioteca <code>io.micrometer:context-propagation</code>.</dd>
+    <dt>Null safety das APIs</dt><dd>O Spring 7 usa anotações JSpecify em todo o portfólio, e o Kotlin as converte em tipos nulos e não nulos. Na prática, quase não sobram platform types vindos do Spring.</dd>
+  </dl>
+
+  <h3>Testes e build</h3>
+  <dl class="terms">
+    <dt>JUnit 5</dt><dd>Funciona igual. Kotlin permite nomes de teste com espaços entre crases: <code>fun `recusa PIX sem saldo`()</code>.</dd>
+    <dt>MockK</dt><dd>Biblioteca de mocks feita para Kotlin, com <code>mockk&lt;T&gt;()</code>, <code>every { } returns</code>, <code>verify { }</code> e versões para funções suspend: <code>coEvery</code> e <code>coVerify</code>. Mockito funciona, mas sofre com classes finais e funções suspend.</dd>
+    <dt>Kotest</dt><dd>Framework de testes em estilo Kotlin, com especificações e asserções próprias. Alguns times usam no lugar do JUnit.</dd>
+    <dt>Gradle Kotlin DSL</dt><dd>O <code>build.gradle.kts</code> é escrito em Kotlin, com autocompletar e checagem de tipos. É o padrão do start.spring.io para projetos Kotlin.</dd>
+  </dl>
+</div></section>
+
+<section class="sec tint" id="exemplos"><div class="in">
+  <h2>Exemplos práticos</h2>
+
+  <div class="example">
+    <h3>Exemplo 1: serviço de transferência reescrito de Java para Kotlin</h3>
+    <p>Mesmo comportamento, menos código e com o compilador garantindo que nulos e resultados foram tratados.</p>
+    <ol class="steps">
+      <li><h4>O ponto de partida em Java</h4>
+        <div class="code"><div class="code-h"><span>Java</span><button type="button">Copiar</button></div><pre><code class="language-java">@Service
+public class TransferenciaService {
+    private final ContaRepository contas;
+
+    public TransferenciaService(ContaRepository contas) {
+        this.contas = contas;
+    }
+
+    @Transactional
+    public Resultado transferir(Long origemId, Long destinoId, BigDecimal valor) {
+        Conta origem = contas.findById(origemId).orElse(null);
+        if (origem == null) {
+            throw new ContaNaoEncontrada(origemId);
+        }
+        if (origem.getSaldo().compareTo(valor) &lt; 0) {
+            return new SaldoInsuficiente(valor.subtract(origem.getSaldo()));
+        }
+        // ... busca destino, debita, credita
+    }
+}</code></pre></div>
+      </li>
+      <li><h4>Modele os resultados como tipos selados</h4>
+        <div class="code"><div class="code-h"><span>Kotlin</span><button type="button">Copiar</button></div><pre><code class="language-kotlin">sealed interface ResultadoTransferencia {
+    data class Sucesso(val id: UUID, val valor: BigDecimal) : ResultadoTransferencia
+    data class SaldoInsuficiente(val falta: BigDecimal) : ResultadoTransferencia
+    data class ContaBloqueada(val motivo: String) : ResultadoTransferencia
+}</code></pre></div>
+      </li>
+      <li><h4>Reescreva o serviço</h4>
+        <div class="code"><div class="code-h"><span>Kotlin</span><button type="button">Copiar</button></div><pre><code class="language-kotlin">@Service
+class TransferenciaService(private val contas: ContaRepository) {   // injeção pelo construtor
+
+    @Transactional
+    fun transferir(origemId: Long, destinoId: Long, valor: BigDecimal): ResultadoTransferencia {
+        val origem = contas.findByIdOrNull(origemId) ?: throw ContaNaoEncontrada(origemId)
+        val destino = contas.findByIdOrNull(destinoId) ?: throw ContaNaoEncontrada(destinoId)
+
+        if (origem.bloqueada) return ResultadoTransferencia.ContaBloqueada("origem bloqueada")
+        // &lt; usa compareTo, então 10.0 e 10.00 são tratados como iguais
+        if (origem.saldo &lt; valor) return ResultadoTransferencia.SaldoInsuficiente(valor - origem.saldo)
+
+        origem.debitar(valor)
+        destino.creditar(valor)
+        return ResultadoTransferencia.Sucesso(UUID.randomUUID(), valor)
+    }
+}</code></pre></div>
+        <p><code>findByIdOrNull</code> é uma extension function do Spring Data para Kotlin. O <code>-</code> entre <code>BigDecimal</code> funciona porque a biblioteca padrão do Kotlin define operadores para esse tipo.</p>
+      </li>
+      <li><h4>Converta cada resultado em resposta HTTP</h4>
+        <div class="code"><div class="code-h"><span>Kotlin</span><button type="button">Copiar</button></div><pre><code class="language-kotlin">@RestController
+@RequestMapping("/v1/transferencias")
+class TransferenciaController(private val service: TransferenciaService) {
+
+    @PostMapping
+    fun transferir(@RequestBody req: TransferenciaRequest): ResponseEntity&lt;Any&gt; =
+        when (val r = service.transferir(req.origemId, req.destinoId, req.valor)) {
+            is ResultadoTransferencia.Sucesso -&gt; ResponseEntity.status(201).body(r)
+            is ResultadoTransferencia.SaldoInsuficiente -&gt; ResponseEntity.unprocessableEntity().body(r)
+            is ResultadoTransferencia.ContaBloqueada -&gt; ResponseEntity.status(403).body(r)
+        }   // sem else: um novo resultado obriga a tratar aqui
+}
+
+data class TransferenciaRequest(val origemId: Long, val destinoId: Long, val valor: BigDecimal)</code></pre></div>
+      </li>
+      <li><h4>Teste com MockK</h4>
+        <div class="code"><div class="code-h"><span>Kotlin</span><button type="button">Copiar</button></div><pre><code class="language-kotlin">class TransferenciaServiceTest {
+    private val contas = mockk&lt;ContaRepository&gt;()
+    private val service = TransferenciaService(contas)
+
+    @Test
+    fun `devolve SaldoInsuficiente quando falta dinheiro`() {
+        // findByIdOrNull chama findById por baixo, então basta mockar findById
+        every { contas.findById(1L) } returns Optional.of(Conta(id = 1L, saldo = BigDecimal("50.00")))
+        every { contas.findById(2L) } returns Optional.of(Conta(id = 2L, saldo = BigDecimal.ZERO))
+
+        val r = service.transferir(1L, 2L, BigDecimal("80.00"))
+
+        assertEquals(ResultadoTransferencia.SaldoInsuficiente(BigDecimal("30.00")), r)
+    }
+}</code></pre></div>
+      </li>
+    </ol>
+  </div>
+
+  <div class="example">
+    <h3>Exemplo 2: resumo da conta com três consultas em paralelo</h3>
+    <p>A tela inicial do app precisa de saldo, limite e score de risco. Em sequência, os tempos somam; em paralelo, vale o mais lento.</p>
+    <ol class="steps">
+      <li><h4>Escreva os clientes como funções suspend</h4><p>Cada cliente chama outro serviço (com o <code>WebClient</code> ou o <code>RestClient</code>) e expõe uma função <code>suspend fun buscar(contaId: Long)</code>.</p></li>
+      <li><h4>Componha com async dentro de um escopo e um timeout</h4>
+        <div class="code"><div class="code-h"><span>Kotlin</span><button type="button">Copiar</button></div><pre><code class="language-kotlin">@Service
+class ResumoContaService(
+    private val saldoClient: SaldoClient,
+    private val limiteClient: LimiteClient,
+    private val antifraudeClient: AntifraudeClient,
+) {
+    suspend fun resumo(contaId: Long): ResumoConta = withTimeout(800) {   // 800 ms no total
+        coroutineScope {
+            val saldo = async { saldoClient.buscar(contaId) }
+            val limite = async { limiteClient.buscar(contaId) }
+            val risco = async { antifraudeClient.score(contaId) }
+            ResumoConta(saldo.await(), limite.await(), risco.await())
+        }
+    }
+}</code></pre></div>
+      </li>
+      <li><h4>Exponha num controller suspend</h4>
+        <div class="code"><div class="code-h"><span>Kotlin</span><button type="button">Copiar</button></div><pre><code class="language-kotlin">@RestController
+class ResumoController(private val service: ResumoContaService) {
+
+    @GetMapping("/v1/contas/{id}/resumo")
+    suspend fun resumo(@PathVariable id: Long): ResumoConta = service.resumo(id)
+}</code></pre></div>
+        <p>Se o tempo estourar, <code>withTimeout</code> cancela as três chamadas e lança <code>TimeoutCancellationException</code>, que você converte em erro HTTP num <code>@RestControllerAdvice</code>.</p>
+      </li>
+      <li><h4>Teste a função suspend</h4><p>Use <code>runTest</code> (de <code>kotlinx-coroutines-test</code>) para rodar a função no teste e <code>coEvery</code> para mockar os clientes suspend.</p></li>
+    </ol>
+  </div>
+
+  <div class="example">
+    <h3>Exemplo 3: montar um projeto Spring Boot 4 com Kotlin</h3>
+    <ol class="steps">
+      <li><h4>Gere no start.spring.io</h4><p>Escolha Kotlin, Gradle Kotlin DSL e Java 21 ou 25. O gerador já configura os plugins e as dependências certas para a versão do Boot.</p></li>
+      <li><h4>Entenda o build gerado</h4>
+        <div class="code"><div class="code-h"><span>build.gradle.kts</span><button type="button">Copiar</button></div><pre><code class="language-kotlin">plugins {
+    kotlin("jvm") version "2.4.20"
+    kotlin("plugin.spring") version "2.4.20"   // abre classes com anotações do Spring
+    kotlin("plugin.jpa") version "2.4.20"      // construtor sem argumentos para @Entity
+    id("org.springframework.boot") version "4.2.0"
+    id("io.spring.dependency-management") version "1.1.7"
+}
+
+kotlin {
+    jvmToolchain(21)
+}
+
+dependencies {
+    implementation("org.springframework.boot:spring-boot-starter-webmvc")
+    implementation("org.springframework.boot:spring-boot-starter-data-jpa")
+    implementation("org.jetbrains.kotlin:kotlin-reflect")
+    implementation("tools.jackson.module:jackson-module-kotlin")   // Jackson 3, usado no Boot 4
+    testImplementation("org.springframework.boot:spring-boot-starter-test")
+    testImplementation("io.mockk:mockk:1.14.5")
+}</code></pre></div>
+        <div class="box note"><span class="tag">Anote no caderno</span><p>As versões acima são de exemplo. Gere o seu projeto no start.spring.io para pegar as versões e os nomes de starters atuais.</p></div>
+      </li>
+      <li><h4>Escreva a entidade como classe comum, não data class</h4>
+        <div class="code"><div class="code-h"><span>Kotlin</span><button type="button">Copiar</button></div><pre><code class="language-kotlin">@Entity
+class Conta(
+    @Id val id: Long,
+    var saldo: BigDecimal,
+    var bloqueada: Boolean = false,
+) {
+    fun debitar(valor: BigDecimal) { saldo -= valor }
+    fun creditar(valor: BigDecimal) { saldo += valor }
+}</code></pre></div>
+      </li>
+    </ol>
+  </div>
+
+  <div class="example">
+    <h3>Exemplo 4: introduzir Kotlin num sistema Java que já roda</h3>
+    <ol class="steps">
+      <li><h4>Configure o build para compilar as duas linguagens</h4><p>Adicione o plugin do Kotlin ao Maven ou Gradle. Arquivos <code>.java</code> e <code>.kt</code> passam a conviver no mesmo módulo.</p></li>
+      <li><h4>Comece por onde o risco é baixo</h4><p>Testes novos, DTOs e utilitários. Depois, serviços novos. O código Java existente continua como está.</p></li>
+      <li><h4>Deixe o Kotlin amigável para quem chama de Java</h4>
+        <div class="code"><div class="code-h"><span>Kotlin</span><button type="button">Copiar</button></div><pre><code class="language-kotlin">object Tarifas {
+    @JvmStatic          // Java chama Tarifas.calcular(...) como método estático
+    @JvmOverloads       // gera sobrecargas para os argumentos com valor padrão
+    fun calcular(valor: BigDecimal, perc: BigDecimal = BigDecimal("0.01")): BigDecimal =
+        valor.multiply(perc)
+}</code></pre></div>
+        <div class="code"><div class="code-h"><span>Java chamando</span><button type="button">Copiar</button></div><pre><code class="language-java">BigDecimal tarifa = Tarifas.calcular(valor);          // usa o percentual padrão
+BigDecimal especial = Tarifas.calcular(valor, perc);</code></pre></div>
+      </li>
+      <li><h4>Anote a nulidade no Java que o Kotlin consome</h4><p>Métodos Java sem anotação viram platform types. Anotar com JSpecify (<code>@Nullable</code>, <code>@NonNull</code>) faz o Kotlin cobrar o tratamento certo.</p></li>
+    </ol>
+  </div>
+</div></section>
+
+<section class="sec" id="armadilhas"><div class="in">
+  <h2>Armadilhas que derrubam produção</h2>
+  <div class="box warn"><span class="tag"><code>!!</code> espalhado pelo código</span><p>Cada <code>!!</code> é um NullPointerException agendado. Prefira <code>?:</code> com uma exceção de negócio clara, como <code>?: throw ContaNaoEncontrada(id)</code>.</p></div>
+  <div class="box warn"><span class="tag">Confiar em valores vindos do Java</span><p>Platform types não têm checagem. Um <code>String</code> retornado por uma biblioteca Java pode ser nulo e quebrar em tempo de execução. Declare o tipo como <code>String?</code> quando não tiver certeza.</p></div>
+  <div class="box warn"><span class="tag">data class como entidade JPA</span><p><code>equals</code> e <code>hashCode</code> gerados usam todas as propriedades do construtor. Com relacionamentos lazy, isso pode disparar consultas extras, e o hash muda quando o id é gerado depois de salvar, quebrando <code>Set</code>s. Use classe comum para entidades e data class para DTOs.</p></div>
+  <div class="box warn"><span class="tag">Esquecer o plugin kotlin-spring</span><p>Sem ele, classes e métodos ficam <code>final</code> e o Spring não consegue criar o proxy que aplica <code>@Transactional</code> ou <code>@Cacheable</code>: a aplicação falha ao subir ou a anotação não tem efeito. Num débito com crédito, isso significa operação sem transação.</p></div>
+  <div class="box warn"><span class="tag"><code>==</code> em BigDecimal</span><p>Em Kotlin, <code>==</code> chama <code>equals</code>, que compara a escala: <code>BigDecimal("10.0") == BigDecimal("10.00")</code> é falso. Para comparar valores, use <code>compareTo</code> ou os operadores <code>&lt;</code> e <code>&gt;</code>.</p></div>
+  <div class="box warn"><span class="tag"><code>runBlocking</code> e <code>GlobalScope</code> no servidor</span><p><code>runBlocking</code> trava a thread até terminar, desfazendo o ganho das corrotinas. <code>GlobalScope</code> cria tarefas sem dono, que ninguém cancela. Use controllers <code>suspend</code> e <code>coroutineScope</code>.</p></div>
+</div></section>
+
+<section class="sec" id="checklist"><div class="in">
+  <h2>O que dominar antes da entrevista</h2>
+  <ul class="check">
+    <li>Explicar como Kotlin e Java convivem no mesmo projeto.</li>
+    <li>Usar <code>?</code>, <code>?.</code>, <code>?:</code> e saber por que evitar <code>!!</code>.</li>
+    <li>Diferenciar <code>val</code> de imutabilidade do objeto.</li>
+    <li>Comparar <code>data class</code> e <code>record</code>.</li>
+    <li>Modelar resultados com <code>sealed</code> e tratar com <code>when</code> sem <code>else</code>.</li>
+    <li>Escrever e explicar uma extension function.</li>
+    <li>Dizer o que cada função de escopo recebe e devolve.</li>
+    <li>Explicar os plugins <code>kotlin-spring</code> e <code>kotlin-jpa</code>.</li>
+    <li>Justificar por que entidade JPA não deve ser <code>data class</code>.</li>
+    <li>Explicar <code>suspend</code>, <code>async</code> e structured concurrency.</li>
+    <li>Comparar corrotinas e virtual threads com um critério claro.</li>
+    <li>Escrever um teste com MockK, inclusive para função <code>suspend</code>.</li>
+  </ul>
+</div></section>
+
+<section class="sec tint" id="perguntas"><div class="in">
+  <h2>Perguntas para saber responder</h2>
+  <p class="kicker">Tente responder em voz alta antes de abrir. Marque "Sei responder" quando conseguir explicar sem olhar.</p>
+  <div class="qbar">
+    <div class="qmeter"><div class="track"><div class="fill"></div></div><p>0 de 16</p></div>
+    <button class="btn pri" id="q-random" type="button">Sortear uma pergunta</button>
+    <button class="btn" id="q-all" type="button">Abrir todas as respostas</button>
+    <button class="btn" id="q-reset" type="button">Zerar</button>
+  </div>
+  <div class="qlist">
+    <div class="q" id="q-16-1"><details><summary><span class="lvl">Júnior</span><span>Por que um banco usaria Kotlin, e como ele convive com o código Java?</span></summary>
+      <div class="a"><p>Kotlin compila para o mesmo bytecode da JVM e usa as mesmas bibliotecas, então dá para adotar aos poucos, arquivo por arquivo, com Java e Kotlin se chamando no mesmo projeto. Os ganhos principais são a segurança contra nulo checada pelo compilador, menos código repetitivo (data classes, propriedades, argumentos padrão) e corrotinas para concorrência. O Spring trata Kotlin como linguagem de primeira classe, e o Spring Boot 4 tem Kotlin 2.2 como versão mínima.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-16-2"><details><summary><span class="lvl">Júnior</span><span>Qual a diferença entre val e var? Um val é imutável?</span></summary>
+      <div class="a"><p><code>val</code> é uma referência que não pode ser reatribuída, como <code>final</code> no Java; <code>var</code> pode. Mas <code>val</code> não torna o objeto imutável: um <code>val lancamentos: MutableList</code> continua aceitando <code>add</code>. Imutabilidade de verdade vem de usar <code>val</code> nas propriedades e tipos que não expõem mutação. A boa prática é <code>val</code> por padrão e <code>var</code> só onde o valor muda, como o saldo de uma entidade.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-16-3"><details><summary><span class="lvl">Júnior</span><span>Explique os operadores ?, ?., ?: e !!.</span></summary>
+      <div class="a"><p><code>String?</code> declara um tipo que aceita nulo; sem o <code>?</code>, o compilador não deixa atribuir <code>null</code>. <code>?.</code> é a chamada segura: se o objeto for nulo, a expressão devolve nulo em vez de lançar exceção. <code>?:</code>, o Elvis, fornece um valor alternativo ou um <code>throw</code> quando a esquerda é nula. <code>!!</code> afirma que o valor não é nulo e lança NullPointerException se for; deve ser raro em código de produção.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-16-4"><details><summary><span class="lvl">Júnior</span><span>O que é uma data class e o que ela gera?</span></summary>
+      <div class="a"><p>É uma classe feita para guardar dados. A partir das propriedades do construtor primário, o compilador gera <code>equals</code>, <code>hashCode</code>, <code>toString</code>, <code>copy()</code> (cópia com campos alterados) e funções <code>componentN()</code> para desestruturação. É ideal para DTOs, eventos e objetos de valor, como um lançamento de extrato. Não é indicada para entidades JPA.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-16-5"><details><summary><span class="lvl">Júnior</span><span>Como o when se compara ao switch do Java?</span></summary>
+      <div class="a"><p><code>when</code> é uma expressão que devolve valor, aceita vários valores por ramo, faixas (<code>in 1..10</code>), checagem de tipo com <code>is</code> (com smart cast) e condições arbitrárias. Usado como expressão sobre um enum ou uma hierarquia selada, o compilador exige que todos os casos sejam tratados, sem precisar de <code>else</code>. O switch do Java 21 com pattern matching chegou perto disso, mas o <code>when</code> existe assim desde o início do Kotlin.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-16-6"><details><summary><span class="lvl">Júnior</span><span>O que é uma extension function e como ela funciona por baixo?</span></summary>
+      <div class="a"><p>É uma função declarada "de fora" para um tipo existente, como <code>fun BigDecimal.emReais(): String</code>, chamada como se fosse um método: <code>valor.emReais()</code>. Ela não altera a classe nem acessa membros privados: no bytecode vira um método estático que recebe o objeto como primeiro parâmetro, e por isso Java também consegue chamá-la. O Spring Data usa isso para oferecer <code>findByIdOrNull</code>.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-16-7"><details><summary><span class="lvl p">Pleno</span><span>Compare data class e record. Quando cada uma faz sentido?</span></summary>
+      <div class="a"><p>As duas geram <code>equals</code>, <code>hashCode</code> e <code>toString</code> e são finais. A data class oferece <code>copy()</code> e desestruturação, e pode ter propriedades <code>var</code>; o record é sempre imutável e não tem <code>copy</code>. Em código Kotlin, uso data class; se a classe precisa ser consumida por Java como record (por exemplo, por uma biblioteca que trata records de forma especial), o Kotlin permite anotar uma data class com <code>@JvmRecord</code>. Para DTOs e eventos de banco, ambas servem bem; para entidades JPA, nenhuma das duas.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-16-8"><details><summary><span class="lvl p">Pleno</span><span>Por que usar sealed classes com when para resultados de negócio?</span></summary>
+      <div class="a"><p>Uma hierarquia selada tem todos os subtipos conhecidos na compilação. Modelando o resultado de uma transferência como <code>Sucesso</code>, <code>SaldoInsuficiente</code> ou <code>ContaBloqueada</code>, o <code>when</code> que converte isso em resposta HTTP é verificado pelo compilador: se alguém criar <code>LimiteNoturnoExcedido</code>, todo lugar que não trata o novo caso deixa de compilar. Isso evita usar exceção para fluxo de negócio e torna os casos explícitos na assinatura do método.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-16-9"><details><summary><span class="lvl p">Pleno</span><span>Qual a diferença entre let, run, with, apply e also?</span></summary>
+      <div class="a"><p>Todas executam um bloco com um objeto. <code>let</code> e <code>also</code> expõem o objeto como <code>it</code>; <code>run</code>, <code>with</code> e <code>apply</code> como <code>this</code>. <code>apply</code> e <code>also</code> devolvem o próprio objeto; <code>let</code>, <code>run</code> e <code>with</code> devolvem o resultado do bloco. Uso comum: <code>?.let</code> para agir só se não for nulo, <code>apply</code> para configurar um objeto novo e <code>also</code> para log no meio de uma cadeia. Abusar delas deixa o código difícil de ler.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-16-10"><details><summary><span class="lvl p">Pleno</span><span>O que são platform types e por que podem causar NPE mesmo em Kotlin?</span></summary>
+      <div class="a"><p>São tipos vindos de código Java sem informação de nulidade. O Kotlin não sabe se o valor pode ser nulo, então não obriga a tratar e deixa você usá-lo como nulo ou não nulo. Se você assumir não nulo e o Java devolver <code>null</code>, o NPE acontece em tempo de execução. As defesas são declarar o tipo como nulável quando houver dúvida e anotar o código Java com JSpecify. O Spring 7 já faz isso em todo o portfólio.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-16-11"><details><summary><span class="lvl p">Pleno</span><span>Para que servem os plugins kotlin-spring e kotlin-jpa?</span></summary>
+      <div class="a"><p>Classes Kotlin são <code>final</code> por padrão, mas o Spring cria proxies que estendem suas classes para aplicar <code>@Transactional</code>, <code>@Cacheable</code> e <code>@Async</code>. O <code>kotlin-spring</code> abre automaticamente classes anotadas com <code>@Component</code> (e derivadas como <code>@Service</code>), <code>@Async</code>, <code>@Transactional</code>, <code>@Cacheable</code> e <code>@SpringBootTest</code>. O <code>kotlin-jpa</code> gera o construtor sem argumentos que o JPA exige para <code>@Entity</code>, <code>@Embeddable</code> e <code>@MappedSuperclass</code>. Sem eles, a aplicação falha ao subir ou anotações deixam de ter efeito.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-16-12"><details><summary><span class="lvl p">Pleno</span><span>Por que não usar data class como entidade JPA?</span></summary>
+      <div class="a"><p>A data class gera <code>equals</code> e <code>hashCode</code> com todas as propriedades do construtor. Numa entidade, isso pode tocar relacionamentos lazy e disparar consultas, e o hash muda quando o id é atribuído ao salvar, o que quebra coleções como <code>HashSet</code>. O <code>toString</code> gerado pode entrar em recursão em relacionamentos bidirecionais. Além disso, o JPA trabalha com objetos mutáveis e proxies. Para entidades, use classe comum com <code>equals</code> baseado no id (com cuidado) e deixe a data class para DTOs.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-16-13"><details><summary><span class="lvl p">Pleno</span><span>O que é structured concurrency nas corrotinas?</span></summary>
+      <div class="a"><p>É a regra de que toda corrotina nasce dentro de um escopo e forma uma árvore pai e filhos. O pai só termina quando todos os filhos terminam; se um filho falha, os irmãos são cancelados e a exceção sobe; se o pai é cancelado, todos os filhos também são. Na prática, ao buscar saldo, limite e risco em paralelo dentro de um <code>coroutineScope</code>, uma falha no antifraude cancela as outras chamadas e nenhuma tarefa fica rodando depois que a resposta foi enviada.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-16-14"><details><summary><span class="lvl p">Pleno</span><span>Corrotinas ou virtual threads: qual você usaria num serviço Spring?</span></summary>
+      <div class="a"><p>As duas permitem muitas operações de I/O sem uma thread do sistema parada para cada uma. Virtual threads vivem na JVM e funcionam com código bloqueante comum, incluindo JDBC e JPA, ligadas por uma propriedade do Spring Boot; são a escolha simples para um serviço MVC com banco relacional. Corrotinas exigem funções <code>suspend</code>, mas trazem concorrência estruturada estável, cancelamento e timeout de primeira classe e integração com o WebFlux. Eu usaria virtual threads como padrão e corrotinas quando o código compõe muitas chamadas paralelas ou o projeto já é reativo.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-16-15"><details><summary><span class="lvl p">Pleno</span><span>Como você testa código Kotlin com funções suspend?</span></summary>
+      <div class="a"><p>Com JUnit 5 e a biblioteca <code>kotlinx-coroutines-test</code>, rodando o teste dentro de <code>runTest</code>, que executa corrotinas e controla o tempo virtual (um <code>delay</code> não espera de verdade). Para mocks uso MockK, com <code>coEvery { cliente.buscar(1) } returns saldo</code> e <code>coVerify</code> para conferir chamadas suspend. Mockito tem dificuldade com classes finais e funções suspend, por isso times Kotlin preferem MockK.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-16-16"><details><summary><span class="lvl p">Pleno</span><span>Como você introduziria Kotlin num sistema Java em produção sem parar o time?</span></summary>
+      <div class="a"><p>Configuro o build para compilar as duas linguagens no mesmo módulo e começo por código de baixo risco: testes novos, DTOs e utilitários; depois, funcionalidades novas. Não reescrevo o que funciona. Para Java consumir Kotlin bem, uso <code>@JvmStatic</code>, <code>@JvmOverloads</code> e evito expor tipos que só fazem sentido em Kotlin. Para Kotlin consumir Java com segurança, anoto a nulidade com JSpecify. E combino com o time um guia de estilo e revisão de código, porque o maior risco é a mistura de estilos.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+  </div>
+</div></section>
+
+<section class="sec" id="fontes"><div class="in">
+  <h2>Fontes para aprofundar</h2>
+  <ol class="src">
+    <li><a href="https://kotlinlang.org/docs/whatsnew24.html">What's new in Kotlin 2.4.0</a> <span>kotlinlang.org. Recursos que viraram estáveis na linha 2.4.</span></li>
+    <li><a href="https://kotlinlang.org/docs/whatsnew2420.html">What's new in Kotlin 2.4.20</a> <span>kotlinlang.org. Versão lançada em setembro de 2026.</span></li>
+    <li><a href="https://kotlinlang.org/docs/null-safety.html">Null safety</a> <span>kotlinlang.org. Os operadores <code>?.</code>, <code>?:</code>, <code>!!</code> e <code>as?</code>.</span></li>
+    <li><a href="https://kotlinlang.org/docs/coroutines-basics.html">Coroutines basics</a> <span>kotlinlang.org. Funções suspend, builders e structured concurrency.</span></li>
+    <li><a href="https://kotlinlang.org/docs/kotlin-spring-plugin.html">Kotlin Spring compiler plugin</a> <span>kotlinlang.org. Anotações abertas pelo kotlin-spring e o plugin kotlin-jpa.</span></li>
+    <li><a href="https://kotlinlang.org/docs/all-open-plugin.html">All-open compiler plugin</a> <span>kotlinlang.org. Por que classes finais precisam ser abertas para frameworks.</span></li>
+    <li><a href="https://spring.io/blog/2025/12/18/next-level-kotlin-support-in-spring-boot-4/">Next level Kotlin support in Spring Boot 4</a> <span>Spring Blog. Kotlin 2.2 como base, JSpecify e propagação de contexto nas corrotinas.</span></li>
+    <li><a href="https://docs.spring.io/spring-boot/4.2/reference/features/kotlin.html">Kotlin Support</a> <span>Referência do Spring Boot 4.2. Requisitos e recursos para Kotlin.</span></li>
+    <li><a href="https://docs.spring.io/spring-framework/reference/languages/kotlin/coroutines.html">Coroutines</a> <span>Referência do Spring Framework. Controllers suspend, Flow e transações.</span></li>
+    <li><a href="https://github.com/Kotlin/kotlinx.coroutines">kotlinx.coroutines</a> <span>JetBrains. Biblioteca de corrotinas (linha 1.11 em 2026).</span></li>
+    <li><a href="https://mockk.io/">MockK</a> <span>Documentação oficial: <code>every</code>, <code>coEvery</code>, <code>verify</code> e mocks relaxados.</span></li>
+    <li><a href="https://docs.oracle.com/en/java/javase/25/core/virtual-threads.html">Virtual Threads</a> <span>Oracle, Java 25. Para comparar com corrotinas.</span></li>
+  </ol>
+</div></section>
+</main>
+
+<nav class="pager" data-current="16"></nav>
+<footer class="foot">Trilha Backend Java · material de estudo. Confira versões e detalhes nas fontes oficiais.</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="trilha.js"></script>
+</body>
+</html>

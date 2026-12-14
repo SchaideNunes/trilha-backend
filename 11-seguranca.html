@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Segurança de código</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="trilha.css">
+</head>
+<body data-mod="11">
+
+<header class="hero">
+  <nav class="line" data-current="11"><a href="index.html">← Trilha</a></nav>
+  <div class="in">
+    <h1>Segurança de código: defesa em camadas, da borda ao banco de dados</h1>
+    <p class="lede">Num banco, uma linha de código que esquece de conferir o dono da conta vira extrato vazado; uma query concatenada vira dinheiro movido. Segurança não é a última etapa do projeto: é como você escreve cada endpoint.</p>
+    <div class="facts">
+      <div><b>~12 h</b><span>de estudo estimado</span></div>
+      <div><b>16</b><span>perguntas de entrevista</span></div>
+      <div><b>OWASP 2025</b><span>a lista atual de riscos</span></div>
+      <div><b>Júnior → Pleno</b><span>nível coberto</span></div>
+    </div>
+    <figure class="pic">
+      <div class="diagram"><div class="scroll">
+        <svg viewBox="0 0 940 372" role="img" aria-label="Seis camadas de defesa por onde passa uma requisição: borda, autenticação, autorização, validação, código e dados, cada uma barrando um tipo de ataque">
+          <defs>
+            <marker id="a11-1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="s-arrow"/></marker>
+            <marker id="a11-2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--coral)"/></marker>
+            <marker id="a11-3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="s-garrow"/></marker>
+          </defs>
+          <text x="40" y="28" class="s-tc">Ataque típico que cada camada barra</text>
+          <g text-anchor="middle" class="s-tc">
+            <text x="110" y="72">força bruta, robôs</text>
+            <text x="260" y="72">token forjado</text>
+            <text x="410" y="72">IDOR: extrato alheio</text>
+            <text x="560" y="72">SSRF, payload ruim</text>
+            <text x="710" y="72">SQL injection</text>
+            <text x="860" y="72">vazamento de CPF</text>
+          </g>
+          <g class="s-rline" marker-end="url(#a11-2)">
+            <path d="M110 84V140"/><path d="M260 84V140"/><path d="M410 84V140"/>
+            <path d="M560 84V140"/><path d="M710 84V140"/><path d="M860 84V140"/>
+          </g>
+          <rect x="40" y="148" width="140" height="150" rx="14" class="s-box"/>
+          <rect x="190" y="148" width="140" height="150" rx="14" class="s-box"/>
+          <rect x="340" y="148" width="140" height="150" rx="14" class="s-hot"/>
+          <rect x="490" y="148" width="140" height="150" rx="14" class="s-box"/>
+          <rect x="640" y="148" width="140" height="150" rx="14" class="s-box"/>
+          <rect x="790" y="148" width="140" height="150" rx="14" class="s-box"/>
+          <g text-anchor="middle">
+            <text x="110" y="182" class="s-tb">Borda</text>
+            <text x="110" y="212" class="s-tm">TLS 1.2+, WAF</text>
+            <text x="110" y="232" class="s-tm">rate limiting</text>
+            <text x="260" y="182" class="s-tb">Autenticação</text>
+            <text x="260" y="212" class="s-tm">OAuth 2.0, OIDC</text>
+            <text x="260" y="232" class="s-tm">JWT assinado</text>
+            <text x="410" y="182" class="s-tb s-ton">Autorização</text>
+            <text x="410" y="212" class="s-t s-ton">escopo do token</text>
+            <text x="410" y="232" class="s-t s-ton">dono do recurso</text>
+            <text x="410" y="276" class="s-t s-ton">risco nº 1 da OWASP</text>
+            <text x="560" y="182" class="s-tb">Validação</text>
+            <text x="560" y="212" class="s-tm">tipos e limites</text>
+            <text x="560" y="232" class="s-tm">allowlist</text>
+            <text x="710" y="182" class="s-tb">Código</text>
+            <text x="710" y="212" class="s-tm">SQL parametrizado</text>
+            <text x="710" y="232" class="s-tm">libs sem CVE</text>
+            <text x="860" y="182" class="s-tb">Dados</text>
+            <text x="860" y="212" class="s-tm">cripto em repouso</text>
+            <text x="860" y="232" class="s-tm">logs mascarados</text>
+          </g>
+          <path d="M20 322H920" class="s-gline" stroke-width="4" marker-end="url(#a11-3)"/>
+          <text x="40" y="354" class="s-t">Requisição legítima atravessa todas as camadas; o atacante precisa vencer só uma que falte.</text>
+        </svg>
+      </div></div>
+      <figcaption>Defesa em profundidade: nenhuma camada sozinha basta. Um JWT válido (autenticação) não prova que o cliente é dono da conta pedida (autorização).</figcaption>
+    </figure>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Seções"><div class="in scroll">
+  <a href="#porque">Por que importa</a>
+  <a href="#conceitos">Conceitos</a>
+  <a href="#identidade">Identidade e tokens</a>
+  <a href="#cadeia">Segredos e cadeia</a>
+  <a href="#exemplos">Exemplos práticos</a>
+  <a href="#armadilhas">Armadilhas</a>
+  <a href="#checklist">Checklist</a>
+  <a href="#perguntas">Perguntas</a>
+  <a href="#aulas">Aulas de universidades</a>
+  <a href="#fontes">Fontes</a>
+</div></nav>
+
+<main>
+<section class="sec" id="porque"><div class="in">
+  <h2>Em banco, segurança é requisito funcional e obrigação regulatória</h2>
+  <div class="split">
+    <div>
+      <p>Bancos são alvo por definição: o dinheiro se move em segundos via PIX e os dados (CPF, saldo, cartão) valem muito. Por isso, além das boas práticas, há regras: a LGPD para dados pessoais, a Resolução CMN 4.893, reforçada pela 5.274 de dezembro de 2025, para a política de segurança cibernética das instituições financeiras, e o PCI DSS para quem lida com dados de cartão.</p>
+      <p>O backend pleno não precisa ser pentester. Precisa <strong>não introduzir vulnerabilidades</strong> (injeção, IDOR, segredos no código), <strong>configurar bem</strong> autenticação e autorização, <strong>ler um relatório</strong> de SAST/SCA e saber priorizar, e <strong>proteger dados</strong> em logs, respostas e banco.</p>
+      <div class="box analogy"><span class="tag">Analogia</span><p>Pense numa agência: a porta giratória é a borda (barra o grosso), o crachá na recepção é a autenticação (quem é você), a regra "só o gerente da conta abre o cofre dela" é a autorização (o que você pode fazer), o detector de metais confere o que entra (validação), e o cofre com câmera e registro é a camada de dados. Crachá válido não abre qualquer cofre.</p></div>
+    </div>
+    <div>
+      <div class="box tip"><span class="tag">Na entrevista</span><p>Diferenciar <strong>autenticação de autorização</strong> com um exemplo de IDOR, explicar <strong>prepared statements</strong>, como <strong>guardar senha</strong> (hash lento com salt, nunca criptografia reversível), as partes de um <strong>JWT</strong> e por que o payload não é segredo, o fluxo <strong>authorization code + PKCE</strong> e onde <strong>SAST, SCA e DAST</strong> entram no pipeline. Citar a OWASP Top 10 mostra repertório.</p></div>
+      <div class="box note"><span class="tag">Anote no caderno</span><ul>
+        <li>Autenticação: quem é você. Autorização: o que você pode fazer <em>neste recurso</em>.</li>
+        <li>Nunca confie no cliente: valide no servidor, sempre.</li>
+        <li>Menor privilégio: cada usuário, serviço e conexão de banco só com o mínimo necessário.</li>
+        <li>Falhe fechado: na dúvida, negue.</li>
+      </ul></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec" id="conceitos"><div class="in">
+  <h2>Conceitos fundamentais: os riscos que mais derrubam aplicações</h2>
+  <p class="kicker">A OWASP (Open Worldwide Application Security Project) publica as listas de referência que todo entrevistador conhece.</p>
+
+  <h3>OWASP Top 10:2025, com exemplos de banco</h3>
+  <p>Oitava edição da lista, a primeira desde 2021, apresentada em novembro de 2025. Destaques: SSRF foi incorporado ao A01, "componentes vulneráveis" virou <strong>falhas na cadeia de suprimentos de software</strong> (A03) e entrou uma categoria nova sobre <strong>tratamento de condições excepcionais</strong> (A10).</p>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Posição</th><th>Categoria</th><th>Como aparece num banco</th></tr></thead>
+    <tbody>
+      <tr><th>A01</th><td>Broken Access Control (controle de acesso quebrado; inclui SSRF)</td><td>Trocar o id na URL e ver o extrato de outra pessoa</td></tr>
+      <tr><th>A02</th><td>Security Misconfiguration (configuração insegura)</td><td><code>/actuator</code> exposto sem autenticação; stack trace na resposta</td></tr>
+      <tr><th>A03</th><td>Software Supply Chain Failures (cadeia de suprimentos)</td><td>Biblioteca com CVE crítica ou pacote malicioso no build</td></tr>
+      <tr><th>A04</th><td>Cryptographic Failures (falhas de criptografia)</td><td>CPF em texto puro no banco; TLS desatualizado</td></tr>
+      <tr><th>A05</th><td>Injection (injeção)</td><td>Busca de transações com SQL concatenado</td></tr>
+      <tr><th>A06</th><td>Insecure Design (design inseguro)</td><td>Fluxo de PIX sem limite noturno nem confirmação para valor alto</td></tr>
+      <tr><th>A07</th><td>Authentication Failures (falhas de autenticação)</td><td>Login sem bloqueio a força bruta; token sem expiração</td></tr>
+      <tr><th>A08</th><td>Software or Data Integrity Failures (integridade)</td><td>Desserializar objeto vindo do cliente; pipeline sem verificação de artefato</td></tr>
+      <tr><th>A09</th><td>Security Logging &amp; Alerting Failures (logs e alertas)</td><td>Ninguém é alertado sobre 10 mil tentativas de login</td></tr>
+      <tr><th>A10</th><td>Mishandling of Exceptional Conditions (condições excepcionais)</td><td>Antifraude dá timeout e o código aprova o PIX por padrão</td></tr>
+    </tbody>
+  </table></div>
+  <div class="box note"><span class="tag">Anote no caderno</span><p>Top 3 de 2025: controle de acesso, configuração e cadeia de suprimentos. A mensagem: hoje se erra mais em <em>quem pode o quê</em>, <em>como está configurado</em> e <em>o que você importou</em> do que no código de criptografia em si.</p></div>
+
+  <h3>Autenticação, autorização e IDOR</h3>
+  <dl class="terms">
+    <dt>Autenticação</dt><dd>Provar identidade: senha + segundo fator, biometria, certificado. Resultado típico numa API: um token de acesso.</dd>
+    <dt>Autorização</dt><dd>Decidir se essa identidade pode executar <em>esta ação</em> neste <em>recurso</em>. Dois níveis: por função ou escopo (pode chamar <code>POST /pix</code>?) e por objeto (esta conta é dele?).</dd>
+    <dt>IDOR / BOLA</dt><dd>Insecure Direct Object Reference, chamado na lista de APIs de Broken Object Level Authorization: o endpoint recebe um id e não confere se o usuário pode acessar aquele objeto. É o risco nº 1 da OWASP API Security Top 10.</dd>
+    <dt>RBAC e ABAC</dt><dd>Controle por papel (gerente, cliente, operador) e por atributos (dono da conta, agência, horário, valor). Bancos costumam combinar os dois.</dd>
+  </dl>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>OWASP API Security Top 10 (2023)</th><th>Em uma frase</th></tr></thead>
+    <tbody>
+      <tr><th>API1 Broken Object Level Authorization</th><td>Não confere se o objeto pedido pertence ao usuário</td></tr>
+      <tr><th>API2 Broken Authentication</th><td>Autenticação falha permite roubar tokens ou se passar por outro</td></tr>
+      <tr><th>API3 Broken Object Property Level Authorization</th><td>Expõe ou deixa alterar campos que não deveria (ex.: <code>limite</code> no JSON)</td></tr>
+      <tr><th>API4 Unrestricted Resource Consumption</th><td>Sem limites de uso: negação de serviço ou custo alto</td></tr>
+      <tr><th>API5 Broken Function Level Authorization</th><td>Usuário comum chama função de administrador</td></tr>
+      <tr><th>API6 Unrestricted Access to Sensitive Business Flows</th><td>Fluxo de negócio aberto a abuso automatizado (ex.: testar milhares de chaves PIX)</td></tr>
+      <tr><th>API7 Server Side Request Forgery</th><td>API busca URL informada pelo usuário sem validar</td></tr>
+      <tr><th>API8 Security Misconfiguration</th><td>Configuração insegura em qualquer parte da pilha</td></tr>
+      <tr><th>API9 Improper Inventory Management</th><td>Versões antigas e endpoints de debug esquecidos no ar</td></tr>
+      <tr><th>API10 Unsafe Consumption of APIs</th><td>Confia demais em dados de APIs de terceiros</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>Injeção, XSS, CSRF e SSRF</h3>
+  <dl class="terms">
+    <dt>SQL injection</dt><dd>Dado do usuário vira parte do comando SQL. Defesa principal: queries parametrizadas (<code>PreparedStatement</code>, parâmetros nomeados no JPA). Para partes que não aceitam parâmetro, como nome de coluna no <code>ORDER BY</code>, use allowlist de valores fixos. Como camada extra: usuário de banco com privilégio mínimo.</dd>
+    <dt>XSS</dt><dd>Cross-site scripting: script injetado roda no navegador de outra pessoa. Defesas: escapar a saída conforme o contexto (o front moderno já faz por padrão), Content-Security-Policy e cookies <code>HttpOnly</code>. No backend, a lição é não devolver HTML montado com dado do usuário.</dd>
+    <dt>CSRF</dt><dd>Cross-site request forgery: outro site faz o navegador da vítima enviar uma requisição que leva os cookies dela. Importa quando a autenticação é por cookie. Defesas: token CSRF e cookie <code>SameSite</code>. APIs que usam <code>Authorization: Bearer</code> sem cookie não são vulneráveis da mesma forma.</dd>
+    <dt>SSRF</dt><dd>Server-side request forgery: a API busca uma URL controlada pelo atacante e acessa a rede interna, como o endpoint de metadados da nuvem (<code>169.254.169.254</code>) que pode expor credenciais. Defesas: allowlist de destinos, bloquear IPs internos, desabilitar redirecionamentos e, na AWS, exigir IMDSv2.</dd>
+  </dl>
+
+  <h3>Senhas e dados: hash, criptografia e encoding</h3>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Técnica</th><th>Reversível?</th><th>Para quê</th><th>Exemplo</th></tr></thead>
+    <tbody>
+      <tr><th>Encoding</th><td class="n">Sim, por qualquer um</td><td>Transporte e formato, não protege nada</td><td>Base64 do payload do JWT</td></tr>
+      <tr><th>Hash rápido</th><td class="y">Não</td><td>Integridade, checksums</td><td>SHA-256 de um arquivo</td></tr>
+      <tr><th>Hash lento de senha</th><td class="y">Não</td><td>Guardar senha: lento de propósito, com salt</td><td>Argon2id, bcrypt</td></tr>
+      <tr><th>Criptografia simétrica</th><td>Sim, com a chave</td><td>Dados em repouso que precisam ser lidos depois</td><td>AES-256-GCM com chave no KMS</td></tr>
+      <tr><th>Criptografia assimétrica</th><td>Sim, com a chave privada</td><td>Troca de chaves, assinaturas</td><td>RSA, ECDSA (assinatura de JWT RS256/ES256)</td></tr>
+    </tbody>
+  </table></div>
+  <p>Recomendação atual da OWASP para senhas: <strong>Argon2id</strong> (mínimo 19 MiB de memória, 2 iterações, paralelismo 1). Sem Argon2id, scrypt; <strong>bcrypt</strong> em sistemas legados, com custo 10 ou mais e senha limitada a 72 bytes; PBKDF2 com HMAC-SHA-256 e 600.000 iterações quando houver exigência FIPS-140. Salt único por senha é obrigatório; as bibliotecas geram sozinhas.</p>
+  <div class="box analogy"><span class="tag">Analogia</span><p>Hash de senha é como moer café: dá para conferir se dois grãos viram o mesmo pó, mas não dá para remontar o grão. O salt é um tempero diferente em cada pacote, para que duas pessoas com a mesma senha não tenham o mesmo pó. O hash lento é um moedor manual: chato para você uma vez, impraticável para quem quer testar bilhões de senhas.</p></div>
+
+  <h3>Logs sem dados sensíveis</h3>
+  <p>Logs vão para muitos sistemas e pessoas. CPF, cartão, senha, token e saldo não devem aparecer em texto puro. O PCI DSS limita a exibição do número do cartão a, no máximo, BIN e os 4 últimos dígitos para quem não tem necessidade de negócio; a LGPD exige minimização.</p>
+  <div class="code"><div class="code-h"><span>Java</span><button type="button">Copiar</button></div><pre><code class="language-java">public final class Mascara {
+    // "123.456.789-09" vira "***.456.789-**"
+    public static String cpf(String cpf) {
+        String d = cpf == null ? "" : cpf.replaceAll("\\D", "");
+        if (d.length() != 11) return "***";
+        return "***." + d.substring(3, 6) + "." + d.substring(6, 9) + "-**";
+    }
+
+    // mostra só os 4 últimos dígitos do cartão
+    public static String cartao(String pan) {
+        String d = pan == null ? "" : pan.replaceAll("\\D", "");
+        return d.length() &lt; 4 ? "****" : "**** **** **** " + d.substring(d.length() - 4);
+    }
+}
+
+log.info("PIX enviado endToEndId={} pagador={}", e2eId, Mascara.cpf(cpfPagador));</code></pre></div>
+
+  <h3>Rate limiting, menor privilégio e modelagem de ameaças</h3>
+  <dl class="terms">
+    <dt>Rate limiting</dt><dd>Limita requisições por cliente, IP ou token numa janela (algoritmos como token bucket). Fica no API Gateway ou WAF e, para regras de negócio, na aplicação. Responde <code>429 Too Many Requests</code> com <code>Retry-After</code>. Protege login (força bruta) e fluxos sensíveis como consulta de chave PIX.</dd>
+    <dt>Menor privilégio</dt><dd>Usuário do banco da aplicação sem <code>DROP</code> nem acesso a outros schemas; role IAM só com as ações e recursos usados; token com o escopo mínimo.</dd>
+    <dt>Threat modeling</dt><dd>Antes de construir, perguntar "o que pode dar errado?" para cada fluxo. O STRIDE é um roteiro prático.</dd>
+  </dl>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>STRIDE</th><th>Ameaça</th><th>Defesa típica</th></tr></thead>
+    <tbody>
+      <tr><th>Spoofing</th><td>Fingir ser outro usuário ou serviço</td><td>Autenticação forte, MFA, mTLS entre serviços</td></tr>
+      <tr><th>Tampering</th><td>Alterar dados em trânsito ou em repouso</td><td>TLS, assinaturas, controle de integridade</td></tr>
+      <tr><th>Repudiation</th><td>Negar ter feito uma operação</td><td>Trilha de auditoria imutável</td></tr>
+      <tr><th>Information disclosure</th><td>Vazar dados</td><td>Autorização por objeto, criptografia, mascaramento</td></tr>
+      <tr><th>Denial of service</th><td>Derrubar o serviço</td><td>Rate limit, timeouts, limites de payload</td></tr>
+      <tr><th>Elevation of privilege</th><td>Ganhar permissões indevidas</td><td>Autorização por função, menor privilégio</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>O que a regulação pede (e o que isso significa no seu código)</h3>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Norma</th><th>Escopo</th><th>Impacto para o dev</th></tr></thead>
+    <tbody>
+      <tr><th>LGPD (Lei 13.709/2018)</th><td>Dados pessoais de qualquer titular</td><td>Minimizar dados coletados e logados, base legal, atender direitos do titular. Incidente com risco relevante deve ser comunicado à ANPD em 3 dias úteis (Resolução CD/ANPD 15/2024). Multa de até 2% do faturamento, limitada a R$ 50 milhões por infração.</td></tr>
+      <tr><th>Resolução CMN 4.893/2021, alterada pela 5.274/2025</th><td>Instituições financeiras autorizadas pelo Banco Central</td><td>Política de segurança cibernética com controles mínimos (autenticação, criptografia, prevenção e detecção de intrusão, entre outros), gestão de incidentes e regras para contratar nuvem. Prazo de adequação às mudanças: 1º de março de 2026. Para instituições de pagamento, a norma equivalente é a Resolução BCB 85, alterada pela BCB 538/2025.</td></tr>
+      <tr><th>PCI DSS v4.0.1</th><td>Quem armazena, processa ou transmite dados de cartão</td><td>Versão única vigente desde 31/12/2024; os requisitos antes "futuros" valem desde 31/03/2025. Mascarar número do cartão, criptografar, MFA, revisão de código e gestão de vulnerabilidades.</td></tr>
+    </tbody>
+  </table></div>
+</div></section>
+
+<section class="sec" id="identidade"><div class="in">
+  <h2>Identidade e tokens: OAuth 2.0, OpenID Connect e JWT</h2>
+  <p class="kicker">OAuth 2.0 trata de autorização delegada (o app acessar a API em seu nome). OpenID Connect adiciona identidade (quem é o usuário) por cima do OAuth.</p>
+
+  <h3>Papéis do OAuth 2.0</h3>
+  <dl class="terms">
+    <dt>Resource owner</dt><dd>O dono dos dados: o cliente do banco.</dd>
+    <dt>Client</dt><dd>A aplicação que quer acessar: app mobile, internet banking, outro serviço. <em>Público</em> se não consegue guardar segredo (app, SPA); <em>confidencial</em> se roda em servidor.</dd>
+    <dt>Authorization server</dt><dd>Autentica o usuário e emite tokens: Keycloak, Amazon Cognito, Okta, um IdP interno.</dd>
+    <dt>Resource server</dt><dd>A API protegida, como a de contas, que valida o token a cada requisição. É o papel do seu Spring Boot.</dd>
+    <dt>Access token</dt><dd>Credencial de curta duração enviada em <code>Authorization: Bearer</code>. Frequentemente um JWT.</dd>
+    <dt>Refresh token</dt><dd>Credencial de longa duração para obter novos access tokens sem novo login. Para clientes públicos, deve ser rotacionado ou vinculado ao remetente.</dd>
+    <dt>ID token (OIDC)</dt><dd>JWT que diz quem é o usuário para o <em>cliente</em>. Não deve ser usado para chamar APIs.</dd>
+  </dl>
+
+  <h3>Authorization code com PKCE, passo a passo</h3>
+  <figure class="diagram"><div class="scroll">
+    <svg viewBox="0 0 960 480" role="img" aria-label="Diagrama de sequência do fluxo authorization code com PKCE entre app, servidor de autorização e API">
+      <defs><marker id="a11-4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="s-arrow"/></marker></defs>
+      <rect x="40" y="14" width="220" height="52" rx="10" class="s-box"/>
+      <text x="150" y="36" text-anchor="middle" class="s-tb">App do banco</text>
+      <text x="150" y="56" text-anchor="middle" class="s-tm">cliente público</text>
+      <rect x="370" y="14" width="220" height="52" rx="10" class="s-hot"/>
+      <text x="480" y="36" text-anchor="middle" class="s-tb s-ton">Servidor de autorização</text>
+      <text x="480" y="56" text-anchor="middle" class="s-t s-ton">emite os tokens</text>
+      <rect x="700" y="14" width="220" height="52" rx="10" class="s-box"/>
+      <text x="810" y="36" text-anchor="middle" class="s-tb">API de contas</text>
+      <text x="810" y="56" text-anchor="middle" class="s-tm">resource server</text>
+      <path d="M150 66V470M480 66V470M810 66V470" class="s-line s-dash"/>
+      <rect x="20" y="78" width="260" height="34" rx="8" class="s-mist"/>
+      <text x="150" y="100" text-anchor="middle" class="s-t">gera code_verifier e challenge</text>
+      <path d="M150 138H476" class="s-line" marker-end="url(#a11-4)"/>
+      <text x="315" y="130" text-anchor="middle" class="s-t">1. /authorize + code_challenge</text>
+      <rect x="340" y="152" width="280" height="34" rx="8" class="s-mist"/>
+      <text x="480" y="174" text-anchor="middle" class="s-t">2. login, MFA e consentimento</text>
+      <path d="M480 218H154" class="s-line" marker-end="url(#a11-4)"/>
+      <text x="315" y="210" text-anchor="middle" class="s-t">3. redirect com code</text>
+      <path d="M150 258H476" class="s-line" marker-end="url(#a11-4)"/>
+      <text x="315" y="250" text-anchor="middle" class="s-t">4. /token + code + code_verifier</text>
+      <rect x="320" y="272" width="320" height="34" rx="8" class="s-mist"/>
+      <text x="480" y="294" text-anchor="middle" class="s-t">5. SHA-256(verifier) = challenge?</text>
+      <path d="M480 338H154" class="s-line" marker-end="url(#a11-4)"/>
+      <text x="315" y="330" text-anchor="middle" class="s-t">6. access + refresh + id token</text>
+      <path d="M150 382H806" class="s-gline" marker-end="url(#a11-4)"/>
+      <text x="315" y="374" text-anchor="middle" class="s-t">7. Authorization: Bearer token</text>
+      <rect x="660" y="400" width="290" height="52" rx="8" class="s-mist"/>
+      <text x="805" y="422" text-anchor="middle" class="s-t">8. valida assinatura, iss,</text>
+      <text x="805" y="442" text-anchor="middle" class="s-t">aud, exp e escopo</text>
+    </svg>
+  </div><figcaption>O PKCE prova que quem troca o code pelo token é o mesmo app que iniciou o login: um code interceptado sozinho não serve, porque falta o code_verifier, que nunca saiu do app.</figcaption></figure>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Fluxo</th><th>Quando usar</th><th>Status (RFC 9700, jan/2025)</th></tr></thead>
+    <tbody>
+      <tr><th>Authorization code + PKCE</th><td>Usuário presente: app, internet banking, SPA</td><td class="y">Recomendado; PKCE obrigatório para clientes públicos</td></tr>
+      <tr><th>Client credentials</th><td>Serviço chamando serviço, sem usuário (ex.: pix-api chamando antifraude)</td><td class="y">Adequado para máquina a máquina</td></tr>
+      <tr><th>Implicit</th><td>Antigo, token direto na URL</td><td class="n">Não deve ser usado</td></tr>
+      <tr><th>Resource owner password</th><td>App recebe a senha do usuário</td><td class="n">Não pode ser usado</td></tr>
+    </tbody>
+  </table></div>
+  <p>A mesma RFC recomenda tokens vinculados ao remetente (<em>sender-constrained</em>) com <strong>mTLS</strong> (RFC 8705) ou <strong>DPoP</strong> (RFC 9449), para que um token roubado não funcione em outra máquina, e exige comparação exata de redirect URI.</p>
+
+  <h3>Anatomia de um JWT</h3>
+  <div class="flow">
+    <div class="node"><b>Header</b><small><code>alg</code> (RS256, ES256), <code>typ</code>, <code>kid</code> (qual chave assinou)</small></div>
+    <div class="arr"><span>.</span></div>
+    <div class="node hot"><b>Payload (claims)</b><small><code>iss</code> emissor, <code>sub</code> usuário, <code>aud</code> API destino, <code>exp</code>, <code>iat</code>, <code>scope</code></small></div>
+    <div class="arr"><span>.</span></div>
+    <div class="node"><b>Signature</b><small>Assinatura de header + payload com a chave privada do emissor</small></div>
+  </div>
+  <div class="code"><div class="code-h"><span>JSON · payload decodificado</span><button type="button">Copiar</button></div><pre><code class="language-json">{
+  "iss": "https://auth.banco.example/realms/clientes",
+  "sub": "cli_8f2a91",
+  "aud": "api-contas",
+  "scope": "contas:read pix:write",
+  "iat": 1764943200,
+  "exp": 1764943500
+}</code></pre></div>
+  <div class="box warn"><span class="tag">Payload não é segredo</span><p>As três partes são só Base64URL: qualquer um decodifica. A assinatura garante que ninguém <em>alterou</em>, não que ninguém <em>leu</em>. Nunca coloque CPF, saldo ou dados sensíveis no token.</p></div>
+  <dl class="terms">
+    <dt>Validação obrigatória</dt><dd>Assinatura com a chave pública do emissor (JWKS), algoritmo esperado fixo, <code>iss</code>, <code>aud</code>, <code>exp</code> e <code>nbf</code>. O Spring Security valida assinatura, <code>exp</code>, <code>nbf</code> e <code>iss</code>; <code>aud</code> precisa ser configurado.</dd>
+    <dt><code>alg: none</code> e confusão de algoritmo</dt><dd>Aceitar token sem assinatura, ou um token HS256 assinado com a chave <em>pública</em> RSA como segredo. Defesa: fixar o algoritmo e o tipo de chave esperados.</dd>
+    <dt>Revogação</dt><dd>JWT é autocontido e vale até expirar. Use access token curto (minutos), refresh token rotacionado e, se preciso, lista de bloqueio por <code>jti</code> ou introspecção no servidor de autorização.</dd>
+    <dt>Armazenamento no front</dt><dd><code>localStorage</code> é legível por qualquer script, então um XSS rouba o token. Cookie <code>HttpOnly</code>, <code>Secure</code> e <code>SameSite</code> resiste a XSS mas exige defesa contra CSRF. Em apps mobile, use o armazenamento seguro do sistema.</dd>
+  </dl>
+</div></section>
+
+<section class="sec" id="cadeia"><div class="in">
+  <h2>Segredos, criptografia e a cadeia de software</h2>
+
+  <h3>Gestão de segredos</h3>
+  <dl class="terms">
+    <dt>Onde não guardar</dt><dd>Código, <code>application.yml</code> versionado, imagem Docker, variável impressa em log, ticket ou chat.</dd>
+    <dt>Onde guardar</dt><dd>Cofre de segredos: AWS Secrets Manager, Parameter Store (SecureString), HashiCorp Vault. A aplicação lê na inicialização ou via integração (Spring Cloud AWS, Vault), com permissão IAM mínima.</dd>
+    <dt>Rotação</dt><dd>Trocar segredos periodicamente e imediatamente após suspeita. Credenciais dinâmicas (Vault gerando usuário de banco temporário) eliminam segredo de longa duração.</dd>
+    <dt>Vazou no Git?</dt><dd>Considere comprometido: revogue e rotacione primeiro. Reescrever o histórico não basta, porque clones e forks já têm a cópia.</dd>
+  </dl>
+
+  <h3>Criptografia em trânsito e em repouso</h3>
+  <dl class="terms">
+    <dt>Em trânsito</dt><dd>TLS 1.2 ou 1.3 em toda conexão, inclusive interna (serviço a serviço, banco de dados). mTLS quando os dois lados precisam se autenticar por certificado.</dd>
+    <dt>Em repouso</dt><dd>Disco e banco criptografados (ex.: RDS com KMS). Para campos muito sensíveis, criptografia na aplicação.</dd>
+    <dt>Envelope encryption</dt><dd>Os dados são cifrados com uma chave de dados; essa chave é cifrada por uma chave mestra no KMS, que nunca sai do KMS. Permite rotacionar e auditar o uso da chave mestra.</dd>
+    <dt>Não invente criptografia</dt><dd>Use bibliotecas consolidadas e modos autenticados (AES-GCM). Nada de algoritmo próprio, MD5 ou SHA-1 para senha, ECB ou IV fixo.</dd>
+  </dl>
+
+  <h3>Cadeia de suprimentos: SAST, SCA, DAST e secret scanning no pipeline</h3>
+  <div class="flow">
+    <div class="node"><b>Commit</b><small>secret scanning (gitleaks, GitHub)</small></div>
+    <div class="arr"><span>→</span></div>
+    <div class="node"><b>SAST</b><small>análise do código-fonte: Semgrep, SonarQube, CodeQL</small></div>
+    <div class="arr"><span>→</span></div>
+    <div class="node hot"><b>SCA</b><small>dependências com CVE: Dependabot, OWASP Dependency-Check, Snyk; SBOM</small></div>
+    <div class="arr"><span>→</span></div>
+    <div class="node"><b>Imagem</b><small>scan do container: Trivy, ECR scanning</small></div>
+    <div class="arr"><span>→</span></div>
+    <div class="node"><b>DAST</b><small>ataque à app rodando em homologação: OWASP ZAP</small></div>
+  </div>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Tipo</th><th>Analisa</th><th>Encontra bem</th><th>Limitação</th></tr></thead>
+    <tbody>
+      <tr><th>SAST</th><td>Código-fonte, sem executar</td><td>SQL concatenado, uso de API insegura, segredo hardcoded</td><td>Falsos positivos; não vê configuração em runtime</td></tr>
+      <tr><th>SCA</th><td>Dependências e versões</td><td>Bibliotecas com CVE conhecida, licenças</td><td>Só vulnerabilidades já publicadas</td></tr>
+      <tr><th>DAST</th><td>Aplicação rodando, de fora</td><td>Cabeçalhos faltando, injeção, configuração exposta</td><td>Precisa de ambiente; cobertura depende dos fluxos exercitados</td></tr>
+      <tr><th>Secret scanning</th><td>Commits e histórico</td><td>Chaves de API, senhas, tokens</td><td>Não ajuda se o segredo já foi usado por terceiros</td></tr>
+    </tbody>
+  </table></div>
+  <div class="box analogy"><span class="tag">Analogia</span><p>SAST é revisar a planta do prédio; SCA é conferir se o lote de cimento comprado não está na lista de recall; DAST é contratar alguém para tentar arrombar o prédio pronto.</p></div>
+</div></section>
+
+<section class="sec tint" id="exemplos"><div class="in">
+  <h2>Exemplos práticos: corrigindo o que mais aparece em code review</h2>
+
+  <div class="example">
+    <h3>Exemplo 1: API de contas como resource server JWT no Spring Security</h3>
+    <ol class="steps">
+      <li><h4>Adicionar o starter</h4>
+        <div class="code"><div class="code-h"><span>pom.xml</span><button type="button">Copiar</button></div><pre><code class="language-xml">&lt;dependency&gt;
+  &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+  &lt;artifactId&gt;spring-boot-starter-oauth2-resource-server&lt;/artifactId&gt;
+&lt;/dependency&gt;</code></pre></div>
+      </li>
+      <li><h4>Apontar o emissor e a audiência</h4>
+        <p>Com o <code>issuer-uri</code>, o Spring descobre o endpoint de chaves (JWKS) e valida assinatura, <code>exp</code>, <code>nbf</code> e <code>iss</code>. A audiência não é validada por padrão: configure.</p>
+        <div class="code"><div class="code-h"><span>application.yml</span><button type="button">Copiar</button></div><pre><code class="language-yaml">spring:
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: https://auth.banco.example/realms/clientes
+          audiences: api-contas</code></pre></div>
+      </li>
+      <li><h4>Regras por escopo e API sem sessão</h4>
+        <div class="code"><div class="code-h"><span>Java</span><button type="button">Copiar</button></div><pre><code class="language-java">@Configuration
+@EnableWebSecurity
+@EnableMethodSecurity
+public class SegurancaConfig {
+
+    @Bean
+    SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+        http
+            .authorizeHttpRequests(auth -&gt; auth
+                .requestMatchers("/actuator/health").permitAll()
+                .requestMatchers(HttpMethod.POST, "/pix/**").hasAuthority("SCOPE_pix:write")
+                .requestMatchers(HttpMethod.GET, "/contas/**").hasAuthority("SCOPE_contas:read")
+                .anyRequest().denyAll())                 // falhe fechado
+            .oauth2ResourceServer(o -&gt; o.jwt(Customizer.withDefaults()))
+            .sessionManagement(s -&gt; s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+            // CSRF desligado SÓ porque a API usa Bearer token e não cookie de sessão
+            .csrf(csrf -&gt; csrf.disable());
+        return http.build();
+    }
+}</code></pre></div>
+        <p>O claim <code>scope: "contas:read pix:write"</code> vira as authorities <code>SCOPE_contas:read</code> e <code>SCOPE_pix:write</code>. Em métodos, use <code>@PreAuthorize("hasAuthority('SCOPE_pix:write')")</code>.</p>
+      </li>
+      <li><h4>Testar o que deve ser negado</h4>
+        <p>Testes com token sem escopo esperando 403, sem token esperando 401 e token expirado esperando 401. Testar só o caminho feliz não prova nada sobre segurança.</p>
+      </li>
+    </ol>
+  </div>
+
+  <div class="example">
+    <h3>Exemplo 2: corrigir um IDOR no extrato</h3>
+    <ol class="steps">
+      <li><h4>Reconhecer o código vulnerável</h4>
+        <div class="code"><div class="code-h"><span>Java · vulnerável</span><button type="button">Copiar</button></div><pre><code class="language-java">@GetMapping("/contas/{contaId}/extrato")
+public Extrato extrato(@PathVariable Long contaId) {
+    // qualquer cliente autenticado lê o extrato de QUALQUER conta
+    return extratoService.buscar(contaId);
+}</code></pre></div>
+      </li>
+      <li><h4>Amarrar o recurso ao dono, vindo do token</h4>
+        <div class="code"><div class="code-h"><span>Java · corrigido</span><button type="button">Copiar</button></div><pre><code class="language-java">@GetMapping("/contas/{contaId}/extrato")
+public Extrato extrato(@PathVariable UUID contaId, @AuthenticationPrincipal Jwt jwt) {
+    String clienteId = jwt.getSubject();   // identidade vem do token, nunca do corpo ou da URL
+    Conta conta = contaRepository.findByIdAndTitularId(contaId, clienteId)
+            .orElseThrow(() -&gt; new ResponseStatusException(HttpStatus.NOT_FOUND));
+    return extratoService.buscar(conta);
+}</code></pre></div>
+        <p>Devolver 404 em vez de 403 evita confirmar que a conta existe. Ids aleatórios (UUID) dificultam adivinhar, mas são camada extra: a checagem de dono é o que resolve.</p>
+      </li>
+      <li><h4>Escrever o teste do atacante</h4>
+        <p>Teste de integração: cliente A autenticado pede o extrato da conta do cliente B e deve receber 404. Esse teste fica para sempre e pega regressões.</p>
+      </li>
+    </ol>
+  </div>
+
+  <div class="example">
+    <h3>Exemplo 3: eliminar SQL injection na busca de transações</h3>
+    <ol class="steps">
+      <li><h4>O problema</h4>
+        <div class="code"><div class="code-h"><span>Java · vulnerável</span><button type="button">Copiar</button></div><pre><code class="language-java">// termo = "x' OR '1'='1" devolve transações de todo mundo
+String sql = "SELECT id, valor, descricao FROM transacoes WHERE conta_id = " + contaId
+           + " AND descricao LIKE '%" + termo + "%' ORDER BY " + ordenarPor;</code></pre></div>
+      </li>
+      <li><h4>Parâmetros para valores, allowlist para estrutura</h4>
+        <div class="code"><div class="code-h"><span>Java · corrigido</span><button type="button">Copiar</button></div><pre><code class="language-java">private static final Map&lt;String, String&gt; ORDENACAO =
+        Map.of("data", "criado_em", "valor", "valor");
+
+public List&lt;Transacao&gt; buscar(UUID contaId, String termo, String ordenarPor) {
+    String coluna = ORDENACAO.getOrDefault(ordenarPor, "criado_em"); // nunca o texto do usuário
+    String sql = "SELECT id, valor, descricao FROM transacoes "
+               + "WHERE conta_id = ? AND descricao LIKE ? ORDER BY " + coluna;
+    return jdbc.query(sql, transacaoMapper, contaId, "%" + termo + "%");
+}</code></pre></div>
+      </li>
+      <li><h4>No JPA, a mesma regra</h4>
+        <div class="code"><div class="code-h"><span>Java · Spring Data JPA</span><button type="button">Copiar</button></div><pre><code class="language-java">@Query("select t from Transacao t where t.conta.id = :contaId "
+     + "and t.descricao like concat('%', :termo, '%')")
+List&lt;Transacao&gt; buscar(@Param("contaId") UUID contaId, @Param("termo") String termo);</code></pre></div>
+        <p>JPQL e queries nativas montadas com concatenação continuam vulneráveis. ORM não é vacina.</p>
+      </li>
+    </ol>
+  </div>
+
+  <div class="example">
+    <h3>Exemplo 4: senhas, segredos e dependências no pipeline</h3>
+    <ol class="steps">
+      <li><h4>Hash de senha com o encoder do Spring Security</h4>
+        <div class="code"><div class="code-h"><span>Java</span><button type="button">Copiar</button></div><pre><code class="language-java">@Bean
+PasswordEncoder passwordEncoder() {
+    // grava "{bcrypt}$2a$10$..." e permite migrar de algoritmo no futuro
+    return PasswordEncoderFactories.createDelegatingPasswordEncoder();
+}
+
+// cadastro: encoder.encode(senha)   login: encoder.matches(senhaDigitada, hashSalvo)</code></pre></div>
+      </li>
+      <li><h4>Segredo fora do repositório</h4>
+        <div class="code"><div class="code-h"><span>application.yml</span><button type="button">Copiar</button></div><pre><code class="language-yaml">spring:
+  datasource:
+    url: jdbc:postgresql://contas-db:5432/contas
+    username: ${DB_USER}        # injetado pelo cofre de segredos
+    password: ${DB_PASSWORD}    # nunca o valor real no Git</code></pre></div>
+      </li>
+      <li><h4>Atualização automática de dependências</h4>
+        <div class="code"><div class="code-h"><span>.github/dependabot.yml</span><button type="button">Copiar</button></div><pre><code class="language-yaml">version: 2
+updates:
+  - package-ecosystem: "maven"
+    directory: "/"
+    schedule:
+      interval: "weekly"</code></pre></div>
+      </li>
+      <li><h4>Quebrar o build com CVE grave</h4>
+        <div class="code"><div class="code-h"><span>Shell</span><button type="button">Copiar</button></div><pre><code class="language-bash"># falha o pipeline se alguma dependência tiver CVSS 7 ou maior
+mvn org.owasp:dependency-check-maven:check -DfailBuildOnCVSS=7</code></pre></div>
+        <p>Ao ler o relatório, priorize por severidade <em>e</em> por alcance: a função vulnerável é usada? Está exposta à internet? Atualize a versão; se não houver correção, documente a mitigação.</p>
+      </li>
+    </ol>
+  </div>
+</div></section>
+
+<section class="sec" id="armadilhas"><div class="in">
+  <h2>Armadilhas que viram incidente</h2>
+  <div class="box warn"><span class="tag">Confiar no id que vem da requisição</span><p>Pegar <code>clienteId</code> do corpo ou da URL para decidir de quem é a conta. A identidade vem do token validado; o id do recurso é sempre conferido contra ela.</p></div>
+  <div class="box warn"><span class="tag">Falhar aberto</span><p><code>catch (Exception e) { return true; }</code> no antifraude ou na checagem de limite. Em erro ou timeout, a decisão segura é negar ou mandar para análise, nunca aprovar. É exatamente o novo A10 da OWASP.</p></div>
+  <div class="box warn"><span class="tag">Expor detalhes em erros</span><p>Stack trace, SQL ou versão de biblioteca na resposta ajudam o atacante. Use <code>@RestControllerAdvice</code> com mensagens genéricas para o cliente e o detalhe só no log (sem dados sensíveis).</p></div>
+  <div class="box warn"><span class="tag">Actuator e Swagger abertos</span><p><code>/actuator/env</code>, <code>/actuator/heapdump</code> ou a UI do Swagger públicos em produção vazam configuração e até segredos da memória. Exponha só <code>health</code> e proteja o resto.</p></div>
+  <div class="box warn"><span class="tag">Mass assignment</span><p>Fazer bind do JSON direto na entidade JPA deixa o cliente mandar <code>"limite": 1000000</code>. Use DTOs de entrada com apenas os campos permitidos (API3 da OWASP).</p></div>
+  <div class="box warn"><span class="tag">Token eterno no localStorage</span><p>Access token de horas ou dias guardado onde qualquer script lê. Tokens curtos, refresh rotacionado e armazenamento adequado.</p></div>
+</div></section>
+
+<section class="sec" id="checklist"><div class="in">
+  <h2>O que dominar antes da entrevista</h2>
+  <ul class="check">
+    <li>Explicar autenticação x autorização com um exemplo de IDOR.</li>
+    <li>Citar pelo menos 5 itens da OWASP Top 10:2025 e o que mudou.</li>
+    <li>Escrever uma query parametrizada em JDBC e em JPA.</li>
+    <li>Explicar como guardar senha (Argon2id/bcrypt, salt) e por que não criptografar.</li>
+    <li>Diferenciar encoding, hash e criptografia.</li>
+    <li>Descrever as três partes de um JWT e o que validar.</li>
+    <li>Desenhar o fluxo authorization code + PKCE e explicar client credentials.</li>
+    <li>Configurar um resource server JWT no Spring Security.</li>
+    <li>Explicar XSS, CSRF e SSRF e quando cada um importa para uma API.</li>
+    <li>Explicar onde SAST, SCA, DAST e secret scanning entram no pipeline.</li>
+    <li>Mascarar CPF e cartão em logs e justificar com LGPD e PCI DSS.</li>
+    <li>Saber o que fazer se um segredo vazar no Git.</li>
+  </ul>
+</div></section>
+
+<section class="sec tint" id="perguntas"><div class="in">
+  <h2>Perguntas para saber responder</h2>
+  <p class="kicker">Tente responder em voz alta antes de abrir. Marque "Sei responder" quando conseguir explicar sem olhar.</p>
+  <div class="qbar">
+    <div class="qmeter"><div class="track"><div class="fill"></div></div><p>0 de 0</p></div>
+    <button class="btn pri" id="q-random" type="button">Sortear uma pergunta</button>
+    <button class="btn" id="q-all" type="button">Abrir todas as respostas</button>
+    <button class="btn" id="q-reset" type="button">Zerar</button>
+  </div>
+  <div class="qlist">
+    <div class="q" id="q-11-1">
+      <details><summary><span class="lvl">Júnior</span><span>Qual a diferença entre autenticação e autorização?</span></summary>
+        <div class="a"><p>Autenticação confirma quem é o usuário, por senha com MFA, biometria ou certificado, e numa API resulta num token. Autorização decide se essa identidade pode fazer determinada ação em determinado recurso. Um cliente autenticado pode chamar <code>GET /contas/{id}/extrato</code>, mas só deve ver as contas das quais é titular. Ter um token válido não autoriza tudo: a falta da checagem por objeto é o IDOR, risco número 1.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-11-2">
+      <details><summary><span class="lvl">Júnior</span><span>O que é SQL injection e como evitar em Java?</span></summary>
+        <div class="a"><p>É quando dado do usuário é concatenado ao SQL e passa a fazer parte do comando, permitindo ler ou alterar dados indevidos. A defesa principal é query parametrizada: <code>PreparedStatement</code> com <code>?</code>, parâmetros do <code>JdbcTemplate</code> ou parâmetros nomeados no JPA, onde o banco trata o valor sempre como dado. Para partes que não aceitam parâmetro, como coluna do <code>ORDER BY</code>, uso allowlist mapeando a escolha do usuário para valores fixos. Como camada extra, o usuário do banco tem privilégio mínimo.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-11-3">
+      <details><summary><span class="lvl">Júnior</span><span>Como você armazena senhas de usuários?</span></summary>
+        <div class="a"><p>Com hash lento e próprio para senha, com salt único por usuário: Argon2id é a recomendação atual da OWASP, e bcrypt é aceitável em sistemas existentes. Nunca texto puro, hash rápido como SHA-256 sozinho ou criptografia reversível, porque quem obtém a chave obtém todas as senhas. No Spring uso o <code>DelegatingPasswordEncoder</code>, que grava o algoritmo junto do hash e permite migrar no futuro. No login comparo com <code>matches</code>, nunca descriptografo.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-11-4">
+      <details><summary><span class="lvl">Júnior</span><span>Qual a diferença entre encoding, hash e criptografia?</span></summary>
+        <div class="a"><p>Encoding muda o formato para transporte e qualquer um reverte, como Base64; não protege nada. Hash é uma função de mão única que gera um resumo fixo, usada para integridade ou, na versão lenta com salt, para senhas. Criptografia é reversível com a chave certa e protege confidencialidade: simétrica (AES) para dados, assimétrica (RSA, ECDSA) para troca de chaves e assinaturas. O payload de um JWT é encoding, não criptografia.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-11-5">
+      <details><summary><span class="lvl">Júnior</span><span>Quais são as partes de um JWT? O payload é seguro?</span></summary>
+        <div class="a"><p>Header (algoritmo e id da chave), payload com claims (<code>iss</code>, <code>sub</code>, <code>aud</code>, <code>exp</code>, escopos) e assinatura, separados por ponto e codificados em Base64URL. A assinatura garante integridade: se alguém mudar o payload, a validação falha. Mas o payload é legível por qualquer um, então não pode carregar dados sensíveis. Ao validar, confiro assinatura com a chave do emissor, algoritmo esperado, <code>iss</code>, <code>aud</code> e expiração.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-11-6">
+      <details><summary><span class="lvl">Júnior</span><span>O que é IDOR? Dê um exemplo bancário e a correção.</span></summary>
+        <div class="a"><p>Insecure Direct Object Reference: o endpoint recebe o id de um objeto e não verifica se o usuário pode acessá-lo. Exemplo: <code>GET /contas/1002/extrato</code> devolve o extrato para qualquer cliente logado que troque o número. A correção é buscar o recurso já filtrando pelo dono vindo do token, como <code>findByIdAndTitularId(contaId, jwt.getSubject())</code>, e devolver 404 se não for dele. Complemento com um teste de integração em que o cliente A tenta acessar a conta do cliente B.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-11-7">
+      <details><summary><span class="lvl p">Pleno</span><span>XSS e CSRF: qual a diferença e quando o CSRF importa numa API REST?</span></summary>
+        <div class="a"><p>XSS injeta script que roda no navegador da vítima e pode roubar dados ou tokens acessíveis por JavaScript; defende-se escapando a saída, com CSP e cookies <code>HttpOnly</code>. CSRF faz o navegador da vítima enviar, a partir de outro site, uma requisição que carrega automaticamente os cookies dela. Por isso o CSRF importa quando a autenticação é por cookie de sessão; aí uso token CSRF e <code>SameSite</code>. Uma API stateless que recebe <code>Authorization: Bearer</code> e não usa cookie não é alvo do mesmo jeito, e por isso é comum desabilitar a proteção CSRF nela, conscientemente.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-11-8">
+      <details><summary><span class="lvl p">Pleno</span><span>Explique o fluxo authorization code com PKCE e por que ele existe.</span></summary>
+        <div class="a"><p>O app gera um <code>code_verifier</code> aleatório e envia ao servidor de autorização só o hash dele (<code>code_challenge</code>, método S256). O usuário faz login e consente no próprio servidor de autorização, que redireciona o app com um código de uso único. O app troca esse código por tokens enviando o <code>code_verifier</code>, e o servidor confere se o hash bate. Assim, um código interceptado no redirect não serve para nada. A RFC 9700 exige PKCE para clientes públicos e recomenda para os confidenciais; o fluxo implicit e o de senha não devem ser usados.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-11-9">
+      <details><summary><span class="lvl p">Pleno</span><span>Como autenticar a comunicação entre microsserviços?</span></summary>
+        <div class="a"><p>Sem usuário envolvido, uso o fluxo client credentials: o serviço se autentica no servidor de autorização com credencial própria e recebe um token com escopos mínimos, que a outra API valida como qualquer resource server. Para reforçar, mTLS: os dois lados apresentam certificado, o que autentica a conexão e pode vincular o token ao certificado (sender-constrained), impedindo uso de um token roubado. Em service mesh, o mTLS costuma ser automático. Quando o serviço age em nome de um usuário, propago a identidade de forma controlada, por exemplo com token exchange, em vez de repassar o token original para todo lado.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-11-10">
+      <details><summary><span class="lvl p">Pleno</span><span>Como revogar um JWT antes de expirar?</span></summary>
+        <div class="a"><p>O JWT é autocontido, então por padrão vale até o <code>exp</code>. A estratégia é deixar o access token curto (poucos minutos) e controlar a sessão pelo refresh token, que fica no servidor de autorização e pode ser revogado e rotacionado a cada uso. Para casos críticos, como conta invadida, mantenho uma lista de bloqueio por <code>jti</code> ou por usuário num cache como Redis, ou uso introspecção no servidor de autorização, aceitando o custo de uma consulta. Tokens vinculados ao remetente (mTLS ou DPoP) reduzem o dano de um token roubado.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-11-11">
+      <details><summary><span class="lvl p">Pleno</span><span>O que é SSRF e por que é perigoso na nuvem?</span></summary>
+        <div class="a"><p>Server-side request forgery acontece quando a API faz uma requisição para uma URL influenciada pelo usuário, como um webhook ou "importar comprovante por link". O atacante aponta para endereços internos que só o servidor alcança. Na nuvem, o alvo clássico é o serviço de metadados da instância, que pode entregar credenciais temporárias da role. Previno com allowlist de domínios, bloqueio de IPs privados e de link-local após resolver o DNS, sem seguir redirects, e exigindo IMDSv2 na AWS. Na OWASP Top 10:2025, SSRF passou a fazer parte do A01.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-11-12">
+      <details><summary><span class="lvl p">Pleno</span><span>Como você gerencia segredos? E se uma senha de banco for commitada?</span></summary>
+        <div class="a"><p>Segredos ficam num cofre (AWS Secrets Manager, Parameter Store, Vault), lidos pela aplicação com permissão IAM mínima, com rotação periódica e, quando possível, credenciais dinâmicas de curta duração. Nunca no código, em arquivo versionado, em imagem ou em log, e com secret scanning no pipeline. Se vazou no Git, trato como comprometido: rotaciono e revogo imediatamente, verifico logs de acesso para uso indevido e só depois limpo o histórico. Limpar o histórico sem rotacionar não resolve, porque clones já têm a cópia.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-11-13">
+      <details><summary><span class="lvl p">Pleno</span><span>SAST, SCA e DAST: o que cada um faz e onde entram no pipeline?</span></summary>
+        <div class="a"><p>SAST analisa o código-fonte sem executar e pega padrões como SQL concatenado ou segredo no código; roda a cada pull request. SCA verifica as dependências contra bases de vulnerabilidades conhecidas e licenças; roda no build e continuamente, com Dependabot abrindo PRs de atualização. DAST ataca a aplicação rodando, geralmente em homologação, e encontra problemas de configuração e de runtime. Somo secret scanning no commit e scan da imagem do container. Nenhum substitui code review e testes de autorização.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-11-14">
+      <details><summary><span class="lvl p">Pleno</span><span>O que mudou na OWASP Top 10 de 2025 em relação a 2021?</span></summary>
+        <div class="a"><p>Broken Access Control segue em primeiro e agora inclui SSRF. Security Misconfiguration subiu de 5º para 2º. Componentes vulneráveis foi ampliado para Software Supply Chain Failures, em 3º, cobrindo todo o ecossistema de build e dependências. Cryptographic Failures caiu para 4º e Injection para 5º. Entrou uma categoria nova, Mishandling of Exceptional Conditions (A10), sobre tratamento inseguro de erros, como falhar aberto. A tendência é olhar para causas raiz, não sintomas.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-11-15">
+      <details><summary><span class="lvl p">Pleno</span><span>Como logar sem violar LGPD e PCI DSS?</span></summary>
+        <div class="a"><p>Minimizar: logar ids técnicos (id da transação, end-to-end id do PIX) em vez de dados pessoais. Quando precisar de algum dado, mascarar na origem: CPF como <code>***.456.789-**</code>, cartão no máximo com BIN e 4 últimos dígitos, nunca senha, token ou CVV. Não logar corpo inteiro de requisição. Como segunda barreira, filtrar atributos no pipeline de logs ou no OpenTelemetry Collector. Controlar acesso e retenção dos logs, porque log também é base de dados pessoais.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-11-16">
+      <details><summary><span class="lvl p">Pleno</span><span>Onde e como você implementaria rate limiting numa API de PIX?</span></summary>
+        <div class="a"><p>Em camadas. Na borda (API Gateway ou WAF), limites por IP e por cliente para conter robôs e força bruta, respondendo <code>429</code> com <code>Retry-After</code>. Na aplicação, limites de negócio por cliente autenticado, como consultas de chave PIX por minuto, para evitar varredura de dados (API6 da OWASP), normalmente com token bucket num armazenamento compartilhado como Redis, já que há várias instâncias. Também limito tamanho de payload e paginação (API4). Os limites viram métricas e alertas, porque um pico de 429 pode indicar ataque.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec tint" id="aulas"><div class="in">
+  <h2>Aulas de universidades para ir além</h2>
+  <p class="kicker">Material aberto de cursos universitários: notas de aula, slides e listas de exercícios. Os links levam ao site de cada instituição; nada aqui é cópia do conteúdo.</p>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Material</th><th>Instituição</th><th>Formato</th><th>O que estudar ali</th></tr></thead>
+    <tbody>
+      <tr><td><a href="https://web.stanford.edu/class/cs253/">CS253 Web Security</a></td><td>Stanford University</td><td>Slides · 2021</td><td>Same-origin policy, cookies e CSRF, XSS e CSP, injeção, HTTPS e autenticação: cobre quase toda a parte web do OWASP vista no módulo.</td></tr>
+      <tr><td><a href="https://css.csail.mit.edu/6.5660/2024/">6.5660 Computer Systems Security</a></td><td>MIT</td><td>PDF de notas · 2024</td><td>Notas de aula sobre isolamento de privilégios, autenticação e segurança de sistemas; aprofunda o princípio do menor privilégio e o modelo de ameaças.</td></tr>
+    </tbody>
+  </table></div>
+</div></section>
+
+<section class="sec" id="fontes"><div class="in">
+  <h2>Fontes para aprofundar</h2>
+  <ol class="src">
+    <li><a href="https://top10.owasp.org/2025/0x00_2025-Introduction/">OWASP Top 10:2025, introdução</a> <span>Lista oficial e mudanças em relação a 2021</span></li>
+    <li><a href="https://owasp.org/API-Security/editions/2023/en/0x11-t10/">OWASP API Security Top 10 (2023)</a> <span>Riscos específicos de APIs</span></li>
+    <li><a href="https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html">SQL Injection Prevention Cheat Sheet</a> <span>OWASP: defesas primárias e adicionais</span></li>
+    <li><a href="https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html">Password Storage Cheat Sheet</a> <span>OWASP: Argon2id, bcrypt e parâmetros mínimos</span></li>
+    <li><a href="https://cheatsheetseries.owasp.org/cheatsheets/JSON_Web_Token_Cheat_Sheet.html">JSON Web Token Cheat Sheet</a> <span>OWASP: armadilhas de JWT</span></li>
+    <li><a href="https://datatracker.ietf.org/doc/rfc9700/">RFC 9700: OAuth 2.0 Security Best Current Practice</a> <span>IETF, janeiro de 2025</span></li>
+    <li><a href="https://docs.spring.io/spring-security/reference/servlet/oauth2/resource-server/jwt.html">Spring Security: OAuth 2.0 Resource Server JWT</a> <span>Configuração e validações padrão</span></li>
+    <li><a href="https://www.normasbrasil.com.br/norma/resolucao-5274-2025_488277.html">Resolução CMN 5.274/2025</a> <span>Texto que altera a Resolução CMN 4.893/2021 (consulte também o site do Banco Central)</span></li>
+    <li><a href="https://www.legisweb.com.br/legislacao/?id=458235">Resolução CD/ANPD 15/2024</a> <span>Regulamento de comunicação de incidente de segurança</span></li>
+    <li><a href="https://blog.pcisecuritystandards.org/just-published-pci-dss-v4-0-1">Just published: PCI DSS v4.0.1</a> <span>PCI Security Standards Council: versão vigente e datas</span></li>
+  </ol>
+</div></section>
+</main>
+
+<nav class="pager" data-current="11"></nav>
+<footer class="foot">Trilha Backend Java · material de estudo. Confira versões e detalhes nas fontes oficiais.</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="trilha.js"></script>
+</body>
+</html>

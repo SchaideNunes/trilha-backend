@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Segurança em nuvem AWS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="trilha.css">
+</head>
+<body data-mod="38">
+
+<header class="hero">
+  <nav class="line" data-current="38"><a href="index.html">← Trilha</a></nav>
+  <div class="in">
+    <h1>Segurança em nuvem AWS: quase todo incidente é configuração</h1>
+    <p class="lede">Na nuvem, os vazamentos famosos raramente vêm de falha da AWS. Vêm de bucket público, chave de acesso esquecida no código, role com permissão demais e log desligado. Este módulo aprofunda o que o módulo <a href="03-aws.html" style="color:inherit">AWS para backend</a> apresentou: IAM a fundo, criptografia com KMS, detecção e contas separadas.</p>
+    <div class="facts">
+      <div><b>~12 h</b><span>de estudo estimado</span></div>
+      <div><b>16</b><span>perguntas de entrevista</span></div>
+      <div><b>Júnior → Sênior</b><span>nível coberto</span></div>
+    </div>
+    <figure class="pic">
+      <div class="diagram"><div class="scroll">
+        <svg viewBox="0 0 900 290" role="img" aria-label="Avaliação de uma requisição na AWS: SCP, permissions boundary e política de identidade precisam permitir">
+          <defs><marker id="a38-1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="s-arrow"/></marker></defs>
+          <rect x="20" y="110" width="150" height="70" rx="12" class="s-box"/>
+          <text x="95" y="140" text-anchor="middle" class="s-tb">Requisição</text>
+          <text x="95" y="162" text-anchor="middle" class="s-tm">s3:GetObject</text>
+          <path d="M170 145H210" class="s-line" marker-end="url(#a38-1)"/>
+          <rect x="218" y="40" width="460" height="210" rx="16" class="s-mist"/>
+          <text x="448" y="66" text-anchor="middle" class="s-tm">só passa se TODAS permitirem e nenhuma negar</text>
+          <rect x="238" y="90" width="130" height="110" rx="12" class="s-box"/>
+          <text x="303" y="130" text-anchor="middle" class="s-tb">SCP</text><text x="303" y="152" text-anchor="middle" class="s-tm">teto da conta</text><text x="303" y="172" text-anchor="middle" class="s-tm">(Organizations)</text>
+          <rect x="383" y="90" width="130" height="110" rx="12" class="s-box"/>
+          <text x="448" y="130" text-anchor="middle" class="s-tb">Boundary</text><text x="448" y="152" text-anchor="middle" class="s-tm">teto do usuário</text><text x="448" y="172" text-anchor="middle" class="s-tm">ou da role</text>
+          <rect x="528" y="90" width="130" height="110" rx="12" class="s-hot"/>
+          <text x="593" y="130" text-anchor="middle" class="s-tb s-ton">Identidade</text><text x="593" y="152" text-anchor="middle" class="s-t s-ton">o que a política</text><text x="593" y="172" text-anchor="middle" class="s-t s-ton">concede</text>
+          <path d="M678 145H738" class="s-gline" marker-end="url(#a38-1)"/>
+          <rect x="746" y="110" width="140" height="70" rx="12" class="s-box"/>
+          <text x="816" y="140" text-anchor="middle" class="s-tb">Permitido</text>
+          <text x="816" y="162" text-anchor="middle" class="s-tm">interseção</text>
+          <text x="448" y="232" text-anchor="middle" class="s-tc">um Deny explícito em qualquer uma derruba tudo</text>
+        </svg>
+      </div></div>
+      <figcaption>Permissão efetiva é a interseção: a SCP limita a conta, o permissions boundary limita a identidade e só então a política de identidade concede.</figcaption>
+    </figure>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Seções"><div class="in scroll">
+  <a href="#porque">Por que importa</a>
+  <a href="#iam">IAM a fundo</a>
+  <a href="#credenciais">Credenciais temporárias</a>
+  <a href="#dados">Dados e KMS</a>
+  <a href="#rede">Rede</a>
+  <a href="#deteccao">Detecção</a>
+  <a href="#contas">Várias contas</a>
+  <a href="#exemplos">Exemplos práticos</a>
+  <a href="#armadilhas">Armadilhas</a>
+  <a href="#checklist">Checklist</a>
+  <a href="#perguntas">Perguntas</a>
+  <a href="#aulas">Aulas de universidades</a>
+  <a href="#fontes">Fontes</a>
+</div></nav>
+
+<main>
+<section class="sec" id="porque"><div class="in">
+  <h2>Na nuvem, a sua parte da responsabilidade é a que falha</h2>
+  <div class="niveis"><span class="lvl">Júnior</span><span class="lvl p">Pleno</span><span class="lvl s">Sênior</span></div>
+  <div class="split">
+    <div>
+      <p>No modelo de responsabilidade compartilhada, a AWS cuida da segurança <b>da</b> nuvem (data centers, hardware, hipervisor) e o cliente cuida da segurança <b>na</b> nuvem: identidades, dados, configuração de rede, criptografia e o que roda nas instâncias. AWS apareceu em 7 das 23 vagas de segurança levantadas para esta trilha.</p>
+      <ul>
+        <li><b>Júnior</b> sabe que bucket não deve ser público e que chave de acesso não vai para o código.</li>
+        <li><b>Pleno</b> escreve políticas IAM mínimas com condições e usa KMS e CloudTrail.</li>
+        <li><b>Sênior</b> desenha a estrutura de contas, SCPs, detecção centralizada e o plano de resposta a incidentes na nuvem.</li>
+      </ul>
+    </div>
+    <div>
+      <div class="box analogy"><span class="tag">Analogia</span><p>A AWS é o condomínio: portaria, muros e câmeras são dela. Trancar a porta do seu apartamento, não deixar a chave embaixo do tapete e decidir quem recebe cópia é com você.</p></div>
+      <div class="box note"><span class="tag">Anote no caderno</span><ul>
+        <li>Negar é o padrão; um Deny explícito vence qualquer Allow.</li>
+        <li>Sem chave de acesso fixa: roles e credenciais temporárias.</li>
+        <li>CloudTrail ligado em todas as contas e regiões, com logs fora da conta auditada.</li>
+      </ul></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec" id="iam"><div class="in">
+  <h2>IAM a fundo: condições, limites e tetos</h2>
+  <div class="niveis"><span class="lvl p">Pleno</span><span class="lvl s">Sênior</span></div>
+  <dl class="terms">
+    <dt>Política de identidade</dt><dd>Anexada a usuário, grupo ou role. Concede ações sobre recursos.</dd>
+    <dt>Política de recurso</dt><dd>Anexada ao recurso (bucket S3, fila SQS, chave KMS). Diz quem pode acessá-lo, inclusive de outra conta.</dd>
+    <dt>Condições</dt><dd>Restringem o Allow: <code>aws:SourceVpce</code> (só via VPC endpoint), <code>aws:PrincipalOrgID</code> (só identidades da sua organização), <code>aws:SecureTransport</code> (só HTTPS), <code>aws:MultiFactorAuthPresent</code>, tags.</dd>
+    <dt>Permissions boundary</dt><dd>Política que define o máximo que um usuário ou role pode ter. Não concede nada sozinha. Útil para deixar times criarem roles sem conseguir criar uma role mais poderosa que a deles.</dd>
+    <dt>SCP</dt><dd>Service Control Policy do AWS Organizations: teto de permissões para uma conta inteira ou unidade organizacional. Ex.: proibir desligar o CloudTrail ou usar regiões fora do Brasil e dos EUA.</dd>
+    <dt>IAM Access Analyzer</dt><dd>Aponta recursos compartilhados com fora da conta ou da organização e ajuda a gerar políticas mínimas a partir do uso real registrado no CloudTrail.</dd>
+  </dl>
+  <div class="split">
+    <div>
+      <div class="code" style="margin-top:0"><div class="code-h"><span>JSON · política do bucket de comprovantes</span><button type="button">Copiar</button></div><pre><code class="language-json">{
+  "Version": "2012-10-17",
+  "Statement": [{
+    "Sid": "SoHttps",
+    "Effect": "Deny",
+    "Principal": "*",
+    "Action": "s3:*",
+    "Resource": ["arn:aws:s3:::comprovantes-pix",
+                 "arn:aws:s3:::comprovantes-pix/*"],
+    "Condition": {"Bool": {"aws:SecureTransport": "false"}}
+  }]
+}</code></pre></div>
+    </div>
+    <div>
+      <div class="box tip"><span class="tag">Na entrevista</span><p>Saber a ordem de avaliação impressiona: Deny explícito em qualquer política vence; depois, a SCP, o boundary e a política de identidade precisam todos permitir. Sem nenhum Allow, o padrão é negar.</p></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec" id="credenciais"><div class="in">
+  <h2>Credenciais temporárias no lugar de chaves fixas</h2>
+  <div class="niveis"><span class="lvl">Júnior</span><span class="lvl p">Pleno</span></div>
+  <div class="flow">
+    <div class="node"><b>Serviço no ECS</b><small>Task role definida na task</small></div>
+    <div class="arr"><span>→</span></div>
+    <div class="node"><b>Pod no EKS</b><small>IRSA ou EKS Pod Identity</small></div>
+    <div class="arr"><span>→</span></div>
+    <div class="node"><b>Pipeline</b><small>GitHub Actions com OIDC assume a role</small></div>
+    <div class="arr"><span>→</span></div>
+    <div class="node hot"><b>STS</b><small>Entrega credencial que expira sozinha</small></div>
+  </div>
+  <p>O SDK da AWS encontra essas credenciais automaticamente: o código Java não precisa de nenhuma chave. Pessoas entram pelo IAM Identity Center com SSO e MFA, também com credenciais temporárias. Em EC2, exija IMDSv2, que usa token de sessão e dificulta o roubo de credenciais por SSRF (ver <a href="36-appsec.html">AppSec avançado</a>).</p>
+  <div class="box analogy"><span class="tag">Analogia</span><p>Chave de acesso fixa é a cópia da chave do apartamento que nunca expira. Credencial temporária é o crachá de visitante que vale por uma hora.</p></div>
+</div></section>
+
+<section class="sec" id="dados"><div class="in">
+  <h2>Dados: privado por padrão, criptografado com chave que você controla</h2>
+  <div class="niveis"><span class="lvl">Júnior</span><span class="lvl p">Pleno</span><span class="lvl s">Sênior</span></div>
+  <dl class="terms">
+    <dt>S3 Block Public Access</dt><dd>Quatro controles (BlockPublicAcls, IgnorePublicAcls, BlockPublicPolicy, RestrictPublicBuckets) que impedem acesso público mesmo que alguém erre a política. Ligue no nível da conta. Buckets novos já não permitem acesso público por padrão, mas uma política pode mudar isso; o bloqueio na conta é o cinto de segurança.</dd>
+    <dt>KMS</dt><dd>Serviço de chaves. Os dados são cifrados com chaves de dados, que por sua vez são cifradas pela chave KMS (criptografia envelope). Quem pode usar a chave é decidido pela key policy, separando "quem lê o bucket" de "quem decifra os dados".</dd>
+    <dt>Chave gerenciada pela AWS x chave do cliente</dt><dd>A chave do cliente (customer managed) permite política própria, rotação controlada, auditoria de uso no CloudTrail e revogação.</dd>
+    <dt>RDS e backups</dt><dd>Criptografia em repouso definida na criação; snapshots herdam. Snapshot compartilhado publicamente é um vazamento clássico.</dd>
+    <dt>Macie</dt><dd>Descobre dados sensíveis (CPF, cartões) em buckets S3.</dd>
+  </dl>
+  <p>Mais sobre envelope e rotação em <a href="34-criptografia.html">Criptografia aplicada</a>.</p>
+</div></section>
+
+<section class="sec" id="rede"><div class="in">
+  <h2>Rede: Security Groups e NACLs com outro olhar</h2>
+  <div class="niveis"><span class="lvl">Júnior</span><span class="lvl p">Pleno</span></div>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th></th><th>Security Group</th><th>Network ACL</th></tr></thead>
+    <tbody>
+      <tr><th>Onde atua</th><td>Interface de rede (instância, task, RDS)</td><td>Subnet</td></tr>
+      <tr><th>Estado</th><td>Stateful: a resposta volta sozinha</td><td>Stateless: precisa de regra de ida e de volta</td></tr>
+      <tr><th>Regras</th><td>Só Allow</td><td>Allow e Deny, avaliadas por número</td></tr>
+      <tr><th>Uso típico</th><td>"O RDS só aceita o SG da aplicação na porta 5432"</td><td>Bloqueio grosso por faixa de IP na borda da subnet</td></tr>
+    </tbody>
+  </table></div>
+  <p>Referenciar um Security Group dentro de outro (em vez de faixas de IP) é o jeito limpo de aplicar menor privilégio na rede. Tráfego para S3 e DynamoDB sai por VPC endpoint, sem passar pela internet. WAF e Shield protegem a borda: o WAF filtra requisições HTTP no ALB, API Gateway ou CloudFront; o Shield protege contra DDoS.</p>
+</div></section>
+
+<section class="sec" id="deteccao"><div class="in">
+  <h2>Detecção: registrar tudo e saber quando algo está errado</h2>
+  <div class="niveis"><span class="lvl p">Pleno</span><span class="lvl s">Sênior</span></div>
+  <figure class="diagram"><div class="scroll">
+    <svg viewBox="0 0 900 250" role="img" aria-label="Serviços de detecção da AWS alimentando o Security Hub e o SIEM">
+      <defs><marker id="a38-2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="s-arrow"/></marker></defs>
+      <g text-anchor="middle">
+        <rect x="20" y="20" width="200" height="44" rx="10" class="s-box"/><text x="120" y="47" class="s-t">CloudTrail: quem fez o quê</text>
+        <rect x="20" y="74" width="200" height="44" rx="10" class="s-box"/><text x="120" y="101" class="s-t">Config: como está configurado</text>
+        <rect x="20" y="128" width="200" height="44" rx="10" class="s-box"/><text x="120" y="155" class="s-t">GuardDuty: ameaças</text>
+        <rect x="20" y="182" width="200" height="44" rx="10" class="s-box"/><text x="120" y="209" class="s-t">Inspector e Macie</text>
+        <path d="M220 42C300 42 300 120 368 120" class="s-line" marker-end="url(#a38-2)"/>
+        <path d="M220 96C290 96 300 120 368 122" class="s-line" marker-end="url(#a38-2)"/>
+        <path d="M220 150C290 150 300 126 368 126" class="s-line" marker-end="url(#a38-2)"/>
+        <path d="M220 204C300 204 300 130 368 130" class="s-line" marker-end="url(#a38-2)"/>
+        <rect x="376" y="90" width="190" height="70" rx="12" class="s-hot"/>
+        <text x="471" y="120" class="s-tb s-ton">Security Hub</text><text x="471" y="142" class="s-t s-ton">achados juntos</text>
+        <path d="M566 125H636" class="s-line" marker-end="url(#a38-2)"/>
+        <rect x="644" y="70" width="236" height="110" rx="12" class="s-box"/>
+        <text x="762" y="104" class="s-tb">EventBridge → SIEM</text>
+        <text x="762" y="128" class="s-tm">alerta para o plantão</text>
+        <text x="762" y="150" class="s-tm">e automação de resposta</text>
+      </g>
+    </svg>
+  </div><figcaption>Cada serviço responde uma pergunta. O Security Hub junta os achados e checa conformidade com padrões como o CIS AWS Foundations Benchmark. Ver <a href="39-soc.html">Defesa e SOC</a>.</figcaption></figure>
+  <dl class="terms">
+    <dt>CloudTrail</dt><dd>Registro de chamadas de API: quem, quando, de onde. Trilha da organização, em todas as regiões, com validação de integridade e cópia numa conta de logs separada.</dd>
+    <dt>Config</dt><dd>Histórico de configuração dos recursos e regras de conformidade ("todo bucket com Block Public Access").</dd>
+    <dt>GuardDuty</dt><dd>Detecção de ameaças a partir de logs: credencial usada de lugar estranho, mineração de criptomoeda, comunicação com IPs maliciosos.</dd>
+    <dt>Inspector</dt><dd>Vulnerabilidades em EC2, imagens no ECR e funções Lambda.</dd>
+  </dl>
+</div></section>
+
+<section class="sec" id="contas"><div class="in">
+  <h2>Várias contas: o limite mais forte da AWS</h2>
+  <div class="niveis"><span class="lvl s">Sênior</span></div>
+  <div class="layers">
+    <div class="dim"><b>Conta de gerenciamento</b><span>Só Organizations e faturamento. Ninguém roda workload aqui.</span></div>
+    <div><b>Segurança e logs</b><span>Recebe CloudTrail, Config e achados de todas as contas. Acesso restrito ao time de segurança.</span></div>
+    <div class="hot"><b>Workloads por ambiente</b><span>Contas separadas para dev, homologação e produção do PIX, do cartão, do crédito.</span></div>
+    <div><b>Sandbox</b><span>Experimentos, com SCP que impede custo alto e acesso a dados reais.</span></div>
+  </div>
+  <p>Conta é o limite de isolamento mais forte que a AWS oferece: um erro em dev não toca produção. Control Tower monta essa estrutura com guardrails prontos. As SCPs aplicam regras que nenhum administrador da conta consegue contornar.</p>
+</div></section>
+
+<section class="sec tint" id="exemplos"><div class="in">
+  <h2>Exemplos práticos</h2>
+  <div class="niveis"><span class="lvl">Júnior</span><span class="lvl p">Pleno</span><span class="lvl s">Sênior</span></div>
+
+  <div class="example">
+    <h3>Exemplo 1: role mínima para o serviço de comprovantes</h3>
+    <ol class="steps">
+      <li><h4>Política ampla (exemplo do que evitar)</h4>
+        <div class="code"><div class="code-h"><span>JSON · evite</span><button type="button">Copiar</button></div><pre><code class="language-json">{ "Effect": "Allow", "Action": "s3:*", "Resource": "*" }</code></pre></div></li>
+      <li><h4>Política mínima</h4>
+        <div class="code"><div class="code-h"><span>JSON · task role</span><button type="button">Copiar</button></div><pre><code class="language-json">{
+  "Version": "2012-10-17",
+  "Statement": [
+    { "Effect": "Allow",
+      "Action": ["s3:PutObject", "s3:GetObject"],
+      "Resource": "arn:aws:s3:::comprovantes-pix/*" },
+    { "Effect": "Allow",
+      "Action": ["kms:GenerateDataKey", "kms:Decrypt"],
+      "Resource": "arn:aws:kms:sa-east-1:111122223333:key/chave-comprovantes" }
+  ]
+}</code></pre></div>
+        <p>Conta e ids fictícios. Sem <code>DeleteObject</code>: o serviço não precisa apagar.</p></li>
+      <li><h4>Confira com dados</h4><p>Depois de algumas semanas, o Access Analyzer compara a política com o uso registrado e mostra o que sobrou.</p></li>
+    </ol>
+  </div>
+
+  <div class="example">
+    <h3>Exemplo 2: GuardDuty alerta credencial usada de outro país</h3>
+    <ol class="steps">
+      <li><h4>Conter</h4><p>Desativar a chave ou revogar as sessões da role (política de negação por data de emissão), sem apagar nada.</p></li>
+      <li><h4>Investigar</h4><p>No CloudTrail, listar tudo que a credencial fez: criou usuário? Leu buckets? Mudou SCP ou desligou logs?</p></li>
+      <li><h4>Erradicar e recuperar</h4><p>Remover acessos criados pelo atacante, trocar segredos que ele pode ter lido, restaurar o que foi alterado.</p></li>
+      <li><h4>Aprender</h4><p>Post-mortem: de onde a credencial vazou e qual controle teria evitado (role em vez de chave, MFA, SCP de região).</p></li>
+    </ol>
+  </div>
+
+  <div class="example">
+    <h3>Exemplo 3: SCP que protege a trilha de auditoria</h3>
+    <div class="code"><div class="code-h"><span>JSON · SCP</span><button type="button">Copiar</button></div><pre><code class="language-json">{
+  "Version": "2012-10-17",
+  "Statement": [{
+    "Sid": "NaoDesligaAuditoria",
+    "Effect": "Deny",
+    "Action": ["cloudtrail:StopLogging", "cloudtrail:DeleteTrail",
+               "guardduty:DeleteDetector", "config:StopConfigurationRecorder"],
+    "Resource": "*"
+  }]
+}</code></pre></div>
+    <p>Aplicada às unidades de workload, nem o administrador da conta de produção consegue apagar os rastros. Exceções, se houver, ficam numa condição com a role do time de plataforma.</p>
+  </div>
+</div></section>
+
+<section class="sec" id="armadilhas"><div class="in">
+  <h2>Armadilhas que viram incidente</h2>
+  <div class="niveis"><span class="lvl p">Pleno</span><span class="lvl s">Sênior</span></div>
+  <div class="box warn"><span class="tag">Chave de acesso no código ou no .env do repositório</span><p>A causa mais comum de conta comprometida. Use roles e credenciais temporárias.</p></div>
+  <div class="box warn"><span class="tag">Security Group com 0.0.0.0/0 na porta do banco</span><p>"Só para testar" vira permanente. Referencie o SG da aplicação.</p></div>
+  <div class="box warn"><span class="tag">Logs na mesma conta que eles auditam</span><p>Quem compromete a conta apaga os rastros. Logs vão para uma conta separada, com SCP impedindo desligar.</p></div>
+  <div class="box warn"><span class="tag">Snapshot ou AMI pública</span><p>Um clique compartilha o banco de dados inteiro. Config e Security Hub detectam; SCP pode impedir.</p></div>
+  <div class="box warn"><span class="tag">Tudo numa conta só</span><p>Dev, homologação e produção juntos: uma permissão errada em dev alcança produção.</p></div>
+</div></section>
+
+<section class="sec" id="checklist"><div class="in">
+  <h2>O que dominar antes da entrevista</h2>
+  <ul class="check">
+    <li>Explicar responsabilidade compartilhada com exemplos.</li>
+    <li>Explicar a avaliação de permissões: Deny explícito, SCP, boundary, identidade.</li>
+    <li>Escrever uma política mínima com condição.</li>
+    <li>Usar roles no ECS, EKS e pipeline, sem chaves fixas.</li>
+    <li>Explicar IMDSv2 e por que ele importa contra SSRF.</li>
+    <li>Explicar KMS e criptografia envelope.</li>
+    <li>Ligar Block Public Access no nível da conta.</li>
+    <li>Diferenciar Security Group e NACL.</li>
+    <li>Dizer o que fazem CloudTrail, Config, GuardDuty, Inspector, Macie e Security Hub.</li>
+    <li>Desenhar uma estrutura multi-conta com conta de logs.</li>
+  </ul>
+</div></section>
+
+<section class="sec tint" id="perguntas"><div class="in">
+  <h2>Perguntas para saber responder</h2>
+  <p class="kicker">Tente responder em voz alta antes de abrir. Marque "Sei responder" quando conseguir explicar sem olhar.</p>
+  <div class="qbar">
+    <div class="qmeter"><div class="track"><div class="fill"></div></div><p>0 de 16</p></div>
+    <button class="btn pri" id="q-random" type="button">Sortear uma pergunta</button>
+    <button class="btn" id="q-all" type="button">Abrir todas as respostas</button>
+    <button class="btn" id="q-reset" type="button">Zerar</button>
+  </div>
+  <div class="qlist">
+    <div class="q" id="q-38-1"><details><summary><span class="lvl">Júnior</span><span>O que é o modelo de responsabilidade compartilhada?</span></summary><div class="a"><p>A AWS é responsável pela segurança da nuvem: data centers, hardware, rede física e a camada de virtualização. O cliente é responsável pela segurança na nuvem: identidades e permissões, configuração de rede, criptografia, dados e o que roda nas instâncias. Quanto mais gerenciado o serviço, como Lambda ou RDS, menos a parte do cliente, mas identidades e dados são sempre dele.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-38-2"><details><summary><span class="lvl">Júnior</span><span>Por que não usar chave de acesso fixa numa aplicação?</span></summary><div class="a"><p>Porque ela não expira, costuma vazar em código, logs ou imagens, e quem a encontra age como a aplicação até alguém perceber. No lugar, uso roles: task role no ECS, IRSA ou Pod Identity no EKS, e OIDC no pipeline. O STS entrega credenciais temporárias que o SDK busca sozinho.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-38-3"><details><summary><span class="lvl">Júnior</span><span>Como evitar que um bucket S3 fique público?</span></summary><div class="a"><p>Ligando o S3 Block Public Access no nível da conta, com os quatro controles, para que nenhuma política ou ACL torne algo público por engano. Somo a isso políticas de bucket sem Principal "*" liberando leitura, Config ou Security Hub detectando desvios e, se possível, SCP impedindo desligar o bloqueio.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-38-4"><details><summary><span class="lvl">Júnior</span><span>Qual a diferença entre Security Group e NACL?</span></summary><div class="a"><p>Security Group atua na interface de rede do recurso, é stateful (a resposta volta sozinha) e só tem regras de permissão. NACL atua na subnet, é stateless (precisa de regras de ida e volta), tem regras de permitir e negar avaliadas por número. No dia a dia o controle fino fica no Security Group, referenciando outros grupos.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-38-5"><details><summary><span class="lvl">Júnior</span><span>Para que serve o CloudTrail?</span></summary><div class="a"><p>Registra as chamadas de API feitas na conta: quem fez, o quê, quando e de onde. É a base de auditoria e de investigação de incidentes. Em produção ele deve estar ligado para a organização inteira, em todas as regiões, com validação de integridade e cópia numa conta de logs separada.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-38-6"><details><summary><span class="lvl">Júnior</span><span>O que é menor privilégio no IAM, na prática?</span></summary><div class="a"><p>Dar a cada identidade só as ações e os recursos de que ela precisa: em vez de <code>s3:*</code> em <code>*</code>, <code>s3:GetObject</code> e <code>s3:PutObject</code> num prefixo de um bucket. Começo restrito, abro com base no uso e reviso com o Access Analyzer, que mostra permissões concedidas e não usadas.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-38-7"><details><summary><span class="lvl p">Pleno</span><span>Como a AWS decide se uma requisição é permitida?</span></summary><div class="a"><p>Começa negando por padrão. Se qualquer política aplicável tiver um Deny explícito, a resposta é negar. Para permitir, todas as camadas que se aplicam precisam permitir: a SCP da conta, o permissions boundary, se houver, a política de sessão, se houver, e a política de identidade ou de recurso. O resultado efetivo é a interseção dessas permissões.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-38-8"><details><summary><span class="lvl p">Pleno</span><span>O que é um permissions boundary e quando usar?</span></summary><div class="a"><p>É uma política que define o máximo de permissões que um usuário ou role pode ter; não concede nada sozinha. Uso para delegar: um time pode criar roles para seus serviços, mas toda role criada precisa ter o boundary, então ninguém consegue criar uma role mais poderosa que a própria e escalar privilégio.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-38-9"><details><summary><span class="lvl p">Pleno</span><span>Explique criptografia envelope com KMS.</span></summary><div class="a"><p>O dado é cifrado com uma chave de dados gerada para ele; essa chave de dados é cifrada pela chave mestra do KMS e guardada junto do dado. Para ler, o serviço pede ao KMS que decifre a chave de dados. Assim a chave mestra nunca sai do KMS, o volume grande de dados não trafega até ele, e o acesso à chave mestra, controlado pela key policy e auditado no CloudTrail, vira o ponto de controle.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-38-10"><details><summary><span class="lvl p">Pleno</span><span>Por que IMDSv2 é importante?</span></summary><div class="a"><p>O serviço de metadados da instância entrega credenciais temporárias da role. No IMDSv1, um simples GET a esse endereço devolve as credenciais, o que torna um SSRF na aplicação muito perigoso. O IMDSv2 exige obter antes um token de sessão com uma requisição PUT, o que bloqueia a maioria dos SSRF simples. Deve ser obrigatório em toda instância.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-38-11"><details><summary><span class="lvl p">Pleno</span><span>Qual a diferença entre GuardDuty, Inspector, Macie e Security Hub?</span></summary><div class="a"><p>GuardDuty detecta ameaças em atividade, analisando logs, como uso anômalo de credenciais. Inspector procura vulnerabilidades em instâncias, imagens de container e funções Lambda. Macie encontra dados sensíveis em buckets S3. Security Hub agrega os achados de todos e verifica a conformidade com padrões como o CIS AWS Foundations Benchmark.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-38-12"><details><summary><span class="lvl p">Pleno</span><span>Como uma aplicação no EKS acessa o S3 sem chave?</span></summary><div class="a"><p>Associando a service account do Kubernetes a uma role IAM, via IRSA ou EKS Pod Identity. O pod recebe credenciais temporárias dessa role, e o SDK da AWS as encontra automaticamente. Cada serviço tem sua própria role mínima, em vez de usar a role do nó, que seria compartilhada por todos os pods da máquina.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-38-13"><details><summary><span class="lvl s">Sênior</span><span>Como você organizaria as contas AWS de um banco digital?</span></summary><div class="a"><p>Com AWS Organizations: conta de gerenciamento só para organização e cobrança; contas de segurança e de logs centralizados; contas de workload separadas por domínio e ambiente; contas de rede compartilhada e de sandbox. Unidades organizacionais recebem SCPs como regiões permitidas e proibição de desligar auditoria. Control Tower ajuda a montar e manter os guardrails, e o acesso humano passa pelo Identity Center com SSO e MFA.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-38-14"><details><summary><span class="lvl s">Sênior</span><span>Uma credencial de produção foi comprometida. Qual o seu roteiro?</span></summary><div class="a"><p>Conter primeiro: desativar a chave ou revogar as sessões ativas da role, preservando evidências. Investigar no CloudTrail tudo o que foi feito com ela e verificar persistência criada pelo atacante, como novos usuários, chaves, roles ou mudanças em políticas. Erradicar os acessos, trocar segredos expostos, restaurar o que foi alterado e comunicar conforme o plano, inclusive a obrigação regulatória. Fechar com post-mortem e o controle que faltou.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-38-15"><details><summary><span class="lvl s">Sênior</span><span>O que você colocaria em SCPs para produção?</span></summary><div class="a"><p>Negar regiões fora das aprovadas; negar desligar ou apagar CloudTrail, GuardDuty, Config e Security Hub; negar sair da organização; negar desligar o Block Public Access e criar chaves de acesso de usuário IAM; e exigir criptografia em serviços de dados quando possível. SCPs são tetos que nem o administrador da conta contorna, por isso ficam com o time de plataforma e mudam por processo controlado.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-38-16"><details><summary><span class="lvl s">Sênior</span><span>Como provar a um auditor que a conta de produção está configurada com segurança?</span></summary><div class="a"><p>Com evidência contínua, não com print: Security Hub com o CIS AWS Foundations Benchmark e regras do Config mostrando conformidade ao longo do tempo, CloudTrail íntegro guardado numa conta separada, SCPs versionadas em IaC e revisadas, e relatórios de exceções com dono e prazo. Mapeio esses controles para os requisitos da norma que o auditor usa, como a Resolução CMN 4.893 ou o PCI DSS (ver <a href="41-grc.html">GRC e regulação bancária</a>).</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+  </div>
+</div></section>
+
+<section class="sec tint" id="aulas"><div class="in">
+  <h2>Aulas de universidades para ir além</h2>
+  <p class="kicker">Material aberto de cursos universitários. Os links levam ao site de cada instituição.</p>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Material</th><th>Instituição</th><th>Formato</th><th>O que estudar ali</th></tr></thead>
+    <tbody>
+      <tr><td><a href="https://ocw.mit.edu/courses/6-858-computer-systems-security-fall-2014/">6.858 Computer Systems Security</a></td><td>MIT OpenCourseWare</td><td>Notas, vídeos e labs · 2014</td><td>Separação de privilégios e isolamento, os princípios por trás de contas, roles e boundaries.</td></tr>
+      <tr><td><a href="https://sp25.cs161.org/">CS 161 Computer Security</a></td><td>UC Berkeley</td><td>Livro-texto aberto · 2025</td><td>Princípios de segurança, criptografia e segurança de rede aplicados à nuvem.</td></tr>
+    </tbody>
+  </table></div>
+</div></section>
+
+<section class="sec" id="fontes"><div class="in">
+  <h2>Fontes para aprofundar</h2>
+  <ol class="src">
+    <li><a href="https://aws.amazon.com/compliance/shared-responsibility-model/">Shared Responsibility Model</a> <span>AWS</span></li>
+    <li><a href="https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_boundaries.html">Permissions boundaries for IAM entities</a> <span>AWS IAM: interseção com SCPs e políticas de identidade</span></li>
+    <li><a href="https://docs.aws.amazon.com/IAM/latest/UserGuide/best-practices.html">Security best practices in IAM</a> <span>AWS</span></li>
+    <li><a href="https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps.html">Service control policies</a> <span>AWS Organizations</span></li>
+    <li><a href="https://docs.aws.amazon.com/AmazonS3/latest/userguide/access-control-block-public-access.html">Blocking public access to S3</a> <span>Os quatro controles do Block Public Access</span></li>
+    <li><a href="https://docs.aws.amazon.com/kms/latest/developerguide/concepts.html">AWS KMS concepts</a> <span>Chaves e criptografia envelope</span></li>
+    <li><a href="https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/configuring-instance-metadata-service.html">Configure the Instance Metadata Service</a> <span>IMDSv2</span></li>
+    <li><a href="https://docs.aws.amazon.com/guardduty/latest/ug/what-is-guardduty.html">Amazon GuardDuty</a> <span>Detecção de ameaças</span></li>
+    <li><a href="https://docs.aws.amazon.com/securityhub/latest/userguide/what-is-securityhub.html">AWS Security Hub</a> <span>Agregação de achados e padrões</span></li>
+    <li><a href="https://www.cisecurity.org/benchmark/amazon_web_services">CIS Amazon Web Services Benchmarks</a> <span>Center for Internet Security</span></li>
+    <li><a href="https://aws.amazon.com/architecture/security-identity-compliance/">AWS Security, Identity and Compliance</a> <span>Centro de arquitetura da AWS</span></li>
+  </ol>
+</div></section>
+</main>
+
+<nav class="pager" data-current="38"></nav>
+<footer class="foot">Trilha Backend Java · material de estudo. Confira versões e detalhes nas fontes oficiais.</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="trilha.js"></script>
+</body>
+</html>

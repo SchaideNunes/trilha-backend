@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Testes automatizados</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="trilha.css">
+</head>
+<body data-mod="13">
+
+<header class="hero">
+  <nav class="line" data-current="13"><a href="index.html">← Trilha</a></nav>
+  <div class="in">
+    <h1>Testes automatizados: a rede de segurança de quem mexe em dinheiro</h1>
+    <p class="lede">Num banco, um bug na tarifa cobra milhões de clientes errado em minutos. Teste bom é o que deixa você refatorar uma regra de PIX numa sexta-feira e dormir tranquilo: rápido, confiável e testando comportamento, não implementação.</p>
+    <div class="facts">
+      <div><b>~10 h</b><span>de estudo estimado</span></div>
+      <div><b>15</b><span>perguntas de entrevista</span></div>
+      <div><b>JUnit 6</b><span>Mockito 5 · Testcontainers 2</span></div>
+      <div><b>Júnior → Pleno</b><span>nível coberto</span></div>
+    </div>
+    <figure class="pic">
+      <div class="diagram"><div class="scroll">
+        <svg viewBox="0 0 960 330" role="img" aria-label="Pirâmide de testes: muitos testes unitários na base, depois integração, contrato e poucos testes ponta a ponta no topo">
+          <path d="M270 30H390L447.5 100H212.5Z" class="s-mist"/>
+          <path d="M212.5 100H447.5L505 170H155Z" class="s-box"/>
+          <path d="M155 170H505L562.5 240H97.5Z" class="s-box"/>
+          <path d="M97.5 240H562.5L620 310H40Z" class="s-hot"/>
+          <text x="330" y="72" text-anchor="middle" class="s-tb" style="font-size:20px">E2E</text>
+          <text x="330" y="142" text-anchor="middle" class="s-tb" style="font-size:20px">Contrato</text>
+          <text x="330" y="212" text-anchor="middle" class="s-tb" style="font-size:20px">Integração</text>
+          <text x="330" y="282" text-anchor="middle" class="s-tb s-ton" style="font-size:22px">Unitário</text>
+          <path d="M432 66H650" class="s-line s-dash"/>
+          <path d="M490 136H650" class="s-line s-dash"/>
+          <path d="M548 206H650" class="s-line s-dash"/>
+          <path d="M604 276H650" class="s-line s-dash"/>
+          <text x="660" y="60" class="s-tb">Poucos, lentos, frágeis</text>
+          <text x="660" y="82" class="s-tm">app → API → banco → PIX ponta a ponta</text>
+          <text x="660" y="130" class="s-tb">APIs entre times não quebram</text>
+          <text x="660" y="152" class="s-tm">Pact, Spring Cloud Contract</text>
+          <text x="660" y="200" class="s-tb">Banco, fila e HTTP de verdade</text>
+          <text x="660" y="222" class="s-tm">Testcontainers, @DataJpaTest, MockMvc</text>
+          <text x="660" y="270" class="s-tb">Muitos, em milissegundos</text>
+          <text x="660" y="292" class="s-tm">JUnit + Mockito + AssertJ, sem Spring</text>
+        </svg>
+      </div></div>
+      <figcaption>Quanto mais embaixo, mais testes, mais rápidos e mais baratos. Quanto mais em cima, mais realistas e mais caros de manter. Empurre cada verificação para a camada mais baixa que consegue pegá-la.</figcaption>
+    </figure>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Seções"><div class="in scroll">
+  <a href="#porque">Por que importa</a>
+  <a href="#conceitos">Conceitos</a>
+  <a href="#spring">Spring e Testcontainers</a>
+  <a href="#qualidade">Cobertura e qualidade</a>
+  <a href="#exemplos">Exemplos práticos</a>
+  <a href="#armadilhas">Armadilhas</a>
+  <a href="#checklist">Checklist</a>
+  <a href="#perguntas">Perguntas</a>
+  <a href="#aulas">Aulas de universidades</a>
+  <a href="#fontes">Fontes</a>
+</div></nav>
+
+<main>
+<section class="sec" id="porque"><div class="in">
+  <h2>Em banco, teste é requisito de entrega, não luxo</h2>
+  <div class="split">
+    <div>
+      <p>Pipelines de banco costumam barrar o merge se os testes falham ou se a cobertura cai abaixo de um mínimo. Auditoria e risco pedem evidência de que a regra de tarifa, juros ou limite foi verificada. E o custo do erro é concreto: cobrança indevida vira reclamação no Banco Central e no Procon.</p>
+      <p>Para você, testes também são a melhor documentação viva do sistema: o teste <code>recusaPixQuandoLimiteNoturnoExcedido</code> explica a regra melhor que qualquer wiki desatualizada.</p>
+      <div class="box analogy"><span class="tag">Analogia</span><p>Testes são o checklist do piloto antes da decolagem. O unitário confere cada instrumento isolado, o de integração confere se o painel conversa com os motores, e o ponta a ponta é o voo de teste. Ninguém faz voo de teste para descobrir que um parafuso está solto.</p></div>
+    </div>
+    <div>
+      <div class="box tip"><span class="tag">Na entrevista</span><p>Mostre que você sabe <b>escolher o tipo de teste</b> certo para cada risco, que não mocka tudo por reflexo, que prefere banco real em container a H2, e que sabe que 100% de cobertura não prova nada sozinho.</p></div>
+      <div class="box note"><span class="tag">Anote no caderno</span><ul>
+        <li>Estrutura de todo teste: <b>Arrange, Act, Assert</b> (ou Given, When, Then).</li>
+        <li>Um teste, um comportamento. O nome diz qual.</li>
+        <li>Teste bom é <b>F.I.R.S.T.</b>: rápido, independente, repetível, autoverificável, feito na hora certa.</li>
+      </ul></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec" id="conceitos"><div class="in">
+  <h2>Cada tipo de teste cobre um risco diferente</h2>
+  <p class="kicker">A pergunta não é "quantos testes", é "qual risco este teste reduz e qual o custo de mantê-lo".</p>
+
+  <h3>Os tipos, do mais barato ao mais caro</h3>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Tipo</th><th>O que verifica</th><th>Tempo típico</th><th>Ferramentas</th></tr></thead>
+    <tbody>
+      <tr><th>Unitário</th><td>Uma classe ou função isolada; dependências trocadas por dublês.</td><td>milissegundos</td><td>JUnit, Mockito, AssertJ</td></tr>
+      <tr><th>Slice</th><td>Uma fatia do Spring: só a camada web, ou só a de persistência.</td><td>segundos</td><td>@WebMvcTest, @DataJpaTest</td></tr>
+      <tr><th>Integração</th><td>Seu código conversando com um recurso real: banco, fila, cache, HTTP.</td><td>segundos</td><td>Testcontainers, WireMock</td></tr>
+      <tr><th>Contrato</th><td>Que o formato da API combinado entre consumidor e provedor continua valendo.</td><td>segundos</td><td>Pact, Spring Cloud Contract</td></tr>
+      <tr><th>Ponta a ponta</th><td>Um fluxo de negócio inteiro com o sistema implantado.</td><td>minutos</td><td>Suítes de API, Playwright</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>JUnit 6: o motor que roda tudo</h3>
+  <p>O JUnit 6.0 saiu em 30/09/2025 com Java 17 como mínimo e um único número de versão para Platform, Jupiter e Vintage; a linha estável hoje é a 6.1.x. As anotações do Jupiter são as mesmas que você conhece do JUnit 5, então quase todo material sobre "JUnit 5" continua válido. O Spring Boot 4 já usa JUnit 6.</p>
+  <dl class="terms">
+    <dt>@Test</dt><dd>Marca um método de teste. Classe e método podem ser package-private.</dd>
+    <dt>@BeforeEach / @AfterEach</dt><dd>Rodam antes e depois de <b>cada</b> teste. Prepare dados frescos aqui, para os testes não dependerem uns dos outros.</dd>
+    <dt>@BeforeAll / @AfterAll</dt><dd>Rodam uma vez por classe (métodos <code>static</code>). Úteis para recursos caros, como subir um container.</dd>
+    <dt>@DisplayName e @Nested</dt><dd>Nomes legíveis e agrupamento por cenário: "Dado saldo insuficiente → recusa PIX".</dd>
+    <dt>@ParameterizedTest</dt><dd>Mesmo teste, várias entradas: <code>@CsvSource</code>, <code>@ValueSource</code>, <code>@MethodSource</code>, <code>@EnumSource</code>. Ideal para tabelas de tarifa e casos de borda.</dd>
+    <dt>assertThrows, assertAll</dt><dd>Verificar exceção esperada; agrupar várias asserções e ver todas as falhas de uma vez.</dd>
+    <dt>@Tag, @Disabled, @Timeout</dt><dd>Separar testes lentos no pipeline, desligar temporariamente (com motivo) e falhar se demorar demais.</dd>
+  </dl>
+
+  <h3>AssertJ: asserções que se leem como frase</h3>
+  <p><code>assertThat(saldo).isEqualByComparingTo("80.00")</code> compara <code>BigDecimal</code> por valor, ignorando a escala, que é exatamente o que você quer com dinheiro. <code>assertThatThrownBy(...).isInstanceOf(...).hasMessageContaining(...)</code> verifica exceções. Para listas: <code>assertThat(extrato).extracting(Lancamento::categoria).containsExactly("Mercado", "Transporte")</code>. A mensagem de falha mostra o valor real e o esperado, o que poupa debug.</p>
+
+  <h3>Dublês de teste: mock, stub, spy e fake</h3>
+  <dl class="terms">
+    <dt>Dummy</dt><dd>Objeto só para preencher parâmetro; nunca é usado.</dd>
+    <dt>Stub</dt><dd>Devolve respostas prontas: <code>when(contas.buscar("101")).thenReturn(conta)</code>. Você verifica o <b>estado</b> resultante.</dd>
+    <dt>Mock</dt><dd>Registra as chamadas para você verificar o <b>comportamento</b>: <code>verify(eventos).publicar(any())</code>. No Mockito, o mesmo objeto faz papel de stub e mock.</dd>
+    <dt>Spy</dt><dd>Envolve um objeto real e deixa espionar ou sobrescrever só alguns métodos. Uso raro; frequentemente sinal de classe fazendo coisa demais.</dd>
+    <dt>Fake</dt><dd>Implementação funcional simplificada: um repositório em <code>HashMap</code>. Bom quando o comportamento importa mais que as chamadas.</dd>
+  </dl>
+  <div class="box warn"><span class="tag">Quando não mockar</span><ul>
+    <li><b>Objetos de valor e o seu domínio</b>: <code>BigDecimal</code>, records, <code>Conta</code>. Use os reais.</li>
+    <li><b>O que você não controla</b> (SDK da AWS, driver JDBC): crie um adaptador seu e mocke o adaptador; teste o adaptador com Testcontainers.</li>
+    <li><b>O banco de dados</b>: mockar o repositório testa só que você chamou um método, não que a query funciona.</li>
+    <li>Se o teste quebra a cada refatoração que não muda comportamento, ele está acoplado à implementação: mock demais.</li>
+  </ul></div>
+
+  <h3>TDD: escrever o teste antes</h3>
+  <div class="flow">
+    <div class="node bad"><b>Vermelho</b><small>Escreva um teste pequeno para o próximo comportamento. Ele falha.</small></div>
+    <div class="arr"><span>→</span></div>
+    <div class="node hot"><b>Verde</b><small>Escreva o mínimo de código para passar. Feio, mas passa.</small></div>
+    <div class="arr"><span>→</span></div>
+    <div class="node"><b>Refatorar</b><small>Melhore nomes e estrutura com os testes verdes protegendo você.</small></div>
+    <div class="arr"><span>↺</span><small>próximo comportamento</small></div>
+  </div>
+  <p>TDD força interfaces pequenas e testáveis e dá feedback em segundos. Vale muito para regras de cálculo (juros, tarifas, limites) e correção de bugs (primeiro o teste que reproduz o bug). Rende menos em código exploratório ou de integração com APIs que você ainda não entende.</p>
+
+  <h3>Contract testing: o acordo entre quem chama e quem responde</h3>
+  <p>Em microsserviços, o time do app consome a API de PIX do seu time. Se você renomeia <code>valor</code> para <code>amount</code>, seus testes passam e o app quebra em produção. Contract testing pega isso antes do deploy.</p>
+  <figure class="diagram"><div class="scroll">
+    <svg viewBox="0 0 900 230" role="img" aria-label="Fluxo de teste de contrato orientado ao consumidor: consumidor gera contrato, publica no broker, provedor verifica contra a API real">
+      <defs><marker id="a13-1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="s-arrow"/></marker></defs>
+      <rect x="20" y="60" width="190" height="96" rx="12" class="s-box"/>
+      <text x="115" y="96" text-anchor="middle" class="s-tb">App (consumidor)</text>
+      <text x="115" y="120" text-anchor="middle" class="s-tm">teste gera o contrato</text>
+      <text x="115" y="140" text-anchor="middle" class="s-tm">com o que realmente usa</text>
+      <path d="M210 108H300" class="s-line" marker-end="url(#a13-1)"/>
+      <rect x="310" y="60" width="170" height="96" rx="12" class="s-hot"/>
+      <text x="395" y="100" text-anchor="middle" class="s-tb s-ton">Contrato</text>
+      <text x="395" y="124" text-anchor="middle" class="s-t s-ton">POST /pix → 201</text>
+      <path d="M480 108H570" class="s-line" marker-end="url(#a13-1)"/>
+      <rect x="580" y="60" width="140" height="96" rx="12" class="s-mist"/>
+      <text x="650" y="102" text-anchor="middle" class="s-tb">Broker</text>
+      <text x="650" y="124" text-anchor="middle" class="s-tm">versiona</text>
+      <path d="M720 108H770" class="s-line" marker-end="url(#a13-1)"/>
+      <rect x="780" y="40" width="104" height="136" rx="12" class="s-box"/>
+      <text x="832" y="86" text-anchor="middle" class="s-tb">API PIX</text>
+      <text x="832" y="110" text-anchor="middle" class="s-tm">provedor</text>
+      <text x="832" y="132" text-anchor="middle" class="s-tm">verifica no</text>
+      <text x="832" y="152" text-anchor="middle" class="s-tm">pipeline</text>
+      <text x="450" y="210" text-anchor="middle" class="s-tm">Se a API PIX mudar algo que o app usa, o pipeline do provedor falha antes do deploy.</text>
+    </svg>
+  </div><figcaption>Orientado ao consumidor (Pact): quem consome descreve o que usa; quem provê roda essas expectativas contra o código real. No Spring Cloud Contract o provedor escreve o contrato e gera stubs para os consumidores.</figcaption></figure>
+</div></section>
+
+<section class="sec" id="spring"><div class="in">
+  <h2>No Spring, o segredo é subir só o pedaço que o teste precisa</h2>
+  <div class="split">
+    <div>
+      <div class="layers">
+        <div class="dim"><b>@SpringBootTest</b><span>Contexto inteiro: todos os beans, configuração real. Para fluxos completos. O mais lento.</span></div>
+        <div><b>@WebMvcTest</b><span>Só controllers, filtros, validação e serialização JSON, com MockMvc. Serviços entram como <code>@MockitoBean</code>.</span></div>
+        <div><b>@DataJpaTest</b><span>Só JPA e repositórios. Cada teste roda numa transação com rollback no fim.</span></div>
+        <div class="hot"><b>JUnit + Mockito puro</b><span>Sem Spring. Regras de negócio no serviço e no domínio. Milissegundos.</span></div>
+      </div>
+      <div class="box note"><span class="tag">Anote no caderno: Spring Boot 4</span><ul>
+        <li><code>@MockBean</code> e <code>@SpyBean</code> foram <b>removidos</b>: use <code>@MockitoBean</code> e <code>@MockitoSpyBean</code>.</li>
+        <li>Cada tecnologia tem seu starter de teste: <code>spring-boot-starter-webmvc-test</code>, <code>spring-boot-starter-security-test</code> e assim por diante.</li>
+        <li><code>@SpringBootTest</code> não traz mais MockMvc sozinho: adicione <code>@AutoConfigureMockMvc</code>.</li>
+        <li><code>MockMvcTester</code> (asserções AssertJ) e o novo <code>RestTestClient</code> são o caminho moderno; <code>TestRestTemplate</code> está a caminho da aposentadoria.</li>
+      </ul></div>
+    </div>
+    <div>
+      <h3 style="margin-top:0">Cache de contexto</h3>
+      <p>O Spring guarda o <code>ApplicationContext</code> entre classes de teste com a mesma configuração. Cada combinação diferente de <code>@MockitoBean</code>, profiles ou propriedades cria um contexto novo, e a suíte que levava 1 minuto passa a levar 10. Padronize: uma classe base para testes de integração com a mesma configuração.</p>
+      <h3>Testcontainers: banco de verdade, descartável</h3>
+      <p>Testcontainers sobe um container Docker (PostgreSQL, Kafka, LocalStack para SQS e S3) durante o teste e o destrói depois. Você testa contra o mesmo banco de produção, com as mesmas funções, tipos e locks. A versão atual é a 2.0.x, que renomeou artefatos (<code>testcontainers-postgresql</code>), moveu classes para pacotes por módulo (<code>org.testcontainers.postgresql.PostgreSQLContainer</code>) e abandonou as rules do JUnit 4.</p>
+      <div class="flow">
+        <div class="node"><b>Teste inicia</b><small>JUnit encontra <code>@Container</code></small></div>
+        <div class="arr"><span>→</span></div>
+        <div class="node hot"><b>Container sobe</b><small>postgres:17 em porta aleatória</small></div>
+        <div class="arr"><span>→</span></div>
+        <div class="node"><b>Spring conecta</b><small><code>@ServiceConnection</code> injeta a URL</small></div>
+        <div class="arr"><span>→</span></div>
+        <div class="node dim"><b>Fim</b><small>container destruído</small></div>
+      </div>
+      <div class="box analogy"><span class="tag">Analogia</span><p>H2 no lugar do PostgreSQL é treinar direção num simulador de videogame: o volante gira, mas o carro de verdade freia diferente. Testcontainers é o carro de verdade numa pista fechada.</p></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec" id="qualidade"><div class="in">
+  <h2>Cobertura mostra o que rodou, não o que foi verificado</h2>
+  <div class="split">
+    <div>
+      <p><b>JaCoCo</b> mede quais linhas e ramos (if/else) foram executados pelos testes. É útil para achar código <b>nunca</b> exercitado. Mas um teste sem nenhuma asserção dá a mesma cobertura que um teste rigoroso. Metas de cobertura viram alvo, e a equipe escreve testes para o número, não para o risco.</p>
+      <p><b>Mutation testing</b> (PIT, no mundo Java) altera o código de propósito, trocando <code>&gt;=</code> por <code>&gt;</code>, apagando uma chamada, invertendo um retorno, e roda os testes. Se algum teste falha, o mutante foi "morto". Se todos passam, seus testes não perceberiam aquele bug. O percentual de mutantes mortos mede a <b>qualidade</b> dos testes.</p>
+    </div>
+    <div class="tbl" style="margin-top:0"><table>
+      <thead><tr><th>Métrica</th><th>Responde</th><th>Limite</th></tr></thead>
+      <tbody>
+        <tr><th>Cobertura de linha</th><td>Essa linha rodou?</td><td>Não diz se algo foi verificado</td></tr>
+        <tr><th>Cobertura de ramo</th><td>Os dois lados do if rodaram?</td><td>Idem</td></tr>
+        <tr><th>Score de mutação</th><td>Os testes pegariam um bug aqui?</td><td>Mais lento; rode em módulos críticos</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+
+  <h3>Testes flaky: os que passam e falham sem mudar nada</h3>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Causa</th><th>Sintoma</th><th>Correção</th></tr></thead>
+    <tbody>
+      <tr><th>Data e hora reais</th><td>Falha perto da meia-noite ou na virada do mês</td><td>Injete <code>java.time.Clock</code> e use <code>Clock.fixed(...)</code> no teste</td></tr>
+      <tr><th>Ordem dos testes</th><td>Passa sozinho, falha na suíte</td><td>Dados novos em cada teste; nada de estado estático compartilhado</td></tr>
+      <tr><th>Assíncrono com sleep</th><td>Falha em CI lento</td><td>Espere pela condição (Awaitility) em vez de <code>Thread.sleep</code></td></tr>
+      <tr><th>Rede externa</th><td>Falha quando o sandbox do parceiro cai</td><td>WireMock ou contrato; nunca dependa de serviço externo real</td></tr>
+      <tr><th>Ordem de coleções</th><td><code>HashMap</code> itera diferente</td><td>Use <code>containsExactlyInAnyOrder</code> ou ordene</td></tr>
+    </tbody>
+  </table></div>
+  <div class="box note"><span class="tag">Anote no caderno</span><ul>
+    <li>Teste flaky é pior que nenhum teste: ensina o time a ignorar vermelho.</li>
+    <li>Dados de teste: builders com valores padrão válidos (<code>umaConta().comSaldo("50.00").build()</code>) deixam explícito só o que importa no cenário.</li>
+  </ul></div>
+</div></section>
+
+<section class="sec tint" id="exemplos"><div class="in">
+  <h2>Exemplos práticos com cenário de banco</h2>
+  <p class="kicker">Spring Boot 4.x, JUnit 6, Mockito 5, AssertJ e Testcontainers 2. Tarifas ilustrativas.</p>
+
+  <div class="example">
+    <h3>Exemplo 1: teste unitário de transferência com Mockito e AssertJ</h3>
+    <ol class="steps">
+      <li><h4>Monte a classe com a extensão do Mockito</h4><p><code>@Mock</code> cria os dublês; <code>@InjectMocks</code> monta o serviço real com eles. Nenhum Spring sobe.</p>
+        <div class="code"><div class="code-h"><span>Java · JUnit 6</span><button type="button">Copiar</button></div><pre><code class="language-java">@ExtendWith(MockitoExtension.class)
+class TransferenciaServiceTest {
+
+    @Mock ContaRepository contas;
+    @Mock EventosPublisher eventos;
+    @InjectMocks TransferenciaService service;</code></pre></div>
+      </li>
+      <li><h4>Teste o caminho de erro: saldo insuficiente</h4><p>Arrange (stub), Act (chamada), Assert (exceção e nada gravado).</p>
+        <div class="code"><div class="code-h"><span>Java</span><button type="button">Copiar</button></div><pre><code class="language-java">    @Test
+    @DisplayName("recusa transferência quando o saldo não cobre o valor")
+    void recusaSemSaldo() {
+        when(contas.buscar("101")).thenReturn(new Conta("101", new BigDecimal("50.00")));
+
+        assertThatThrownBy(() -&gt; service.transferir("101", "202", new BigDecimal("80.00")))
+            .isInstanceOf(SaldoInsuficienteException.class)
+            .hasMessageContaining("101");
+
+        verify(contas, never()).salvar(any());   // nada foi gravado
+        verifyNoInteractions(eventos);           // nenhum evento publicado
+    }</code></pre></div>
+      </li>
+      <li><h4>Teste o caminho feliz e capture o evento publicado</h4>
+        <div class="code"><div class="code-h"><span>Java</span><button type="button">Copiar</button></div><pre><code class="language-java">    @Test
+    void transfereEPublicaEvento() {
+        when(contas.buscar("101")).thenReturn(new Conta("101", new BigDecimal("500.00")));
+        when(contas.buscar("202")).thenReturn(new Conta("202", new BigDecimal("10.00")));
+
+        service.transferir("101", "202", new BigDecimal("80.00"));
+
+        var captor = ArgumentCaptor.forClass(TransferenciaRealizada.class);
+        verify(eventos).publicar(captor.capture());
+        assertThat(captor.getValue().valor()).isEqualByComparingTo("80.00");
+    }
+}</code></pre></div>
+        <p>O Mockito 5 usa stubs estritos com a extensão: um <code>when(...)</code> que o teste nunca usa gera <code>UnnecessaryStubbingException</code>. Isso mantém os testes enxutos.</p>
+      </li>
+    </ol>
+  </div>
+
+  <div class="example">
+    <h3>Exemplo 2: tabela de tarifas com teste parametrizado</h3>
+    <ol class="steps">
+      <li><h4>Cada linha do CSV vira um caso de teste</h4><p>O JUnit converte o texto para <code>BigDecimal</code> sozinho. Inclua os casos de borda: exatamente no limite de isenção.</p>
+        <div class="code"><div class="code-h"><span>Java</span><button type="button">Copiar</button></div><pre><code class="language-java">@ParameterizedTest(name = "{0} de R$ {1} paga tarifa de R$ {2}")
+@CsvSource({
+    "PIX,      100.00,  0.00",
+    "TED,      100.00, 10.90",
+    "TED,     4999.99, 10.90",
+    "TED,     5000.00,  0.00",
+    "BOLETO,    80.00,  2.50"
+})
+void calculaTarifa(String meio, BigDecimal valor, BigDecimal esperada) {
+    assertThat(tarifas.calcular(meio, valor)).isEqualByComparingTo(esperada);
+}</code></pre></div>
+      </li>
+      <li><h4>Leia o relatório</h4><p>Cada linha aparece com o nome formatado ("TED de R$ 4999.99 paga tarifa de R$ 10.90"). Quando falha, você sabe exatamente qual regra quebrou.</p></li>
+    </ol>
+  </div>
+
+  <div class="example">
+    <h3>Exemplo 3: integração com PostgreSQL real e teste de concorrência no saldo</h3>
+    <ol class="steps">
+      <li><h4>Suba o PostgreSQL com Testcontainers e @ServiceConnection</h4><p>O container é <code>static</code>: sobe uma vez para a classe. O Spring Boot lê host, porta, usuário e senha do container automaticamente.</p>
+        <div class="code"><div class="code-h"><span>Java · Spring Boot 4 + Testcontainers 2</span><button type="button">Copiar</button></div><pre><code class="language-java">@Testcontainers
+@SpringBootTest
+class DebitoConcorrenteIT {
+
+    @Container
+    @ServiceConnection
+    static PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:17-alpine");
+
+    @Autowired ContaService service;
+    @Autowired ContaRepository contas;</code></pre></div>
+      </li>
+      <li><h4>Dispare 10 débitos ao mesmo tempo</h4><p>O <code>CountDownLatch</code> segura todas as threads na largada para maximizar a disputa. Com R$ 100 e débitos de R$ 30, só 3 podem passar.</p>
+        <div class="code"><div class="code-h"><span>Java</span><button type="button">Copiar</button></div><pre><code class="language-java">    @Test
+    void debitosSimultaneosNuncaDeixamSaldoNegativo() throws Exception {
+        contas.save(new Conta("101", new BigDecimal("100.00")));
+        var largada = new CountDownLatch(1);
+
+        try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
+            List&lt;Future&lt;Boolean&gt;&gt; resultados = IntStream.range(0, 10)
+                .mapToObj(i -&gt; executor.submit(() -&gt; {
+                    largada.await();                                   // todas partem juntas
+                    return service.debitar("101", new BigDecimal("30.00"));
+                }))
+                .toList();
+            largada.countDown();
+
+            long aprovados = 0;
+            for (var r : resultados) if (r.get()) aprovados++;
+            assertThat(aprovados).isEqualTo(3);                        // 3 x 30 = 90
+        }
+        assertThat(contas.saldo("101")).isEqualByComparingTo("10.00");
+    }
+}</code></pre></div>
+      </li>
+      <li><h4>Entenda por que o teste passa</h4><p>O <code>debitar</code> usa um update condicional (<code>UPDATE conta SET saldo = saldo - :v WHERE id = :id AND saldo &gt;= :v</code>) e retorna se alguma linha foi afetada. Se alguém trocar isso por "ler saldo, subtrair em Java, salvar", este teste pega a race condition. Um mock de repositório nunca pegaria.</p></li>
+    </ol>
+  </div>
+
+  <div class="example">
+    <h3>Exemplo 4: testar o controller e o erro HTTP com @WebMvcTest</h3>
+    <ol class="steps">
+      <li><h4>Suba só a camada web</h4><p>O serviço é um <code>@MockitoBean</code>; o que se testa aqui é rota, validação, JSON e o mapeamento de exceção para status HTTP.</p>
+        <div class="code"><div class="code-h"><span>Java · Spring Boot 4</span><button type="button">Copiar</button></div><pre><code class="language-java">@WebMvcTest(PixController.class)
+class PixControllerTest {
+
+    @Autowired MockMvcTester mvc;
+    @MockitoBean PixService pixService;   // substitui o antigo @MockBean
+
+    @Test
+    void retorna422QuandoSaldoInsuficiente() {
+        when(pixService.enviar(any())).thenThrow(new SaldoInsuficienteException("101"));
+
+        assertThat(mvc.post().uri("/pix")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {"contaOrigem":"101","chave":"ana@email.com","valor":"80.00"}
+                    """))
+            .hasStatus(422)
+            .bodyJson().extractingPath("$.codigo").isEqualTo("SALDO_INSUFICIENTE");
+    }
+}</code></pre></div>
+      </li>
+      <li><h4>Complete com o teste de validação</h4><p>Mande <code>"valor":"-5"</code> e espere 400 sem que o serviço seja chamado (<code>verifyNoInteractions(pixService)</code>). A validação é responsabilidade da borda.</p></li>
+    </ol>
+  </div>
+</div></section>
+
+<section class="sec" id="armadilhas"><div class="in">
+  <h2>Armadilhas que dão falsa segurança</h2>
+  <div class="split">
+    <div>
+      <div class="box warn"><span class="tag">Testar implementação em vez de comportamento</span><p><code>verify</code> em cada chamada interna: qualquer refatoração quebra o teste sem quebrar o sistema. Verifique o resultado observável e as interações que importam para o negócio (o evento publicado, o débito gravado).</p></div>
+      <div class="box warn"><span class="tag">H2 no lugar do banco real</span><p>Locks, tipos, funções e SQL nativo se comportam diferente. O teste passa e a migration quebra em produção.</p></div>
+      <div class="box warn"><span class="tag">Comparar BigDecimal com isEqualTo</span><p><code>80.0</code> e <code>80.00</code> não são <code>equals</code>. Use <code>isEqualByComparingTo</code>.</p></div>
+    </div>
+    <div>
+      <div class="box warn"><span class="tag">Correr atrás de 100% de cobertura</span><p>Testes de getter e de construtor inflam o número e não reduzem risco. Foque em regras de negócio, bordas e caminhos de erro.</p></div>
+      <div class="box warn"><span class="tag">@SpringBootTest para tudo</span><p>Suíte de 20 minutos, contextos recriados por <code>@MockitoBean</code> diferentes e o time para de rodar testes localmente.</p></div>
+      <div class="box warn"><span class="tag">Thread.sleep em teste assíncrono</span><p>Lento quando passa e flaky quando o CI está carregado. Espere pela condição com timeout.</p></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec" id="checklist"><div class="in">
+  <h2>O que dominar antes da entrevista</h2>
+  <ul class="check">
+    <li>Desenhar a pirâmide e dizer o que vai em cada camada.</li>
+    <li>Escrever um teste JUnit com Arrange, Act, Assert e nome descritivo.</li>
+    <li>Usar @ParameterizedTest com @CsvSource para uma tabela de regras.</li>
+    <li>Diferenciar mock, stub, spy e fake, e dizer quando não mockar.</li>
+    <li>Usar when/thenReturn, verify, never e ArgumentCaptor.</li>
+    <li>Escolher entre @SpringBootTest, @WebMvcTest e @DataJpaTest.</li>
+    <li>Citar as mudanças de teste do Spring Boot 4 (@MockitoBean, starters de teste).</li>
+    <li>Subir PostgreSQL com Testcontainers e @ServiceConnection.</li>
+    <li>Explicar contract testing e quando ele compensa.</li>
+    <li>Explicar por que cobertura não é qualidade e o que é mutation testing.</li>
+    <li>Diagnosticar e corrigir um teste flaky (relógio, ordem, sleep).</li>
+    <li>Escrever um teste de concorrência para débito em conta.</li>
+  </ul>
+</div></section>
+
+<section class="sec tint" id="perguntas"><div class="in">
+  <h2>Perguntas para saber responder</h2>
+  <p class="kicker">Tente responder em voz alta antes de abrir. Marque "Sei responder" quando conseguir explicar sem olhar.</p>
+  <div class="qbar">
+    <div class="qmeter"><div class="track"><div class="fill"></div></div><p>0 de 15</p></div>
+    <button class="btn pri" id="q-random" type="button">Sortear uma pergunta</button>
+    <button class="btn" id="q-all" type="button">Abrir todas as respostas</button>
+    <button class="btn" id="q-reset" type="button">Zerar</button>
+  </div>
+  <div class="qlist">
+    <div class="q" id="q-13-1">
+      <details><summary><span class="lvl">Júnior</span><span>Qual a diferença entre teste unitário, de integração e ponta a ponta?</span></summary>
+        <div class="a"><p>O unitário testa uma classe isolada, trocando dependências por dublês, e roda em milissegundos. O de integração testa seu código conversando com algo real, como banco ou fila, para pegar erros de query, mapeamento e configuração. O ponta a ponta exercita um fluxo de negócio inteiro com o sistema implantado. Quanto mais alto, mais realista, mais lento e mais frágil, por isso tenho muitos unitários e poucos ponta a ponta.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-13-2">
+      <details><summary><span class="lvl">Júnior</span><span>O que é a pirâmide de testes e por que esse formato?</span></summary>
+        <div class="a"><p>É uma forma de distribuir testes: base larga de unitários, camada intermediária de integração e contrato, e um topo estreito de ponta a ponta. O formato reflete custo e velocidade: testes de baixo são baratos, rápidos e precisos ao apontar a falha; os de cima são caros e quebram por motivos alheios. A regra prática é empurrar cada verificação para a camada mais baixa capaz de pegá-la.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-13-3">
+      <details><summary><span class="lvl">Júnior</span><span>Mock, stub e spy: qual a diferença?</span></summary>
+        <div class="a"><p>Stub devolve respostas prontas e eu verifico o estado resultante. Mock registra interações para eu verificar comportamento, como "o evento foi publicado uma vez". Spy envolve um objeto real e permite sobrescrever ou espionar só parte dele. No Mockito o mesmo objeto criado com <code>mock()</code> pode servir de stub (<code>when</code>) e de mock (<code>verify</code>); spy é <code>spy()</code> e uso raramente.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-13-4">
+      <details><summary><span class="lvl">Júnior</span><span>Qual a diferença entre @BeforeEach e @BeforeAll?</span></summary>
+        <div class="a"><p><code>@BeforeEach</code> roda antes de cada método de teste e serve para criar dados frescos, garantindo independência entre testes. <code>@BeforeAll</code> roda uma vez antes de todos os testes da classe, precisa ser <code>static</code> por padrão e serve para recursos caros, como subir um container ou carregar um arquivo grande. Estado preparado no <code>@BeforeAll</code> não deve ser alterado pelos testes.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-13-5">
+      <details><summary><span class="lvl">Júnior</span><span>Como você testa que um método lança uma exceção?</span></summary>
+        <div class="a"><p>Com JUnit, <code>assertThrows(SaldoInsuficienteException.class, () -&gt; service.transferir(...))</code>, que retorna a exceção para eu checar a mensagem. Com AssertJ, <code>assertThatThrownBy(...).isInstanceOf(...).hasMessageContaining(...)</code>, que lê melhor. Também verifico os efeitos colaterais que não podem ter acontecido, como <code>verify(contas, never()).salvar(any())</code>.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-13-6">
+      <details><summary><span class="lvl">Júnior</span><span>O que é um teste parametrizado e quando usar?</span></summary>
+        <div class="a"><p>É um único método de teste executado com vários conjuntos de entrada, via <code>@ParameterizedTest</code> e fontes como <code>@CsvSource</code> ou <code>@MethodSource</code>. Uso quando a mesma regra precisa ser verificada em vários casos: tabelas de tarifa, faixas de limite, validação de CPF ou chave PIX. Evita copiar e colar testes e deixa explícitos os casos de borda, como o valor exatamente no limite.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-13-7">
+      <details><summary><span class="lvl p">Pleno</span><span>Quando você não usaria mock?</span></summary>
+        <div class="a"><p>Não mocko objetos de valor e o próprio domínio; uso os reais. Não mocko tipos que não controlo, como o SDK da AWS: crio um adaptador meu, mocko o adaptador nos unitários e testo o adaptador com Testcontainers ou LocalStack. Não mocko o banco quando o que importa é a query ou o lock. E se um teste quebra a cada refatoração sem mudança de comportamento, é sinal de mock demais acoplando o teste à implementação.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-13-8">
+      <details><summary><span class="lvl p">Pleno</span><span>@SpringBootTest, @WebMvcTest ou @DataJpaTest: como escolher?</span></summary>
+        <div class="a"><p><code>@WebMvcTest</code> sobe só a camada web para testar rotas, validação, JSON e tratamento de erro, com o serviço como <code>@MockitoBean</code>. <code>@DataJpaTest</code> sobe só JPA para testar queries e mapeamentos, com rollback por teste. <code>@SpringBootTest</code> sobe tudo e fica para poucos testes de fluxo completo. Também cuido do cache de contexto: cada combinação diferente de mocks e propriedades cria um contexto novo e deixa a suíte lenta.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-13-9">
+      <details><summary><span class="lvl p">Pleno</span><span>Por que usar Testcontainers em vez de H2 nos testes de integração?</span></summary>
+        <div class="a"><p>H2 não é o banco de produção: tipos, funções, SQL nativo, locks e comportamento de isolamento diferem, então o teste pode passar e a aplicação falhar. Testcontainers sobe o mesmo PostgreSQL (ou Kafka, ou LocalStack) num container descartável, e no Spring Boot o <code>@ServiceConnection</code> configura a conexão sozinho. O custo é precisar de Docker no CI e alguns segundos de startup, que reduzo reaproveitando o container por classe ou suíte.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-13-10">
+      <details><summary><span class="lvl p">Pleno</span><span>100% de cobertura garante que o código está bem testado?</span></summary>
+        <div class="a"><p>Não. Cobertura diz que a linha executou, não que algo foi verificado; um teste sem asserção cobre igual. Uso cobertura para achar código nunca exercitado e como alarme de queda, não como meta absoluta. Para medir qualidade, mutation testing (PIT) altera o código, por exemplo troca <code>&gt;=</code> por <code>&gt;</code>, e vê se algum teste falha; mutantes sobreviventes mostram onde faltam asserções ou casos de borda.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-13-11">
+      <details><summary><span class="lvl p">Pleno</span><span>O que é contract testing e quando vale a pena?</span></summary>
+        <div class="a"><p>É verificar que o acordo de formato entre um consumidor e um provedor de API continua válido, sem subir os dois juntos. No modelo orientado ao consumidor (Pact), o teste do consumidor gera um contrato com as interações que ele usa, e o pipeline do provedor verifica esse contrato contra o código real. Vale quando há vários times e serviços evoluindo de forma independente, porque substitui boa parte dos testes ponta a ponta caros e pega quebras de API antes do deploy.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-13-12">
+      <details><summary><span class="lvl p">Pleno</span><span>Como você lida com testes flaky?</span></summary>
+        <div class="a"><p>Primeiro trato como bug: isolo, reproduzo em loop e acho a causa, sem simplesmente reexecutar o pipeline. Causas comuns: dependência de data e hora (resolvo injetando <code>Clock</code>), ordem entre testes e estado compartilhado (dados novos por teste), <code>Thread.sleep</code> em código assíncrono (troco por espera com condição e timeout) e serviços externos reais (troco por WireMock ou contrato). Enquanto não corrijo, coloco em quarentena com prazo e responsável, para o time não aprender a ignorar o vermelho.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-13-13">
+      <details><summary><span class="lvl p">Pleno</span><span>Como funciona o TDD e quando você usaria?</span></summary>
+        <div class="a"><p>O ciclo é vermelho, verde, refatorar: escrevo um teste pequeno que falha, implemento o mínimo para passar e depois melhoro o código com a proteção dos testes. Ele força interfaces pequenas e dá feedback imediato. Uso principalmente em regras de cálculo e validação (juros, tarifas, limites) e na correção de bugs, começando pelo teste que reproduz o problema. Em código exploratório, faço um spike e escrevo os testes depois.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-13-14">
+      <details><summary><span class="lvl p">Pleno</span><span>Como você testaria que débitos concorrentes não deixam o saldo negativo?</span></summary>
+        <div class="a"><p>Com teste de integração contra o banco real (Testcontainers), porque o problema está no lock ou na query, não na lógica Java. Crio uma conta com saldo conhecido, disparo N débitos em paralelo num executor, seguro todas as threads com um <code>CountDownLatch</code> para começarem juntas, e verifico quantos foram aprovados e o saldo final. Se a implementação fizer "ler, subtrair, salvar" sem lock, o teste falha; com update condicional ou <code>SELECT ... FOR UPDATE</code>, passa.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-13-15">
+      <details><summary><span class="lvl p">Pleno</span><span>Como testar uma regra que depende da data atual, como boleto vencido?</span></summary>
+        <div class="a"><p>Não chamo <code>LocalDate.now()</code> direto no código de negócio; injeto um <code>java.time.Clock</code> como dependência. Em produção, o bean é <code>Clock.systemDefaultZone()</code> (ou o fuso de São Paulo explícito); no teste, uso <code>Clock.fixed(...)</code> num instante conhecido e testo os casos de borda: vence hoje, venceu ontem, virada de mês e fim de semana. Assim o teste é determinístico e não falha à meia-noite.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec tint" id="aulas"><div class="in">
+  <h2>Aulas de universidades para ir além</h2>
+  <p class="kicker">Material aberto de cursos universitários: notas de aula, slides e listas de exercícios. Os links levam ao site de cada instituição; nada aqui é cópia do conteúdo.</p>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Material</th><th>Instituição</th><th>Formato</th><th>O que estudar ali</th></tr></thead>
+    <tbody>
+      <tr><td><a href="https://web.mit.edu/6.031/www/sp22/">6.031 Reading: Testing</a></td><td>MIT</td><td>PDF de notas · 2022</td><td>Particionamento do espaço de entradas e escolha de casos de teste, o raciocínio por trás dos testes parametrizados.</td></tr>
+    </tbody>
+  </table></div>
+</div></section>
+
+<section class="sec" id="fontes"><div class="in">
+  <h2>Fontes para aprofundar</h2>
+  <ol class="src">
+    <li><a href="https://martinfowler.com/articles/practical-test-pyramid.html">The Practical Test Pyramid</a> <span>Martin Fowler: camadas, contratos e como evitar duplicação</span></li>
+    <li><a href="https://docs.junit.org/6.0.0/release-notes/">JUnit 6.0.0 Release Notes</a> <span>JUnit: Java 17 como mínimo e versão única</span></li>
+    <li><a href="https://www.infoq.com/news/2025/10/junit6-java17-kotlin">JUnit 6 lançado</a> <span>InfoQ: resumo das mudanças do JUnit 6</span></li>
+    <li><a href="https://site.mockito.org/">Mockito</a> <span>Site oficial e documentação</span></li>
+    <li><a href="https://docs.spring.io/spring-boot/reference/testing/testcontainers.html">Testcontainers no Spring Boot</a> <span>Spring Boot: @Testcontainers, @Container e @ServiceConnection</span></li>
+    <li><a href="https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-4.0-Migration-Guide">Spring Boot 4.0 Migration Guide</a> <span>Spring: @MockitoBean, starters de teste, MockMvc e RestTestClient</span></li>
+    <li><a href="https://java.testcontainers.org/">Testcontainers for Java</a> <span>Documentação oficial e módulos (PostgreSQL, Kafka, LocalStack)</span></li>
+    <li><a href="https://docs.pact.io/">Pact</a> <span>Documentação de contract testing orientado ao consumidor</span></li>
+    <li><a href="https://pitest.org/">PIT Mutation Testing</a> <span>O que é mutation testing e por que vai além da cobertura</span></li>
+    <li><a href="https://www.danvega.dev/blog/mock-vs-rest">MockMvcTester vs RestTestClient</a> <span>Dan Vega: as duas APIs de teste web do Spring Boot 4</span></li>
+  </ol>
+</div></section>
+</main>
+
+<nav class="pager" data-current="13"></nav>
+<footer class="foot">Trilha Backend Java · material de estudo. Confira versões e detalhes nas fontes oficiais.</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="trilha.js"></script>
+</body>
+</html>

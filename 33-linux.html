@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Linux e hardening</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="trilha.css">
+</head>
+<body data-mod="33">
+
+<header class="hero">
+  <nav class="line" data-current="33"><a href="index.html">← Trilha</a></nav>
+  <div class="in">
+    <h1>Linux, hardening e Python para segurança</h1>
+    <p class="lede">Quase todo serviço de banco roda em Linux: o container do PIX, o nó do Kubernetes, o bastion de acesso. Saber quem pode fazer o quê no servidor, onde ficam os rastros e como fechar o que não precisa estar aberto é o que separa um servidor "que funciona" de um servidor que passa na auditoria.</p>
+    <div class="facts">
+      <div><b>~10 h</b><span>de estudo estimado</span></div>
+      <div><b>16</b><span>perguntas de entrevista</span></div>
+      <div><b>Júnior → Sênior</b><span>nível coberto</span></div>
+    </div>
+    <figure class="pic">
+      <div class="layers">
+        <div><b>Rede</b><span>Firewall (nftables/ufw) fecha tudo e abre só a porta da aplicação e o SSH vindo do bastion.</span></div>
+        <div><b>Acesso remoto</b><span>SSH só com chave, sem login de root, sem senha. MFA no bastion.</span></div>
+        <div class="hot"><b>Usuários e sudo</b><span>Cada pessoa com conta própria; sudo só para comandos necessários; serviço roda com usuário sem privilégio.</span></div>
+        <div><b>Serviços</b><span>systemd com o mínimo instalado e ligado; o resto desabilitado e removido.</span></div>
+        <div><b>Arquivos</b><span>Permissões mínimas, chaves com 600, sem binários setuid desnecessários.</span></div>
+        <div class="dim"><b>Rastros</b><span>journald, auth.log e auditd enviando para fora da máquina (SIEM), onde o invasor não apaga.</span></div>
+      </div>
+      <figcaption>Camadas de um servidor Linux endurecido (hardening). Cada camada aplica menor privilégio e reduz a superfície de ataque; os rastros saem da máquina para servirem de prova.</figcaption>
+    </figure>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Seções"><div class="in scroll">
+  <a href="#porque">Por que importa</a>
+  <a href="#usuarios">Usuários e permissões</a>
+  <a href="#processos">Processos, systemd e logs</a>
+  <a href="#ssh">SSH seguro</a>
+  <a href="#hardening">Hardening</a>
+  <a href="#python">Python para segurança</a>
+  <a href="#memoria">Memória e proteções</a>
+  <a href="#exemplos">Exemplos práticos</a>
+  <a href="#armadilhas">Armadilhas</a>
+  <a href="#checklist">Checklist</a>
+  <a href="#perguntas">Perguntas</a>
+  <a href="#aulas">Aulas de universidades</a>
+  <a href="#fontes">Fontes</a>
+</div></nav>
+
+<main>
+<section class="sec" id="porque"><div class="in">
+  <h2>O servidor é a última porta: se ela estiver aberta, o resto não importa</h2>
+  <div class="niveis"><span class="lvl">Júnior</span><span class="lvl p">Pleno</span><span class="lvl s">Sênior</span></div>
+  <div class="split">
+    <div>
+      <p>Você pode ter o melhor código Java do mundo, com validação, criptografia e testes. Se o servidor tem SSH com senha aberto para a internet, uma conta de serviço com sudo total e nenhum log saindo da máquina, um atacante entra pela porta do lado e o seu código vira detalhe.</p>
+      <p>Vagas de SOC e DevSecOps pedem Linux e scripting (no levantamento de vagas da trilha, scripting aparece em 4 de 23 vagas de segurança, e Linux é pré-requisito implícito em quase todas). Para quem vem do backend, a parte valiosa é entender o que o seu serviço precisa do sistema operacional e tirar todo o resto.</p>
+      <div class="box analogy"><span class="tag">Analogia</span><p>O servidor é a agência bancária. Firewall é a porta giratória, SSH com chave é o crachá, sudo é a chave do cofre que só o gerente pega e devolve, e o log é a câmera gravando para uma central fora do prédio. Se a câmera grava num HD dentro da agência, o ladrão leva o HD.</p></div>
+    </div>
+    <div>
+      <div class="box tip"><span class="tag">Como cada nível responde</span>
+        <ul>
+          <li><b>Júnior:</b> "Uso <code>chmod</code> e <code>sudo</code>, sei achar o log do serviço com <code>journalctl</code>."</li>
+          <li><b>Pleno:</b> "Rodo o serviço com usuário próprio sem privilégio, SSH só com chave e escrevo script que audita permissões."</li>
+          <li><b>Sênior:</b> "Defino a imagem base endurecida pelo CIS Benchmark, automatizo a verificação na esteira e garanto que os logs saem para o SIEM."</li>
+        </ul>
+      </div>
+      <p>Este módulo aplica três princípios do <a href="30-principios.html">módulo 30</a>: <b>menor privilégio</b> (usuários e sudo), <b>minimizar a superfície</b> (serviços e portas) e <b>defaults seguros</b> (SSH e firewall fechados por padrão).</p>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec" id="usuarios"><div class="in">
+  <h2>Usuários e permissões: cada processo enxerga só o que precisa</h2>
+  <div class="niveis"><span class="lvl">Júnior</span><span class="lvl p">Pleno</span></div>
+  <p class="kicker">No Linux, tudo é arquivo e todo arquivo tem dono, grupo e três trios de permissões. Entender isso é a base de quase toda regra de hardening.</p>
+  <figure class="diagram"><div class="scroll">
+    <svg viewBox="0 0 900 230" role="img" aria-label="Decomposição da string de permissão -rwxr-x--- em tipo, dono, grupo e outros">
+      <text x="450" y="40" text-anchor="middle" class="s-tb" style="font-size:30px;font-family:'JetBrains Mono',monospace">-  rwx  r-x  ---</text>
+      <rect x="250" y="70" width="70" height="56" rx="10" class="s-mist"/><text x="285" y="103" text-anchor="middle" class="s-tb">tipo</text>
+      <rect x="340" y="70" width="110" height="56" rx="10" class="s-hot"/><text x="395" y="96" text-anchor="middle" class="s-tb s-ton">dono</text><text x="395" y="116" text-anchor="middle" class="s-t s-ton">rwx = 7</text>
+      <rect x="470" y="70" width="110" height="56" rx="10" class="s-box"/><text x="525" y="96" text-anchor="middle" class="s-tb">grupo</text><text x="525" y="116" text-anchor="middle" class="s-t">r-x = 5</text>
+      <rect x="600" y="70" width="110" height="56" rx="10" class="s-warn"/><text x="655" y="96" text-anchor="middle" class="s-tb">outros</text><text x="655" y="116" text-anchor="middle" class="s-t">--- = 0</text>
+      <text x="450" y="166" text-anchor="middle" class="s-t">r = 4 (ler) · w = 2 (escrever) · x = 1 (executar, ou entrar no diretório)</text>
+      <text x="450" y="194" text-anchor="middle" class="s-t">chmod 750 app.sh  →  dono faz tudo, grupo lê e executa, outros nada</text>
+      <text x="450" y="218" text-anchor="middle" class="s-tm">"-" no tipo é arquivo comum; "d" é diretório; "l" é link simbólico</text>
+    </svg>
+  </div><figcaption>A string de permissão que aparece no <code>ls -l</code>. Cada trio vira um dígito octal somando r, w e x.</figcaption></figure>
+  <dl class="terms">
+    <dt>root (UID 0)</dt><dd>Superusuário. Ignora quase todas as permissões. Ninguém deve logar como root no dia a dia; usa-se <code>sudo</code> para ações pontuais.</dd>
+    <dt>Usuário de serviço</dt><dd>Conta sem shell de login e sem senha (ex.: <code>pix-api</code>) que só existe para rodar um processo. Se o processo for invadido, o atacante herda só o que essa conta pode.</dd>
+    <dt>sudo e sudoers</dt><dd>Permite rodar comandos como outro usuário, registrando quem fez. No <code>/etc/sudoers</code> (editado com <code>visudo</code>) dá para liberar só comandos específicos, em vez de <code>ALL</code>.</dd>
+    <dt>setuid / setgid</dt><dd>Bit que faz o programa rodar com o dono do arquivo, não com quem chamou. O <code>passwd</code> usa para gravar em <code>/etc/shadow</code>. Um binário setuid root com falha vira escalada de privilégio, por isso se lista e se remove o que não é necessário.</dd>
+    <dt>umask</dt><dd>Máscara que define a permissão padrão de arquivos novos. <code>027</code> evita que "outros" leiam o que o serviço cria: é um default seguro.</dd>
+    <dt>/etc/shadow</dt><dd>Onde ficam os hashes das senhas locais, legível só por root. O <code>/etc/passwd</code> é público e não guarda senha há décadas.</dd>
+  </dl>
+  <div class="box note"><span class="tag">Anote no caderno</span><ul>
+    <li>Chave privada SSH e arquivo com segredo: <code>600</code> (só o dono lê e escreve).</li>
+    <li>Diretório da aplicação: dono é o usuário de serviço; ninguém mais escreve.</li>
+    <li>Procure setuid com <code>find / -perm -4000 -type f 2&gt;/dev/null</code>.</li>
+  </ul></div>
+</div></section>
+
+<section class="sec" id="processos"><div class="in">
+  <h2>Processos, systemd e logs: saber o que roda e o que aconteceu</h2>
+  <div class="niveis"><span class="lvl">Júnior</span><span class="lvl p">Pleno</span></div>
+  <div class="split">
+    <div>
+      <dl class="terms">
+        <dt>Processo</dt><dd>Programa em execução, com PID, usuário dono e recursos. <code>ps aux</code>, <code>top</code> e <code>ss -tulpn</code> (portas abertas e quem escuta) são os primeiros comandos numa investigação.</dd>
+        <dt>systemd</dt><dd>Gerenciador de serviços da maioria das distribuições. Cada serviço tem uma unit (<code>.service</code>) que define usuário, comando e restrições.</dd>
+        <dt>journald</dt><dd>Coletor de logs do systemd. <code>journalctl -u pix-api --since "1 hour ago"</code> mostra os logs de um serviço.</dd>
+        <dt>/var/log/auth.log</dt><dd>No Debian/Ubuntu, registra logins, sudo e SSH (no RHEL é <code>/var/log/secure</code>). É o primeiro lugar para ver tentativas de acesso.</dd>
+        <dt>auditd</dt><dd>Sistema de auditoria do kernel. Registra eventos escolhidos, como leitura de <code>/etc/shadow</code> ou execução de comandos por usuários, com mais detalhe que o log comum.</dd>
+      </dl>
+    </div>
+    <div>
+      <div class="code" style="margin-top:0"><div class="code-h"><span>Unit systemd endurecida</span><button type="button">Copiar</button></div><pre><code class="language-ini"># /etc/systemd/system/pix-api.service
+[Service]
+User=pix-api              # nunca root
+ExecStart=/opt/pix/bin/start
+NoNewPrivileges=true      # bloqueia ganhar privilégio (setuid)
+ProtectSystem=strict      # sistema de arquivos só leitura
+ReadWritePaths=/var/lib/pix
+ProtectHome=true          # não enxerga /home
+PrivateTmp=true           # /tmp isolado
+CapabilityBoundingSet=    # nenhuma capability extra</code></pre></div>
+      <p class="small">Opções de sandbox do systemd. <code>systemd-analyze security pix-api</code> dá uma nota de exposição para a unit.</p>
+    </div>
+  </div>
+  <div class="box warn"><span class="tag">Armadilha</span><p>Log que fica só na máquina. Quem invade com root apaga o <code>auth.log</code> em segundos. Envie para um coletor central (SIEM, CloudWatch, Loki) assim que o evento acontece. O <a href="39-soc.html">módulo 39</a> mostra o que fazer com esses logs.</p></div>
+</div></section>
+
+<section class="sec" id="ssh"><div class="in">
+  <h2>SSH seguro: chave, sem root, sem senha, e de preferência sem porta pública</h2>
+  <div class="niveis"><span class="lvl">Júnior</span><span class="lvl p">Pleno</span><span class="lvl s">Sênior</span></div>
+  <div class="split">
+    <div>
+      <p>SSH exposto com senha é alvo de força bruta o tempo todo. A configuração segura troca a senha por chave pública, proíbe login direto de root e limita quem pode entrar.</p>
+      <div class="code"><div class="code-h"><span>/etc/ssh/sshd_config (trecho)</span><button type="button">Copiar</button></div><pre><code class="language-plaintext">PermitRootLogin no
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+PubkeyAuthentication yes
+AllowGroups ssh-users
+MaxAuthTries 3
+X11Forwarding no</code></pre></div>
+      <p class="small">Depois de editar, valide com <code>sshd -t</code> antes de reiniciar, com uma sessão aberta de reserva, para não se trancar fora.</p>
+    </div>
+    <div>
+      <div class="flow col">
+        <div class="node"><b>Você</b><small>Chave privada no seu computador, protegida por senha</small></div>
+        <div class="arr"><span>→</span></div>
+        <div class="node hot"><b>Bastion</b><small>Único ponto com SSH aberto, com MFA e log de sessão</small></div>
+        <div class="arr"><span>→</span></div>
+        <div class="node"><b>Servidores internos</b><small>SSH aceito só a partir do bastion</small></div>
+      </div>
+      <div class="box tip"><span class="tag">Visão sênior</span><p>Em nuvem, o melhor SSH é nenhum SSH aberto: o AWS Systems Manager Session Manager dá shell sem porta 22, com acesso controlado por IAM e sessão gravada. Servidor imutável que nunca recebe login também é uma opção: corrige-se a imagem e troca-se o servidor.</p></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec" id="hardening"><div class="in">
+  <h2>Hardening: tirar tudo o que não precisa e provar que tirou</h2>
+  <div class="niveis"><span class="lvl p">Pleno</span><span class="lvl s">Sênior</span></div>
+  <p class="kicker">Hardening é reduzir a superfície de ataque de um sistema. O ponto de partida mais usado são os CIS Benchmarks, guias gratuitos do Center for Internet Security com centenas de verificações por sistema operacional.</p>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Área</th><th>O que fazer</th><th>Como verificar</th></tr></thead>
+    <tbody>
+      <tr><th>Atualizações</th><td>Aplicar patches de segurança com frequência; atualizações automáticas só de segurança quando possível.</td><td><code>apt list --upgradable</code>, relatório do scanner de vulnerabilidades</td></tr>
+      <tr><th>Serviços</th><td>Desligar e remover o que não é usado (servidor de impressão, FTP, telnet).</td><td><code>systemctl list-unit-files --state=enabled</code></td></tr>
+      <tr><th>Portas</th><td>Firewall com política padrão de negar entrada; abrir só o necessário.</td><td><code>ss -tulpn</code>, <code>nft list ruleset</code></td></tr>
+      <tr><th>Contas</th><td>Sem contas compartilhadas, sem senhas vazias, usuários de serviço sem shell.</td><td><code>awk -F: '$7 !~ /nologin|false/' /etc/passwd</code></td></tr>
+      <tr><th>Arquivos</th><td>Revisar setuid, permissões de <code>/etc</code>, umask restritiva.</td><td><code>find / -perm -4000</code></td></tr>
+      <tr><th>Kernel</th><td>Parâmetros de rede seguros via <code>sysctl</code> (ex.: desligar redirecionamento de pacotes se não for roteador).</td><td><code>sysctl -a | grep redirect</code></td></tr>
+      <tr><th>Auditoria</th><td>auditd ligado, logs enviados para fora.</td><td><code>auditctl -l</code></td></tr>
+    </tbody>
+  </table></div>
+  <div class="split">
+    <div>
+      <div class="code"><div class="code-h"><span>Firewall com ufw</span><button type="button">Copiar</button></div><pre><code class="language-bash"># default seguro: nega entrada, libera saída
+sudo ufw default deny incoming
+sudo ufw default allow outgoing
+# SSH só da rede do bastion
+sudo ufw allow from 10.0.1.0/24 to any port 22 proto tcp
+# a API só do balanceador
+sudo ufw allow from 10.0.2.0/24 to any port 8080 proto tcp
+sudo ufw enable</code></pre></div>
+    </div>
+    <div>
+      <div class="box tip"><span class="tag">Visão sênior</span><p>Hardening manual não escala nem é auditável. Em times maduros, a imagem base (AMI ou imagem de container) já sai endurecida de uma esteira, é verificada automaticamente contra o benchmark (ferramentas como OpenSCAP ou Lynis) e nenhum servidor é alterado à mão depois do deploy. O <a href="37-devsecops.html">módulo 37</a> e o <a href="07-iac.html">módulo 7</a> mostram como encaixar isso na esteira.</p></div>
+      <div class="box note"><span class="tag">Anote no caderno</span><ul>
+        <li>ufw é uma interface simples; por baixo, o filtro moderno do kernel é o nftables.</li>
+        <li>Em nuvem, o Security Group faz o papel do firewall de rede, mas o firewall do host continua útil como segunda camada (defesa em profundidade).</li>
+      </ul></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec" id="python"><div class="in">
+  <h2>Python para segurança: automatizar o que um humano faria olhando log</h2>
+  <div class="niveis"><span class="lvl">Júnior</span><span class="lvl p">Pleno</span></div>
+  <p class="kicker">Em SOC e DevSecOps, Python é a ferramenta de bolso: ler logs, cruzar dados, conferir hashes, chamar APIs de ferramentas de segurança. Não precisa ser avançado; precisa ser confiável.</p>
+  <div class="flow">
+    <div class="node"><b>Fonte</b><small>auth.log, JSON da aplicação, API do scanner</small></div>
+    <div class="arr"><span>→</span><small>lê</small></div>
+    <div class="node hot"><b>Script Python</b><small>Filtra, agrega, compara com regra</small></div>
+    <div class="arr"><span>→</span><small>gera</small></div>
+    <div class="node"><b>Saída</b><small>Alerta, ticket, relatório</small></div>
+  </div>
+  <div class="split">
+    <div>
+      <div class="code" style="margin-top:0"><div class="code-h"><span>Python · conferir integridade de um arquivo</span><button type="button">Copiar</button></div><pre><code class="language-python">import hashlib, hmac
+
+def sha256_arquivo(caminho: str) -&gt; str:
+    h = hashlib.sha256()
+    with open(caminho, "rb") as f:
+        # lê em blocos: funciona para arquivos grandes
+        for bloco in iter(lambda: f.read(65536), b""):
+            h.update(bloco)
+    return h.hexdigest()
+
+esperado = "9f86d0..."   # publicado pelo fornecedor
+obtido = sha256_arquivo("remessa_pix.csv")
+# compare_digest evita ataque de tempo
+print("OK" if hmac.compare_digest(obtido, esperado) else "ALTERADO")</code></pre></div>
+    </div>
+    <div>
+      <div class="box analogy"><span class="tag">Analogia</span><p>O hash é a impressão digital do arquivo. Se um único byte do arquivo de remessa mudar no caminho, a impressão digital muda por completo. Conferir o hash é conferir a digital antes de liberar o pagamento.</p></div>
+      <div class="box warn"><span class="tag">Armadilha</span><p>Script de segurança com senha no código ou rodando como root "porque é mais fácil". O script herda o mesmo cuidado de qualquer código: segredo vindo do cofre, menor privilégio e revisão.</p></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec" id="memoria"><div class="in">
+  <h2>Memória e proteções: por que buffer overflow ainda importa para quem programa em Java</h2>
+  <div class="niveis"><span class="lvl p">Pleno</span><span class="lvl s">Sênior</span></div>
+  <p class="kicker">Java é uma linguagem com memória gerenciada, então você não escreve buffer overflow no seu código. Mas a JVM, o sistema operacional, o OpenSSL e bibliotecas nativas são escritos em C e C++. Entender o conceito explica boa parte das CVEs críticas que obrigam a atualizar tudo às pressas.</p>
+  <figure class="diagram"><div class="scroll">
+    <svg viewBox="0 0 900 300" role="img" aria-label="Pilha de uma função com buffer que transborda e sobrescreve o endereço de retorno, e as proteções canário, NX e ASLR">
+      <text x="160" y="24" text-anchor="middle" class="s-tb">Pilha (stack) de uma função em C</text>
+      <rect x="60" y="40" width="200" height="44" rx="6" class="s-box"/><text x="160" y="67" text-anchor="middle" class="s-t">endereço de retorno</text>
+      <rect x="60" y="88" width="200" height="40" rx="6" class="s-mist"/><text x="160" y="113" text-anchor="middle" class="s-t">canário (proteção)</text>
+      <rect x="60" y="132" width="200" height="110" rx="6" class="s-hot"/><text x="160" y="182" text-anchor="middle" class="s-tb s-ton">buffer[64]</text><text x="160" y="204" text-anchor="middle" class="s-t s-ton">entrada do usuário</text>
+      <path d="M285 230V60" class="s-rline" marker-end="url(#a33-1)"/>
+      <defs><marker id="a33-1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--coral)"/></marker></defs>
+      <text x="300" y="150" class="s-tc">entrada maior que 64 bytes</text>
+      <text x="300" y="170" class="s-tc">escreve para cima e pode</text>
+      <text x="300" y="190" class="s-tc">trocar o endereço de retorno</text>
+      <rect x="520" y="40" width="360" height="62" rx="10" class="s-box"/>
+      <text x="536" y="66" class="s-tb">Canário</text><text x="536" y="88" class="s-t">valor secreto antes do retorno; se mudou, aborta</text>
+      <rect x="520" y="112" width="360" height="62" rx="10" class="s-box"/>
+      <text x="536" y="138" class="s-tb">NX / DEP</text><text x="536" y="160" class="s-t">a pilha não é executável: código injetado não roda</text>
+      <rect x="520" y="184" width="360" height="62" rx="10" class="s-box"/>
+      <text x="536" y="210" class="s-tb">ASLR</text><text x="536" y="232" class="s-t">endereços sorteados a cada execução: difícil acertar</text>
+      <text x="450" y="284" text-anchor="middle" class="s-tm">Cada proteção dificulta, nenhuma elimina. A correção de verdade é checar o tamanho ou usar linguagem com memória segura.</text>
+    </svg>
+  </div><figcaption>Buffer overflow em visão conceitual, como nas aulas de memory safety de Berkeley CS161 e MIT 6.858, e as três proteções clássicas do sistema.</figcaption></figure>
+  <div class="box tip"><span class="tag">Visão sênior</span><p>Agências de segurança dos EUA e de outros países passaram a recomendar linguagens com segurança de memória (Java, Rust, Go, C#) para código novo. Para quem é Java, a lição prática é manter JVM, imagem base e bibliotecas nativas atualizadas, porque é ali que as falhas de memória aparecem.</p></div>
+</div></section>
+
+<section class="sec tint" id="exemplos"><div class="in">
+  <h2>Exemplos práticos</h2>
+  <div class="niveis"><span class="lvl">Júnior</span><span class="lvl p">Pleno</span><span class="lvl s">Sênior</span></div>
+
+  <div class="example">
+    <h3>Exemplo 1: preparar um servidor para a API de PIX</h3>
+    <ol class="steps">
+      <li><h4>Crie o usuário de serviço</h4>
+        <div class="code"><div class="code-h"><span>Bash</span><button type="button">Copiar</button></div><pre><code class="language-bash"># sem shell de login, sem senha, sem home útil
+sudo useradd --system --shell /usr/sbin/nologin --home /var/lib/pix pix-api
+sudo mkdir -p /opt/pix /var/lib/pix
+sudo chown -R root:pix-api /opt/pix      # código: só root altera
+sudo chmod -R 750 /opt/pix               # grupo lê e executa
+sudo chown pix-api:pix-api /var/lib/pix  # dados: serviço escreve</code></pre></div></li>
+      <li><h4>Crie a unit systemd endurecida</h4><p>Use a unit da seção de processos, com <code>User=pix-api</code> e <code>NoNewPrivileges=true</code>. Rode <code>systemd-analyze security pix-api</code> e ataque os itens marcados como expostos.</p></li>
+      <li><h4>Feche a rede</h4><p>Firewall com entrada negada por padrão, porta 8080 só a partir do balanceador e SSH só do bastion.</p></li>
+      <li><h4>Confirme</h4><p><code>ss -tulpn</code> deve mostrar só o que você abriu, e <code>ps -o user,cmd -C java</code> deve mostrar o processo rodando como <code>pix-api</code>, não como root.</p></li>
+    </ol>
+  </div>
+
+  <div class="example">
+    <h3>Exemplo 2: detectar força bruta de SSH com Python</h3>
+    <ol class="steps">
+      <li><h4>Leia o auth.log e conte falhas por IP</h4>
+        <div class="code"><div class="code-h"><span>Python</span><button type="button">Copiar</button></div><pre><code class="language-python">import re
+from collections import Counter
+
+FALHA = re.compile(r"Failed password for (?:invalid user )?\S+ from (\S+)")
+contagem = Counter()
+
+with open("/var/log/auth.log", encoding="utf-8", errors="replace") as f:
+    for linha in f:
+        m = FALHA.search(linha)
+        if m:
+            contagem[m.group(1)] += 1
+
+for ip, n in contagem.most_common():
+    if n &gt;= 20:   # limite da regra
+        print(f"ALERTA: {ip} com {n} falhas de login")</code></pre></div></li>
+      <li><h4>Transforme em alerta</h4><p>Em vez de <code>print</code>, envie para o canal do time ou abra um ticket. Em produção, essa mesma regra vira uma consulta no SIEM; o script ajuda a prototipar e a investigar.</p></li>
+      <li><h4>Corrija a causa</h4><p>Se aparecem falhas de senha, o SSH está aceitando senha: aplique <code>PasswordAuthentication no</code>. Bloquear IP resolve hoje; tirar a senha resolve sempre.</p></li>
+    </ol>
+  </div>
+
+  <div class="example">
+    <h3>Exemplo 3: auditoria rápida de um servidor herdado</h3>
+    <ol class="steps">
+      <li><h4>Quem pode entrar e quem pode virar root</h4><p><code>getent group sudo</code>, <code>sudo -l -U usuario</code> e revisão de <code>/etc/sudoers.d/</code>. Procure <code>NOPASSWD: ALL</code>.</p></li>
+      <li><h4>O que está escutando</h4><p><code>ss -tulpn</code>: cada porta precisa ter um dono e um motivo.</p></li>
+      <li><h4>O que tem privilégio especial</h4><p><code>find / -perm -4000 -type f 2&gt;/dev/null</code> e compare com a lista esperada da distribuição.</p></li>
+      <li><h4>O que está desatualizado</h4><p>Lista de pacotes com atualização de segurança pendente e versão do kernel.</p></li>
+      <li><h4>Registre e priorize</h4><p>Cada achado vira item com risco e dono. Isso é gestão de vulnerabilidades, assunto do <a href="41-grc.html">módulo 41</a>.</p></li>
+    </ol>
+  </div>
+</div></section>
+
+<section class="sec" id="armadilhas"><div class="in">
+  <h2>Armadilhas comuns</h2>
+  <div class="niveis"><span class="lvl">Júnior</span><span class="lvl p">Pleno</span></div>
+  <div class="box warn"><span class="tag">chmod 777 para "resolver" erro de permissão</span><p>Resolve o erro e abre o arquivo para qualquer processo da máquina. Descubra qual usuário precisa de acesso e dê só a ele.</p></div>
+  <div class="box warn"><span class="tag">Aplicação rodando como root</span><p>Qualquer falha de execução remota na aplicação vira controle total do servidor. Serviço roda com usuário próprio, sem privilégio.</p></div>
+  <div class="box warn"><span class="tag">NOPASSWD: ALL no sudoers</span><p>Transforma qualquer conta comprometida em root sem obstáculo. Libere só comandos específicos.</p></div>
+  <div class="box warn"><span class="tag">Reiniciar o sshd sem testar</span><p>Erro de sintaxe derruba o SSH e você perde o acesso. Rode <code>sshd -t</code> e mantenha uma sessão aberta até confirmar.</p></div>
+  <div class="box warn"><span class="tag">Atualizar "quando der"</span><p>CVE crítica em OpenSSL, glibc ou kernel é explorada em dias. Atualização de segurança tem prazo, definido por política.</p></div>
+</div></section>
+
+<section class="sec" id="checklist"><div class="in">
+  <h2>O que dominar antes da entrevista</h2>
+  <div class="niveis"><span class="lvl">Júnior</span><span class="lvl p">Pleno</span><span class="lvl s">Sênior</span></div>
+  <ul class="check">
+    <li>Ler e escrever permissões em octal e simbólico.</li>
+    <li>Explicar root, sudo, setuid e usuário de serviço.</li>
+    <li>Achar logs com <code>journalctl</code> e <code>auth.log</code>.</li>
+    <li>Listar portas abertas e o processo de cada uma.</li>
+    <li>Configurar SSH só com chave e sem root.</li>
+    <li>Escrever uma unit systemd com usuário próprio e sandbox.</li>
+    <li>Configurar firewall com política padrão de negar.</li>
+    <li>Explicar o que é um CIS Benchmark e como verificar.</li>
+    <li>Escrever script Python que lê log e gera alerta.</li>
+    <li>Explicar buffer overflow e as proteções canário, NX e ASLR.</li>
+    <li>Explicar por que logs precisam sair da máquina.</li>
+  </ul>
+</div></section>
+
+<section class="sec tint" id="perguntas"><div class="in">
+  <h2>Perguntas para saber responder</h2>
+  <p class="kicker">Tente responder em voz alta antes de abrir. Marque "Sei responder" quando conseguir explicar sem olhar.</p>
+  <div class="qbar">
+    <div class="qmeter"><div class="track"><div class="fill"></div></div><p>0 de 16</p></div>
+    <button class="btn pri" id="q-random" type="button">Sortear uma pergunta</button>
+    <button class="btn" id="q-all" type="button">Abrir todas as respostas</button>
+    <button class="btn" id="q-reset" type="button">Zerar</button>
+  </div>
+  <div class="qlist">
+    <div class="q" id="q-33-1"><details><summary><span class="lvl">Júnior</span><span>O que significa chmod 640 num arquivo?</span></summary><div class="a"><p>Dono lê e escreve (6 = 4+2), grupo só lê (4) e outros não têm acesso (0). É uma boa permissão para um arquivo de configuração que o serviço precisa ler e que só o administrador altera.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-33-2"><details><summary><span class="lvl">Júnior</span><span>Por que não rodar a aplicação como root?</span></summary><div class="a"><p>Porque qualquer falha na aplicação passa a ter o poder do root: ler segredos de outros serviços, instalar backdoor, apagar logs. Com um usuário de serviço sem privilégio, o estrago fica limitado ao que aquela conta pode. É o princípio do menor privilégio aplicado ao processo.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-33-3"><details><summary><span class="lvl">Júnior</span><span>Onde você procura tentativas de login num servidor Linux?</span></summary><div class="a"><p>Em <code>/var/log/auth.log</code> no Debian e Ubuntu, ou <code>/var/log/secure</code> no RHEL, e no journald com <code>journalctl -u ssh</code> (ou <code>sshd</code>). O comando <code>last</code> mostra logins bem-sucedidos e <code>lastb</code> os que falharam. Em produção, a fonte confiável é o SIEM, para onde esses logs são enviados.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-33-4"><details><summary><span class="lvl">Júnior</span><span>Como ver quais portas estão abertas e qual processo usa cada uma?</span></summary><div class="a"><p>Com <code>ss -tulpn</code>: t e u para TCP e UDP, l para portas em escuta, p para o processo e n para não resolver nomes. Cada porta aberta deve ter um motivo; o que não tem motivo é superfície de ataque a remover.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-33-5"><details><summary><span class="lvl">Júnior</span><span>Qual a diferença entre /etc/passwd e /etc/shadow?</span></summary><div class="a"><p>O <code>/etc/passwd</code> lista usuários, UID, grupo, home e shell, e é legível por todos. O <code>/etc/shadow</code> guarda os hashes das senhas e dados de expiração, e só o root lê. A separação existe porque hash exposto permite ataque de força bruta offline.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-33-6"><details><summary><span class="lvl">Júnior</span><span>O que é um bit setuid e por que ele é perigoso?</span></summary><div class="a"><p>É um bit de permissão que faz o programa rodar com os privilégios do dono do arquivo, e não de quem executou. O <code>passwd</code> usa isso para alterar o <code>/etc/shadow</code>. Se um binário setuid de root tiver uma falha, um usuário comum pode usá-la para virar root. Por isso se lista os binários setuid e se remove o que não é necessário.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-33-7"><details><summary><span class="lvl p">Pleno</span><span>Quais configurações você muda no SSH de um servidor novo?</span></summary><div class="a"><p>Desligo login de root (<code>PermitRootLogin no</code>), desligo autenticação por senha (<code>PasswordAuthentication no</code>), deixo só chave pública, limito quem pode entrar com <code>AllowGroups</code>, reduzo <code>MaxAuthTries</code> e desligo encaminhamentos que não uso. Na rede, aceito SSH só a partir do bastion. Valido com <code>sshd -t</code> antes de reiniciar.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-33-8"><details><summary><span class="lvl p">Pleno</span><span>Como você endureceria a unit systemd de um serviço Java?</span></summary><div class="a"><p>Rodo com <code>User=</code> próprio, ligo <code>NoNewPrivileges=true</code>, deixo o sistema de arquivos só leitura com <code>ProtectSystem=strict</code> e libero só o diretório de dados em <code>ReadWritePaths</code>, isolo o <code>/tmp</code> com <code>PrivateTmp</code>, escondo <code>/home</code> e zero as capabilities. Depois uso <code>systemd-analyze security</code> para ver o que ainda está exposto.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-33-9"><details><summary><span class="lvl p">Pleno</span><span>O que é hardening e por onde você começa?</span></summary><div class="a"><p>É reduzir a superfície de ataque e aplicar configurações seguras. Começo por um padrão reconhecido, como o CIS Benchmark do sistema operacional, e priorizo: atualizações de segurança, serviços e portas desnecessários, contas e sudo, SSH, permissões e logs. O mais importante é tornar isso repetível e verificável, não uma lista feita à mão uma vez.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-33-10"><details><summary><span class="lvl p">Pleno</span><span>Por que os logs precisam sair do servidor?</span></summary><div class="a"><p>Porque quem invade com privilégio alto consegue apagar ou alterar os logs locais e esconder o rastro. Enviando os eventos assim que acontecem para um coletor central (SIEM, CloudWatch, Loki), eles viram prova confiável, permitem correlacionar vários servidores e disparar alertas. Também ajuda em auditoria e requisitos regulatórios de retenção.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-33-11"><details><summary><span class="lvl p">Pleno</span><span>Por que comparar hash com hmac.compare_digest em vez de ==?</span></summary><div class="a"><p>A comparação com <code>==</code> para no primeiro caractere diferente, então o tempo de resposta vaza quantos caracteres batem. Num token ou assinatura verificado por rede, isso permite um ataque de tempo que adivinha o valor aos poucos. <code>compare_digest</code> leva o mesmo tempo independentemente de onde está a diferença. Em Java, o equivalente é <code>MessageDigest.isEqual</code>.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-33-12"><details><summary><span class="lvl p">Pleno</span><span>Você precisa liberar para um dev reiniciar um serviço, só isso. Como configura?</span></summary><div class="a"><p>Crio uma regra em <code>/etc/sudoers.d/</code> (editada com <code>visudo</code>) liberando exatamente o comando <code>systemctl restart pix-api</code> para o grupo dele. Nada de <code>ALL</code>, nada de adicioná-lo ao grupo sudo inteiro. O sudo registra cada uso, então fica a trilha de auditoria.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-33-13"><details><summary><span class="lvl s">Sênior</span><span>Explique buffer overflow e as proteções do sistema operacional.</span></summary><div class="a"><p>Um programa copia dados para um buffer de tamanho fixo sem checar o tamanho. O excesso sobrescreve a memória vizinha, como o endereço de retorno da função, e o atacante desvia a execução. O canário detecta a sobrescrita antes do retorno; NX impede executar código na pilha; ASLR sorteia endereços. Cada uma dificulta, nenhuma elimina: técnicas como ROP contornam NX. A correção real é checar limites ou usar linguagem com segurança de memória.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-33-14"><details><summary><span class="lvl s">Sênior</span><span>Como você garante que 300 servidores estão endurecidos do mesmo jeito?</span></summary><div class="a"><p>Não endureço servidor por servidor. Defino uma imagem base endurecida, construída por esteira com IaC (Packer, Ansible ou Dockerfile), verifico automaticamente contra o benchmark (OpenSCAP, Lynis ou o próprio scanner da nuvem) e bloqueio alteração manual: servidor com problema é substituído, não consertado. Uma ferramenta de conformidade contínua avisa quando algo sai do padrão.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-33-15"><details><summary><span class="lvl s">Sênior</span><span>SSH aberto com bastion ou nenhum SSH? Qual você escolhe e por quê?</span></summary><div class="a"><p>Prefiro nenhuma porta SSH aberta: acesso por um serviço como o Session Manager da AWS, autorizado por IAM, com MFA e sessão gravada. Elimina a porta 22 como alvo e a gestão de chaves. Se o ambiente não permite, uso bastion único com MFA e chaves de curta duração emitidas por uma CA SSH. E para servidores imutáveis, o objetivo é nem precisar entrar.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-33-16"><details><summary><span class="lvl s">Sênior</span><span>Uma CVE crítica no OpenSSL saiu hoje. O que você faz?</span></summary><div class="a"><p>Primeiro, inventário: quais servidores e imagens têm a versão afetada (o SBOM e o scanner respondem isso). Avalio a exposição: o serviço afetado está acessível pela internet? Aplico a correção começando pelo que está exposto, reconstruindo imagens e fazendo deploy pela esteira normal. Enquanto isso, monitoro sinais de exploração e registro tudo para a auditoria. Depois reviso o tempo de resposta e ajusto a política de patches.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+  </div>
+</div></section>
+
+<section class="sec tint" id="aulas"><div class="in">
+  <h2>Aulas de universidades para ir além</h2>
+  <p class="kicker">Material aberto de cursos universitários: notas de aula, slides e listas de exercícios. Os links levam ao site de cada instituição; nada aqui é cópia do conteúdo.</p>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Material</th><th>Instituição</th><th>Formato</th><th>O que estudar ali</th></tr></thead>
+    <tbody>
+      <tr><td><a href="https://ocw.mit.edu/courses/6-858-computer-systems-security-fall-2014/">6.858 Computer Systems Security</a></td><td>MIT OpenCourseWare</td><td>Curso com vídeos e notas · 2014</td><td>Aulas de buffer overflow, separação de privilégios e sandboxing, a base das proteções deste módulo.</td></tr>
+      <tr><td><a href="https://sp25.cs161.org/">CS 161 Computer Security</a></td><td>UC Berkeley</td><td>Livro-texto e slides · 2025</td><td>Unidade de memory safety: pilha, buffer overflow, canário, NX e ASLR, com exercícios.</td></tr>
+      <tr><td><a href="https://seedsecuritylabs.org/labs.html">SEED Labs</a></td><td>Syracuse University</td><td>Laboratórios práticos</td><td>Labs de Set-UID e buffer overflow em máquina virtual, para ver na prática o que a teoria descreve.</td></tr>
+    </tbody>
+  </table></div>
+</div></section>
+
+<section class="sec" id="fontes"><div class="in">
+  <h2>Fontes para aprofundar</h2>
+  <ol class="src">
+    <li><a href="https://www.cisecurity.org/cis-benchmarks">CIS Benchmarks</a> <span>Center for Internet Security: guias de configuração segura por sistema operacional</span></li>
+    <li><a href="https://man.openbsd.org/sshd_config">sshd_config(5)</a> <span>OpenSSH: todas as opções de configuração do servidor SSH</span></li>
+    <li><a href="https://www.freedesktop.org/software/systemd/man/latest/systemd.exec.html">systemd.exec</a> <span>systemd: opções de sandbox como NoNewPrivileges e ProtectSystem</span></li>
+    <li><a href="https://www.freedesktop.org/software/systemd/man/latest/journalctl.html">journalctl</a> <span>systemd: consulta de logs do journald</span></li>
+    <li><a href="https://man7.org/linux/man-pages/man8/auditctl.8.html">auditctl(8)</a> <span>Linux man-pages: regras do sistema de auditoria</span></li>
+    <li><a href="https://man7.org/linux/man-pages/man7/capabilities.7.html">capabilities(7)</a> <span>Linux man-pages: como o Linux divide os poderes do root</span></li>
+    <li><a href="https://wiki.nftables.org/">nftables wiki</a> <span>Projeto netfilter: firewall do kernel</span></li>
+    <li><a href="https://docs.python.org/3/library/hashlib.html">hashlib</a> e <a href="https://docs.python.org/3/library/hmac.html">hmac</a> <span>Documentação oficial do Python</span></li>
+    <li><a href="https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager.html">AWS Systems Manager Session Manager</a> <span>AWS: acesso a servidores sem porta SSH aberta</span></li>
+    <li><a href="https://www.cybok.org/knowledgebase1_1/">CyBOK, área Operating Systems &amp; Virtualisation Security</a> <span>Cyber Security Body of Knowledge, PDF aberto</span></li>
+  </ol>
+</div></section>
+</main>
+
+<nav class="pager" data-current="33"></nav>
+<footer class="foot">Trilha Backend Java · material de estudo. Confira versões e detalhes nas fontes oficiais.</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="trilha.js"></script>
+</body>
+</html>

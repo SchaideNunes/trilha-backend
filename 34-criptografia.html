@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Criptografia aplicada</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="trilha.css">
+</head>
+<body data-mod="34">
+
+<header class="hero">
+  <nav class="line" data-current="34"><a href="index.html">← Trilha</a></nav>
+  <div class="in">
+    <h1>Criptografia aplicada: usar certo o que já existe</h1>
+    <p class="lede">Ninguém espera que você invente um algoritmo. Esperam que você saiba qual usar, com quais parâmetros e onde guardar a chave. Quase todo vazamento "criptografado" de banco vem de uso errado: modo ECB, nonce repetido, chave no código ou senha com SHA-256 puro.</p>
+    <div class="facts">
+      <div><b>~12 h</b><span>de estudo estimado</span></div>
+      <div><b>17</b><span>perguntas de entrevista</span></div>
+      <div><b>4 ferramentas</b><span>hash, cifra, MAC, assinatura</span></div>
+    </div>
+    <figure class="pic">
+      <div class="diagram"><div class="scroll">
+        <svg viewBox="0 0 900 330" role="img" aria-label="Quatro ferramentas da criptografia e a pergunta que cada uma responde">
+          <rect x="20" y="20" width="200" height="190" rx="14" class="s-box"/>
+          <text x="120" y="52" text-anchor="middle" class="s-tb">Hash</text>
+          <text x="120" y="76" text-anchor="middle" class="s-tm">SHA-256</text>
+          <text x="120" y="112" text-anchor="middle" class="s-t">"Este arquivo mudou?"</text>
+          <text x="120" y="146" text-anchor="middle" class="s-t">sem chave</text>
+          <text x="120" y="168" text-anchor="middle" class="s-t">mão única</text>
+          <rect x="240" y="20" width="200" height="190" rx="14" class="s-hot"/>
+          <text x="340" y="52" text-anchor="middle" class="s-tb s-ton">Cifra</text>
+          <text x="340" y="76" text-anchor="middle" class="s-t s-ton">AES-GCM, RSA-OAEP</text>
+          <text x="340" y="112" text-anchor="middle" class="s-t s-ton">"Só quem tem a chave</text>
+          <text x="340" y="132" text-anchor="middle" class="s-t s-ton">consegue ler?"</text>
+          <text x="340" y="168" text-anchor="middle" class="s-t s-ton">vai e volta com chave</text>
+          <rect x="460" y="20" width="200" height="190" rx="14" class="s-box"/>
+          <text x="560" y="52" text-anchor="middle" class="s-tb">MAC</text>
+          <text x="560" y="76" text-anchor="middle" class="s-tm">HMAC-SHA256</text>
+          <text x="560" y="112" text-anchor="middle" class="s-t">"Veio de quem tem</text>
+          <text x="560" y="132" text-anchor="middle" class="s-t">a chave e não mudou?"</text>
+          <text x="560" y="168" text-anchor="middle" class="s-t">chave compartilhada</text>
+          <rect x="680" y="20" width="200" height="190" rx="14" class="s-box"/>
+          <text x="780" y="52" text-anchor="middle" class="s-tb">Assinatura</text>
+          <text x="780" y="76" text-anchor="middle" class="s-tm">ECDSA, Ed25519</text>
+          <text x="780" y="112" text-anchor="middle" class="s-t">"Quem assinou foi</text>
+          <text x="780" y="132" text-anchor="middle" class="s-t">mesmo o banco?"</text>
+          <text x="780" y="168" text-anchor="middle" class="s-t">privada assina, pública confere</text>
+          <rect x="20" y="236" width="860" height="74" rx="14" class="s-mist"/>
+          <text x="450" y="266" text-anchor="middle" class="s-tb">Por trás de tudo: a chave</text>
+          <text x="450" y="292" text-anchor="middle" class="s-t">gerada com SecureRandom, guardada no KMS/HSM, com dono, uso único, prazo de rotação e trilha de auditoria</text>
+        </svg>
+      </div></div>
+      <figcaption>As quatro ferramentas básicas e a pergunta que cada uma responde. Encoding (Base64) não está aqui porque não protege nada.</figcaption>
+    </figure>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Seções"><div class="in scroll">
+  <a href="#porque">Por que importa</a>
+  <a href="#hash">Hash, cifra e encoding</a>
+  <a href="#senhas">Senhas</a>
+  <a href="#simetrica">Simétrica</a>
+  <a href="#assimetrica">Assimétrica</a>
+  <a href="#pki">PKI e TLS</a>
+  <a href="#chaves">Chaves e KMS</a>
+  <a href="#pq">Pós-quântica</a>
+  <a href="#exemplos">Exemplos práticos</a>
+  <a href="#armadilhas">Armadilhas</a>
+  <a href="#checklist">Checklist</a>
+  <a href="#perguntas">Perguntas</a>
+  <a href="#aulas">Aulas de universidades</a>
+  <a href="#fontes">Fontes</a>
+</div></nav>
+
+<main>
+<section class="sec" id="porque"><div class="in">
+  <h2>Criptografar dados sensíveis é o princípio 4, e quase sempre falha no detalhe</h2>
+  <div class="niveis"><span class="lvl">Júnior</span><span class="lvl p">Pleno</span><span class="lvl s">Sênior</span></div>
+  <div class="split">
+    <div>
+      <p>O princípio "criptografar dados sensíveis" do <a href="30-principios.html">módulo 30</a> parece simples. Na prática, banco tem CPF, número de cartão, saldo, chave PIX e senhas. Cada um pede uma ferramenta diferente: senha leva hash lento, cartão leva tokenização, campo sensível leva cifra autenticada, comunicação leva TLS.</p>
+      <p>A regra de ouro é não inventar: use algoritmos padronizados (NIST, IETF) pelas bibliotecas da plataforma (JCA no Java), com os parâmetros recomendados, e gaste sua energia em onde fica a chave.</p>
+      <div class="box analogy"><span class="tag">Analogia</span><p>O algoritmo é o cofre e a chave é a chave. O cofre do mercado (AES) já foi testado por especialistas do mundo inteiro. A maioria dos assaltos não arromba o cofre: acha a chave colada embaixo da mesa, que é a chave escrita no código ou no repositório.</p></div>
+    </div>
+    <div>
+      <div class="box tip"><span class="tag">Como cada nível responde</span>
+        <ul>
+          <li><b>Júnior:</b> "Hash não é criptografia. Senha se guarda com bcrypt ou Argon2, nunca em texto."</li>
+          <li><b>Pleno:</b> "Uso AES-GCM com nonce único, TLS 1.2+ e chave no KMS, nunca no código."</li>
+          <li><b>Sênior:</b> "Defino envelope encryption, rotação e separação de chaves por domínio, e planejo a migração para pós-quântica."</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec" id="hash"><div class="in">
+  <h2>Hash, cifra e encoding: três coisas que júnior confunde</h2>
+  <div class="niveis"><span class="lvl">Júnior</span></div>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th></th><th>Encoding</th><th>Hash</th><th>Cifra (criptografia)</th></tr></thead>
+    <tbody>
+      <tr><th>Exemplo</th><td>Base64, hex</td><td>SHA-256, SHA-3</td><td>AES-GCM, RSA-OAEP</td></tr>
+      <tr><th>Usa chave?</th><td class="n">Não</td><td class="n">Não</td><td class="y">Sim</td></tr>
+      <tr><th>Volta ao original?</th><td>Sim, qualquer um volta</td><td>Não (mão única)</td><td>Sim, só com a chave</td></tr>
+      <tr><th>Serve para</th><td>Transportar bytes como texto</td><td>Integridade, identificar conteúdo</td><td>Confidencialidade</td></tr>
+      <tr><th>Protege segredo?</th><td class="n">Nunca</td><td class="n">Sozinho, não</td><td class="y">Sim</td></tr>
+    </tbody>
+  </table></div>
+  <div class="box warn"><span class="tag">Armadilha</span><p>"O CPF está protegido, está em Base64." Base64 é só outra forma de escrever os mesmos bytes; qualquer pessoa decodifica em um segundo. E hash de CPF também não protege: existem só alguns bilhões de CPFs possíveis, e um computador calcula todos rapidamente.</p></div>
+</div></section>
+
+<section class="sec" id="senhas"><div class="in">
+  <h2>Senhas: hash lento, com salt, e regras que não irritam o cliente</h2>
+  <div class="niveis"><span class="lvl">Júnior</span><span class="lvl p">Pleno</span></div>
+  <div class="split">
+    <div>
+      <dl class="terms">
+        <dt>Hash lento</dt><dd>SHA-256 é rápido de propósito: ótimo para arquivo, péssimo para senha, porque o atacante testa bilhões por segundo. Senha usa algoritmo feito para ser caro: Argon2id, scrypt, bcrypt ou PBKDF2.</dd>
+        <dt>Salt</dt><dd>Valor aleatório único por usuário, guardado junto do hash. Faz duas senhas iguais terem hashes diferentes e inutiliza tabelas pré-calculadas.</dd>
+        <dt>Pepper</dt><dd>Segredo extra, igual para todos, guardado fora do banco (cofre ou HSM). É defesa em profundidade: se só o banco vazar, os hashes não servem sozinhos.</dd>
+      </dl>
+      <div class="tbl"><table>
+        <thead><tr><th>Algoritmo</th><th>Parâmetro mínimo da OWASP</th></tr></thead>
+        <tbody>
+          <tr><th>Argon2id (preferido)</th><td>19 MiB de memória, 2 iterações, paralelismo 1</td></tr>
+          <tr><th>scrypt</th><td>N=2^17, r=8, p=1</td></tr>
+          <tr><th>bcrypt</th><td>Fator de trabalho 10 ou mais; senha limitada a 72 bytes</td></tr>
+          <tr><th>PBKDF2</th><td>600.000 iterações com HMAC-SHA-256</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+    <div>
+      <div class="box note"><span class="tag">Anote no caderno: NIST SP 800-63B-4 (julho de 2025)</span><ul>
+        <li>Tamanho importa mais que complexidade: mínimo de 15 caracteres quando a senha é o único fator e 8 quando faz parte de MFA.</li>
+        <li>Não exigir mistura obrigatória de maiúscula, número e símbolo.</li>
+        <li>Não forçar troca periódica; trocar quando houver indício de comprometimento.</li>
+        <li>Conferir a senha contra uma lista de senhas vazadas e óbvias.</li>
+      </ul></div>
+      <div class="code"><div class="code-h"><span>Java · Spring Security</span><button type="button">Copiar</button></div><pre><code class="language-java">// Delegating: grava "{argon2}..." e aceita migrar formatos antigos
+PasswordEncoder encoder =
+    PasswordEncoderFactories.createDelegatingPasswordEncoder();
+
+String hash = encoder.encode(senhaDigitada);      // no cadastro
+boolean ok  = encoder.matches(senhaDigitada, hash); // no login</code></pre></div>
+      <p class="small">O prefixo no hash diz qual algoritmo foi usado, o que permite trocar de algoritmo sem invalidar as senhas antigas: no próximo login, regrava com o novo.</p>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec" id="simetrica"><div class="in">
+  <h2>Criptografia simétrica: AES-GCM, nonce único e nunca ECB</h2>
+  <div class="niveis"><span class="lvl p">Pleno</span></div>
+  <p class="kicker">Simétrica usa a mesma chave para cifrar e decifrar. É rápida e serve para dados em volume: campos do banco, arquivos, backups. O AES, padronizado no FIPS 197, é a escolha padrão; a questão é o modo de operação.</p>
+  <figure class="diagram"><div class="scroll">
+    <svg viewBox="0 0 900 250" role="img" aria-label="Comparação entre o modo ECB, que repete padrões, e o GCM, que esconde padrões e autentica">
+      <text x="210" y="26" text-anchor="middle" class="s-tb">ECB: blocos iguais viram cifras iguais</text>
+      <g>
+        <rect x="40" y="44" width="70" height="40" rx="6" class="s-box"/><text x="75" y="69" text-anchor="middle" class="s-t">R$ 100</text>
+        <rect x="120" y="44" width="70" height="40" rx="6" class="s-box"/><text x="155" y="69" text-anchor="middle" class="s-t">R$ 100</text>
+        <rect x="200" y="44" width="70" height="40" rx="6" class="s-box"/><text x="235" y="69" text-anchor="middle" class="s-t">R$ 900</text>
+        <rect x="280" y="44" width="70" height="40" rx="6" class="s-box"/><text x="315" y="69" text-anchor="middle" class="s-t">R$ 100</text>
+        <rect x="40" y="120" width="70" height="40" rx="6" class="s-warn"/><text x="75" y="145" text-anchor="middle" class="s-t">a3f9</text>
+        <rect x="120" y="120" width="70" height="40" rx="6" class="s-warn"/><text x="155" y="145" text-anchor="middle" class="s-t">a3f9</text>
+        <rect x="200" y="120" width="70" height="40" rx="6" class="s-box"/><text x="235" y="145" text-anchor="middle" class="s-t">7c01</text>
+        <rect x="280" y="120" width="70" height="40" rx="6" class="s-warn"/><text x="315" y="145" text-anchor="middle" class="s-t">a3f9</text>
+        <text x="195" y="190" text-anchor="middle" class="s-tc">o padrão aparece mesmo cifrado</text>
+      </g>
+      <text x="670" y="26" text-anchor="middle" class="s-tb">GCM: nonce único + tag de autenticação</text>
+      <rect x="500" y="44" width="340" height="40" rx="6" class="s-box"/><text x="670" y="69" text-anchor="middle" class="s-t">mensagem + nonce de 12 bytes (nunca repetir)</text>
+      <rect x="500" y="120" width="250" height="40" rx="6" class="s-hot"/><text x="625" y="145" text-anchor="middle" class="s-t s-ton">cifrado sem padrão</text>
+      <rect x="760" y="120" width="80" height="40" rx="6" class="s-mist"/><text x="800" y="145" text-anchor="middle" class="s-t">tag</text>
+      <text x="670" y="190" text-anchor="middle" class="s-t">a tag detecta qualquer alteração ao decifrar</text>
+      <text x="450" y="232" text-anchor="middle" class="s-tm">Em Java, Cipher.getInstance("AES") sem modo cai no padrão AES/ECB/PKCS5Padding do provedor. Sempre escreva o modo completo.</text>
+    </svg>
+  </div><figcaption>ECB cifra cada bloco de forma independente e vaza padrões. GCM é um modo autenticado (AEAD): esconde padrões e detecta adulteração.</figcaption></figure>
+  <dl class="terms">
+    <dt>Cifra autenticada (AEAD)</dt><dd>Garante confidencialidade e integridade juntas. AES-GCM e ChaCha20-Poly1305 são os exemplos comuns. Cifrar sem autenticar permite que alguém altere o texto cifrado sem que você perceba.</dd>
+    <dt>Nonce / IV</dt><dd>Valor único por mensagem. No GCM, repetir o nonce com a mesma chave quebra a segurança e pode expor a chave de autenticação. Gere 12 bytes com <code>SecureRandom</code> para cada cifragem ou use um contador controlado.</dd>
+    <dt>Dados associados (AAD)</dt><dd>Informação que não é cifrada mas é autenticada junto, como o id da conta. Impede trocar o campo cifrado de uma conta para outra.</dd>
+  </dl>
+</div></section>
+
+<section class="sec" id="assimetrica"><div class="in">
+  <h2>Assimétrica e assinaturas: um par de chaves resolve o problema de combinar segredo</h2>
+  <div class="niveis"><span class="lvl p">Pleno</span><span class="lvl s">Sênior</span></div>
+  <div class="split">
+    <div>
+      <dl class="terms">
+        <dt>Par de chaves</dt><dd>Chave pública (pode ser divulgada) e privada (nunca sai do dono). O que uma faz, só a outra desfaz.</dd>
+        <dt>RSA</dt><dd>Algoritmo clássico. Para cifrar use RSA-OAEP; para assinar, RSA-PSS. Chaves de 2048 bits ou mais. É lento: usa-se para pouco dado, como trocar uma chave simétrica.</dd>
+        <dt>ECC</dt><dd>Criptografia de curvas elípticas: mesma segurança com chaves bem menores. ECDH combina uma chave compartilhada; ECDSA e Ed25519 assinam.</dd>
+        <dt>Assinatura digital</dt><dd>A privada assina, qualquer um confere com a pública. Prova origem e integridade e dá não repúdio: quem assinou não consegue negar.</dd>
+        <dt>MAC / HMAC</dt><dd>Prova origem e integridade com uma chave compartilhada. Mais rápido que assinatura, mas os dois lados têm a chave, então não há não repúdio. Webhooks de pagamento costumam usar HMAC.</dd>
+      </dl>
+    </div>
+    <div>
+      <div class="flow col">
+        <div class="node"><b>Cliente</b><small>Gera chave AES aleatória para a sessão</small></div>
+        <div class="arr"><span>→</span><small>cifra a chave AES com a pública do banco</small></div>
+        <div class="node hot"><b>Híbrido</b><small>Assimétrica transporta a chave; simétrica cifra os dados</small></div>
+        <div class="arr"><span>→</span></div>
+        <div class="node"><b>Banco</b><small>Abre a chave AES com a privada e decifra os dados</small></div>
+      </div>
+      <p class="small">É assim que TLS, PGP e a maioria dos sistemas funcionam: o melhor de cada tipo. No TLS 1.3, a troca de chaves usa ECDHE em vez de cifrar a chave com RSA, o que garante sigilo futuro (forward secrecy).</p>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec" id="pki"><div class="in">
+  <h2>PKI e TLS: como você confia que a chave pública é mesmo do banco</h2>
+  <div class="niveis"><span class="lvl p">Pleno</span><span class="lvl s">Sênior</span></div>
+  <figure class="diagram"><div class="scroll">
+    <svg viewBox="0 0 900 220" role="img" aria-label="Cadeia de certificados: autoridade raiz, intermediária e certificado do servidor">
+      <defs><marker id="a34-1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="s-arrow"/></marker></defs>
+      <rect x="20" y="60" width="230" height="90" rx="14" class="s-mist"/>
+      <text x="135" y="94" text-anchor="middle" class="s-tb">CA raiz</text>
+      <text x="135" y="118" text-anchor="middle" class="s-t">já vem instalada no SO</text>
+      <path d="M250 105H330" class="s-line" marker-end="url(#a34-1)"/><text x="290" y="94" text-anchor="middle" class="s-tm">assina</text>
+      <rect x="335" y="60" width="230" height="90" rx="14" class="s-box"/>
+      <text x="450" y="94" text-anchor="middle" class="s-tb">CA intermediária</text>
+      <text x="450" y="118" text-anchor="middle" class="s-t">a raiz fica offline</text>
+      <path d="M565 105H645" class="s-line" marker-end="url(#a34-1)"/><text x="605" y="94" text-anchor="middle" class="s-tm">assina</text>
+      <rect x="650" y="60" width="230" height="90" rx="14" class="s-hot"/>
+      <text x="765" y="94" text-anchor="middle" class="s-tb s-ton">api.banco.com.br</text>
+      <text x="765" y="118" text-anchor="middle" class="s-t s-ton">chave pública + nome + validade</text>
+      <text x="450" y="190" text-anchor="middle" class="s-t">O cliente confere cada assinatura subindo a cadeia, o nome do host e a validade. Qualquer falha: conexão recusada.</text>
+    </svg>
+  </div><figcaption>A cadeia de confiança de um certificado X.509. É o que o cadeado do navegador e o cliente HTTP do Java verificam em toda conexão TLS.</figcaption></figure>
+  <dl class="terms">
+    <dt>Certificado X.509</dt><dd>Documento que liga uma chave pública a um nome (domínio ou empresa), assinado por uma autoridade certificadora (CA), com validade.</dd>
+    <dt>TLS</dt><dd>Protocolo que dá confidencialidade, integridade e autenticação do servidor na rede. Use TLS 1.2 ou 1.3 e desligue versões antigas.</dd>
+    <dt>mTLS</dt><dd>TLS mútuo: o cliente também apresenta certificado. Comum entre serviços e em integrações bancárias e do Open Finance.</dd>
+    <dt>Revogação e validade</dt><dd>Certificado comprometido é revogado antes de vencer. Certificados de vida curta, renovados automaticamente, reduzem o estrago.</dd>
+  </dl>
+  <div class="box warn"><span class="tag">Armadilha</span><p>Desligar a verificação de certificado "só para funcionar em homologação" com um TrustManager que aceita tudo. O código vai para produção e qualquer pessoa no meio da rede lê o tráfego. Em homologação, instale a CA interna no truststore.</p></div>
+</div></section>
+
+<section class="sec" id="chaves"><div class="in">
+  <h2>Gestão de chaves: KMS, HSM, envelope encryption e rotação</h2>
+  <div class="niveis"><span class="lvl p">Pleno</span><span class="lvl s">Sênior</span></div>
+  <p class="kicker">A pergunta que diferencia um sênior: "e onde fica a chave?". A resposta certa nunca é "no application.yml".</p>
+  <figure class="diagram"><div class="scroll">
+    <svg viewBox="0 0 900 250" role="img" aria-label="Envelope encryption: chave mestra no KMS cifra a chave de dados, que cifra o dado">
+      <defs><marker id="a34-2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="s-arrow"/></marker></defs>
+      <rect x="20" y="30" width="250" height="110" rx="14" class="s-hot"/>
+      <text x="145" y="64" text-anchor="middle" class="s-tb s-ton">KMS / HSM</text>
+      <text x="145" y="90" text-anchor="middle" class="s-t s-ton">chave mestra (KEK)</text>
+      <text x="145" y="112" text-anchor="middle" class="s-t s-ton">nunca sai daqui</text>
+      <path d="M270 85H350" class="s-line" marker-end="url(#a34-2)"/>
+      <text x="310" y="74" text-anchor="middle" class="s-tm">gera e cifra</text>
+      <rect x="355" y="30" width="230" height="110" rx="14" class="s-box"/>
+      <text x="470" y="64" text-anchor="middle" class="s-tb">Chave de dados (DEK)</text>
+      <text x="470" y="90" text-anchor="middle" class="s-t">em claro: só na memória</text>
+      <text x="470" y="112" text-anchor="middle" class="s-t">cifrada: salva junto do dado</text>
+      <path d="M585 85H665" class="s-line" marker-end="url(#a34-2)"/>
+      <text x="625" y="74" text-anchor="middle" class="s-tm">AES-GCM</text>
+      <rect x="670" y="30" width="210" height="110" rx="14" class="s-box"/>
+      <text x="775" y="64" text-anchor="middle" class="s-tb">Dado cifrado</text>
+      <text x="775" y="90" text-anchor="middle" class="s-t">CPF, documento,</text>
+      <text x="775" y="112" text-anchor="middle" class="s-t">backup</text>
+      <text x="450" y="182" text-anchor="middle" class="s-t">Para ler: pede ao KMS que decifre a DEK (chamada autorizada e auditada), decifra o dado e descarta a DEK.</text>
+      <text x="450" y="210" text-anchor="middle" class="s-t">Rotacionar a chave mestra não exige recifrar todos os dados: só as DEKs.</text>
+    </svg>
+  </div><figcaption>Envelope encryption, o padrão do AWS KMS, do Google Cloud KMS e de HSMs bancários.</figcaption></figure>
+  <dl class="terms">
+    <dt>KMS</dt><dd>Serviço gerenciado que guarda chaves mestras, faz operações sem expor a chave e registra cada uso. Na AWS, cada chamada aparece no CloudTrail.</dd>
+    <dt>HSM</dt><dd>Hardware dedicado e certificado (FIPS 140) que guarda chaves e faz operações dentro dele. Bancos usam para PIN de cartão, assinatura de mensagens e chaves raiz.</dd>
+    <dt>Rotação</dt><dd>Trocar chaves periodicamente e quando houver suspeita. Com envelope encryption, a rotação da chave mestra é barata.</dd>
+    <dt>Separação</dt><dd>Uma chave por finalidade e por domínio. A chave do cartão não cifra o log; o time de pagamentos não usa a chave do time de crédito.</dd>
+    <dt>Tokenização</dt><dd>Trocar o número do cartão por um token sem valor fora do cofre de tokens. O sistema de pedidos guarda só o token e sai do escopo pesado do PCI DSS. Não é criptografia: o token não tem relação matemática com o número.</dd>
+  </dl>
+</div></section>
+
+<section class="sec" id="pq"><div class="in">
+  <h2>Criptografia pós-quântica: o padrão já existe, a migração começa agora</h2>
+  <div class="niveis"><span class="lvl s">Sênior</span></div>
+  <div class="split">
+    <div>
+      <p>Um computador quântico grande o bastante quebraria RSA e curvas elípticas. Ele ainda não existe, mas há o risco de "guardar agora, decifrar depois": alguém grava hoje o tráfego cifrado de um banco para decifrar daqui a anos. Dados com sigilo longo precisam se preocupar já.</p>
+      <ol class="tl">
+        <li class="hot"><div class="v">ago 2024<small>publicado</small></div><div><h4>FIPS 203, 204 e 205</h4><p>ML-KEM (troca de chaves, vindo do Kyber), ML-DSA (assinatura, do Dilithium) e SLH-DSA (assinatura baseada em hash, do SPHINCS+).</p></div></li>
+        <li><div class="v">mar 2025<small>selecionado</small></div><div><h4>HQC</h4><p>Segundo algoritmo de troca de chaves, como reserva ao ML-KEM.</p></div></li>
+        <li><div class="v">em curso<small>FIPS 206</small></div><div><h4>FN-DSA (Falcon)</h4><p>Assinatura em desenvolvimento pelo NIST.</p></div></li>
+      </ol>
+    </div>
+    <div>
+      <div class="box tip"><span class="tag">O que um sênior faz hoje</span><ul>
+        <li><b>Inventário criptográfico:</b> onde o sistema usa RSA e ECC, e com que dados.</li>
+        <li><b>Agilidade criptográfica:</b> algoritmo configurável, não espalhado pelo código, para trocar sem reescrever.</li>
+        <li><b>Modo híbrido:</b> clássico mais pós-quântico juntos durante a transição, já suportado em navegadores e bibliotecas TLS modernas.</li>
+        <li><b>Java:</b> o JDK 24 trouxe ML-KEM e ML-DSA na API padrão (JEPs 496 e 497).</li>
+      </ul></div>
+      <p class="small">AES com chaves de 256 bits continua considerado seguro contra ataques quânticos conhecidos; o problema é a parte assimétrica.</p>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec tint" id="exemplos"><div class="in">
+  <h2>Exemplos práticos</h2>
+  <div class="niveis"><span class="lvl p">Pleno</span><span class="lvl s">Sênior</span></div>
+
+  <div class="example">
+    <h3>Exemplo 1: cifrar o CPF no banco de dados com AES-GCM</h3>
+    <ol class="steps">
+      <li><h4>Cifre com nonce novo e a conta como dado associado</h4>
+        <div class="code"><div class="code-h"><span>Java · JCA</span><button type="button">Copiar</button></div><pre><code class="language-java">private static final SecureRandom RNG = new SecureRandom();
+
+byte[] cifrar(SecretKey chave, String cpf, String contaId) throws Exception {
+    byte[] nonce = new byte[12];          // 96 bits, novo a cada chamada
+    RNG.nextBytes(nonce);
+    Cipher c = Cipher.getInstance("AES/GCM/NoPadding"); // modo explícito
+    c.init(Cipher.ENCRYPT_MODE, chave, new GCMParameterSpec(128, nonce));
+    c.updateAAD(contaId.getBytes(UTF_8));  // amarra o dado à conta
+    byte[] ct = c.doFinal(cpf.getBytes(UTF_8));
+    // guarda nonce + cifrado juntos; o nonce não é segredo
+    return ByteBuffer.allocate(12 + ct.length).put(nonce).put(ct).array();
+}</code></pre></div></li>
+      <li><h4>Decifre conferindo a tag</h4><p>Leia os 12 primeiros bytes como nonce, inicialize em <code>DECRYPT_MODE</code> com o mesmo AAD e chame <code>doFinal</code>. Se alguém alterou o valor ou trocou de conta, o Java lança <code>AEADBadTagException</code>: trate como incidente, não como bug.</p></li>
+      <li><h4>Tire a chave do código</h4><p>A <code>SecretKey</code> vem de uma DEK decifrada pelo KMS no início do processo, mantida só em memória. Busca por CPF? Guarde também um HMAC do CPF com outra chave, num campo indexado, e busque por ele.</p></li>
+    </ol>
+  </div>
+
+  <div class="example">
+    <h3>Exemplo 2: validar o webhook de um parceiro de pagamento com HMAC</h3>
+    <ol class="steps">
+      <li><h4>Recalcule a assinatura sobre o corpo bruto</h4>
+        <div class="code"><div class="code-h"><span>Java</span><button type="button">Copiar</button></div><pre><code class="language-java">Mac mac = Mac.getInstance("HmacSHA256");
+mac.init(new SecretKeySpec(segredoDoParceiro, "HmacSHA256"));
+byte[] esperado = mac.doFinal(corpoBruto);          // bytes exatos recebidos
+byte[] recebido = HexFormat.of().parseHex(cabecalhoAssinatura);
+// comparação em tempo constante
+if (!MessageDigest.isEqual(esperado, recebido)) {
+    throw new AcessoNegadoException("assinatura inválida");
+}</code></pre></div></li>
+      <li><h4>Recuse requisições velhas</h4><p>Inclua o timestamp na assinatura e rejeite mensagens com mais de alguns minutos, para impedir que alguém reenvie uma notificação antiga (replay). Combine com idempotência pelo id do evento (<a href="25-idempotencia.html">módulo 25</a>).</p></li>
+    </ol>
+  </div>
+
+  <div class="example">
+    <h3>Exemplo 3: migrar senhas de SHA-256 para Argon2id sem resetar todo mundo</h3>
+    <ol class="steps">
+      <li><h4>Embrulhe o legado</h4><p>Aplique Argon2id sobre o SHA-256 antigo de todos os usuários de uma vez: <code>argon2(sha256(senha))</code>. Na hora, nenhum hash fraco fica exposto.</p></li>
+      <li><h4>Regrave no login</h4><p>Quando o usuário entra, você tem a senha em claro: confere no formato embrulhado e grava o Argon2id direto da senha, com prefixo de versão.</p></li>
+      <li><h4>Feche o ciclo</h4><p>Depois de um prazo, quem não entrou recebe reset forçado. Monitore quantos ainda estão no formato antigo.</p></li>
+    </ol>
+  </div>
+</div></section>
+
+<section class="sec" id="armadilhas"><div class="in">
+  <h2>Armadilhas que aparecem em code review de banco</h2>
+  <div class="niveis"><span class="lvl">Júnior</span><span class="lvl p">Pleno</span></div>
+  <div class="box warn"><span class="tag">Cipher.getInstance("AES")</span><p>Sem modo, o provedor padrão do Java usa ECB, que vaza padrões. Escreva sempre <code>AES/GCM/NoPadding</code>.</p></div>
+  <div class="box warn"><span class="tag">Random no lugar de SecureRandom</span><p><code>java.util.Random</code> é previsível. Chave, nonce, token e senha temporária usam <code>SecureRandom</code>.</p></div>
+  <div class="box warn"><span class="tag">Chave no código ou no repositório</span><p>Fica no histórico do Git para sempre e em toda cópia do projeto. Chave vem do KMS ou do cofre de segredos, e a que vazou é revogada, não só apagada.</p></div>
+  <div class="box warn"><span class="tag">Nonce fixo no GCM</span><p>Reutilizar o nonce com a mesma chave destrói a garantia do GCM. Gere um novo a cada cifragem.</p></div>
+  <div class="box warn"><span class="tag">Senha com SHA-256 ou MD5</span><p>Rápido demais: uma placa de vídeo testa bilhões por segundo. Use Argon2id, scrypt, bcrypt ou PBKDF2 com os parâmetros da OWASP.</p></div>
+  <div class="box warn"><span class="tag">Inventar criptografia</span><p>"XOR com uma chave que só eu sei" ou algoritmo próprio. Use primitivas padronizadas e bibliotecas maduras.</p></div>
+</div></section>
+
+<section class="sec" id="checklist"><div class="in">
+  <h2>O que dominar antes da entrevista</h2>
+  <div class="niveis"><span class="lvl">Júnior</span><span class="lvl p">Pleno</span><span class="lvl s">Sênior</span></div>
+  <ul class="check">
+    <li>Diferenciar encoding, hash, cifra, MAC e assinatura.</li>
+    <li>Explicar por que senha usa hash lento com salt.</li>
+    <li>Citar Argon2id e os parâmetros mínimos da OWASP.</li>
+    <li>Explicar por que ECB é ruim e o que GCM adiciona.</li>
+    <li>Explicar o papel do nonce e o risco de repeti-lo.</li>
+    <li>Explicar criptografia híbrida e forward secrecy no TLS.</li>
+    <li>Explicar uma cadeia de certificados e o que o cliente verifica.</li>
+    <li>Desenhar envelope encryption com KMS.</li>
+    <li>Diferenciar tokenização de criptografia.</li>
+    <li>Citar os padrões pós-quânticos do NIST e o que fazer hoje.</li>
+    <li>Escrever AES-GCM e HMAC corretos em Java.</li>
+  </ul>
+</div></section>
+
+<section class="sec tint" id="perguntas"><div class="in">
+  <h2>Perguntas para saber responder</h2>
+  <p class="kicker">Tente responder em voz alta antes de abrir. Marque "Sei responder" quando conseguir explicar sem olhar.</p>
+  <div class="qbar">
+    <div class="qmeter"><div class="track"><div class="fill"></div></div><p>0 de 17</p></div>
+    <button class="btn pri" id="q-random" type="button">Sortear uma pergunta</button>
+    <button class="btn" id="q-all" type="button">Abrir todas as respostas</button>
+    <button class="btn" id="q-reset" type="button">Zerar</button>
+  </div>
+  <div class="qlist">
+    <div class="q" id="q-34-1"><details><summary><span class="lvl">Júnior</span><span>Qual a diferença entre hash, criptografia e encoding?</span></summary><div class="a"><p>Encoding, como Base64, só muda a representação dos bytes e qualquer um desfaz: não protege nada. Hash, como SHA-256, é mão única: gera uma impressão digital de tamanho fixo e serve para integridade. Criptografia usa chave e volta ao original só para quem tem a chave: serve para confidencialidade.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-34-2"><details><summary><span class="lvl">Júnior</span><span>Como você guarda senhas de usuários?</span></summary><div class="a"><p>Nunca em texto nem com criptografia reversível. Guardo um hash lento com salt único por usuário: Argon2id de preferência, ou scrypt, bcrypt ou PBKDF2 com os parâmetros mínimos da OWASP. No Spring, uso o <code>DelegatingPasswordEncoder</code>, que permite migrar de algoritmo com o tempo.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-34-3"><details><summary><span class="lvl">Júnior</span><span>Para que serve o salt?</span></summary><div class="a"><p>É um valor aleatório diferente para cada usuário, misturado à senha antes do hash. Faz duas senhas iguais gerarem hashes diferentes e torna inúteis as tabelas pré-calculadas de hash. O salt não é segredo e fica guardado junto do hash.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-34-4"><details><summary><span class="lvl">Júnior</span><span>Qual a diferença entre criptografia simétrica e assimétrica?</span></summary><div class="a"><p>Simétrica usa a mesma chave para cifrar e decifrar, é rápida e serve para volume de dados (AES). Assimétrica usa um par de chaves pública e privada, é lenta e resolve o problema de combinar segredo e de assinar (RSA, curvas elípticas). Na prática, usa-se as duas juntas: a assimétrica troca uma chave simétrica, que cifra os dados.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-34-5"><details><summary><span class="lvl">Júnior</span><span>O que o cadeado do HTTPS garante, e o que não garante?</span></summary><div class="a"><p>Garante que a conexão está cifrada, que não foi alterada no caminho e que o servidor tem um certificado válido para aquele nome. Não garante que o site é honesto: um golpista pode ter certificado válido para o próprio domínio parecido. Também não protege o dado depois que ele chega ao servidor.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-34-6"><details><summary><span class="lvl">Júnior</span><span>Base64 de um dado sensível é suficiente para proteger?</span></summary><div class="a"><p>Não. Base64 é encoding: transforma bytes em texto e qualquer pessoa decodifica sem chave. Serve para transporte, não para sigilo. Para proteger, é preciso cifrar com chave, como AES-GCM, e cuidar de onde a chave fica.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-34-7"><details><summary><span class="lvl p">Pleno</span><span>Por que o modo ECB é inseguro e o que você usa no lugar?</span></summary><div class="a"><p>ECB cifra cada bloco de forma independente, então blocos iguais geram cifras iguais e os padrões do dado aparecem mesmo cifrado. Uso AES-GCM, um modo autenticado que esconde padrões com um nonce único por mensagem e ainda gera uma tag que detecta alteração. Em Java, escrevo o modo completo, porque <code>Cipher.getInstance("AES")</code> cai em ECB.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-34-8"><details><summary><span class="lvl p">Pleno</span><span>O que acontece se você reutilizar o nonce no AES-GCM?</span></summary><div class="a"><p>Com a mesma chave, repetir o nonce permite descobrir a relação entre as mensagens (o XOR dos textos claros) e comprometer a autenticação, permitindo forjar mensagens. Por isso cada cifragem usa um nonce novo de 12 bytes gerado com <code>SecureRandom</code>, ou um contador garantidamente único, e as chaves são rotacionadas antes de chegar perto do limite de usos.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-34-9"><details><summary><span class="lvl p">Pleno</span><span>Qual a diferença entre HMAC e assinatura digital?</span></summary><div class="a"><p>Os dois provam origem e integridade. HMAC usa uma chave compartilhada: é rápido, mas os dois lados podem gerar o mesmo código, então não há não repúdio. Assinatura usa par de chaves: só o dono da privada assina e qualquer um confere com a pública, o que dá não repúdio. Webhook entre parceiros costuma usar HMAC; documento e mensagem regulatória costumam usar assinatura.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-34-10"><details><summary><span class="lvl p">Pleno</span><span>Onde você guarda a chave de criptografia da aplicação?</span></summary><div class="a"><p>Nunca no código, no repositório ou em arquivo de configuração em texto. A chave mestra fica num KMS ou HSM e não sai de lá. A aplicação usa envelope encryption: pede ao KMS uma chave de dados, usa em memória e guarda só a versão cifrada junto do dado. O acesso ao KMS é por papel IAM do serviço, com cada uso registrado.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-34-11"><details><summary><span class="lvl p">Pleno</span><span>Como validar com segurança o webhook de um parceiro de pagamento?</span></summary><div class="a"><p>Recalculo o HMAC sobre o corpo bruto recebido com o segredo compartilhado e comparo em tempo constante (<code>MessageDigest.isEqual</code>). Incluo e confiro um timestamp para recusar mensagens antigas, e trato o id do evento de forma idempotente para não processar duas vezes. O segredo fica no cofre e pode ser rotacionado.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-34-12"><details><summary><span class="lvl p">Pleno</span><span>O que a nova versão do NIST SP 800-63B mudou nas regras de senha?</span></summary><div class="a"><p>A revisão 4, de julho de 2025, prioriza o tamanho sobre a complexidade: mínimo de 15 caracteres quando a senha é o único fator e 8 quando faz parte de MFA. Proíbe exigir mistura obrigatória de tipos de caracteres e troca periódica sem motivo, e pede conferir a senha contra listas de senhas vazadas. A troca passa a ser exigida quando há indício de comprometimento.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-34-13"><details><summary><span class="lvl p">Pleno</span><span>Tokenização e criptografia são a mesma coisa?</span></summary><div class="a"><p>Não. Criptografia transforma o dado com uma chave e dá para voltar com a chave. Tokenização troca o dado por um valor sem relação matemática com ele, e só o cofre de tokens sabe o original. No cartão, os sistemas guardam só o token e saem de boa parte do escopo do PCI DSS; só o cofre, muito protegido, lida com o número real.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-34-14"><details><summary><span class="lvl s">Sênior</span><span>Explique envelope encryption e por que ela facilita a rotação de chaves.</span></summary><div class="a"><p>Os dados são cifrados com uma chave de dados (DEK), e a DEK é cifrada pela chave mestra (KEK) que fica no KMS ou HSM. Guarda-se a DEK cifrada junto do dado. Para rotacionar a chave mestra, basta recifrar as DEKs, não os dados inteiros. Também limita o estrago: cada DEK cobre uma parte dos dados, e todo uso da KEK passa pelo KMS, autorizado e auditado.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-34-15"><details><summary><span class="lvl s">Sênior</span><span>Você precisa buscar clientes por CPF, mas o CPF está cifrado. Como resolve?</span></summary><div class="a"><p>Com AES-GCM e nonce aleatório, o mesmo CPF gera cifras diferentes, então não dá para buscar pelo cifrado. Guardo ao lado um índice cego: um HMAC do CPF normalizado, com uma chave separada do KMS, num campo indexado. A busca calcula o HMAC e procura por ele. Hash puro não serve, porque o espaço de CPFs é pequeno e se quebra por força bruta; a chave do HMAC é o que impede isso.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-34-16"><details><summary><span class="lvl s">Sênior</span><span>O que é forward secrecy e por que importa para um banco?</span></summary><div class="a"><p>É a garantia de que, se a chave privada de longo prazo do servidor vazar no futuro, o tráfego gravado no passado continua seguro. Consegue-se com troca de chaves efêmera (ECDHE), obrigatória no TLS 1.3: cada sessão tem chaves descartadas no fim. Para banco, protege anos de tráfego de clientes contra um único vazamento de chave.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-34-17"><details><summary><span class="lvl s">Sênior</span><span>Como você prepara um sistema bancário para a criptografia pós-quântica?</span></summary><div class="a"><p>O NIST já publicou os padrões em agosto de 2024: ML-KEM (FIPS 203), ML-DSA (FIPS 204) e SLH-DSA (FIPS 205). Começo pelo inventário de onde se usa RSA e curvas elípticas, priorizo dados com sigilo longo por causa do risco de "guardar agora, decifrar depois", e garanto agilidade criptográfica: algoritmo configurável e centralizado. Na transição, uso modo híbrido (clássico mais pós-quântico) no TLS. O JDK 24 já traz ML-KEM e ML-DSA.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+  </div>
+</div></section>
+
+<section class="sec tint" id="aulas"><div class="in">
+  <h2>Aulas de universidades para ir além</h2>
+  <p class="kicker">Material aberto de cursos universitários: notas de aula, slides e listas de exercícios. Os links levam ao site de cada instituição; nada aqui é cópia do conteúdo.</p>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Material</th><th>Instituição</th><th>Formato</th><th>O que estudar ali</th></tr></thead>
+    <tbody>
+      <tr><td><a href="https://sp25.cs161.org/">CS 161 Computer Security</a></td><td>UC Berkeley</td><td>Livro-texto e slides · 2025</td><td>Unidade de criptografia: cifras de bloco e modos, MAC, assinaturas, troca de chaves e PKI, com foco em uso correto.</td></tr>
+      <tr><td><a href="https://cs155.stanford.edu/syllabus.html">CS155 Computer and Network Security</a></td><td>Stanford University</td><td>Slides em PDF · 2026</td><td>Aulas de criptografia aplicada e de HTTPS/TLS, com os erros mais comuns de implementação.</td></tr>
+      <tr><td><a href="https://css.csail.mit.edu/6.5660/2024/">6.5660 Computer Systems Security</a></td><td>MIT</td><td>Notas de aula e labs · 2024</td><td>Aulas sobre TLS e autenticação em sistemas reais.</td></tr>
+    </tbody>
+  </table></div>
+</div></section>
+
+<section class="sec" id="fontes"><div class="in">
+  <h2>Fontes para aprofundar</h2>
+  <ol class="src">
+    <li><a href="https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html">Password Storage Cheat Sheet</a> <span>OWASP: algoritmos e parâmetros para senhas, salt e pepper</span></li>
+    <li><a href="https://cheatsheetseries.owasp.org/cheatsheets/Cryptographic_Storage_Cheat_Sheet.html">Cryptographic Storage Cheat Sheet</a> <span>OWASP: algoritmos, modos e gestão de chaves</span></li>
+    <li><a href="https://pages.nist.gov/800-63-4/sp800-63b.html">NIST SP 800-63B-4</a> <span>NIST, julho de 2025: regras de autenticação e senhas</span></li>
+    <li><a href="https://csrc.nist.gov/pubs/fips/197/final">FIPS 197 (AES)</a> <span>NIST: padrão do AES</span></li>
+    <li><a href="https://csrc.nist.gov/pqc-standardization">Post-Quantum Cryptography Standardization</a> <span>NIST: FIPS 203, 204 e 205, HQC e FIPS 206</span></li>
+    <li><a href="https://openjdk.org/jeps/496">JEP 496 (ML-KEM)</a> e <a href="https://openjdk.org/jeps/497">JEP 497 (ML-DSA)</a> <span>OpenJDK: algoritmos pós-quânticos no JDK 24</span></li>
+    <li><a href="https://docs.oracle.com/en/java/javase/25/security/java-cryptography-architecture-jca-reference-guide.html">Java Cryptography Architecture Reference Guide</a> <span>Oracle: Cipher, Mac, SecureRandom e provedores</span></li>
+    <li><a href="https://www.rfc-editor.org/rfc/rfc8446">RFC 8446 (TLS 1.3)</a> <span>IETF: o protocolo TLS 1.3</span></li>
+    <li><a href="https://docs.aws.amazon.com/kms/latest/developerguide/kms-cryptography.html">AWS KMS cryptography essentials</a> <span>AWS: envelope encryption e chaves de dados</span></li>
+    <li><a href="https://docs.spring.io/spring-security/reference/features/authentication/password-storage.html">Password Storage</a> <span>Spring Security: DelegatingPasswordEncoder</span></li>
+  </ol>
+</div></section>
+</main>
+
+<nav class="pager" data-current="34"></nav>
+<footer class="foot">Trilha Backend Java · material de estudo. Confira versões e detalhes nas fontes oficiais.</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="trilha.js"></script>
+</body>
+</html>

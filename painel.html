@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Painel de estudos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="trilha.css">
+<style>
+.hero h1{max-width:18ch}
+.prog{list-style:none;padding:0;margin:0;border-top:1.5px solid var(--ink)}
+.prog li{display:grid;grid-template-columns:2.4em minmax(0,1fr) minmax(0,9em) minmax(0,9em) minmax(0,10.5em);gap:6px 14px;align-items:center;padding:10px 0;border-bottom:1px solid var(--rule);margin:0}
+.prog .n{font:700 20px "Space Grotesk",sans-serif}
+.prog a{color:var(--ink);font-weight:600;text-decoration:none}
+.prog a:hover{text-decoration:underline}
+.prog .m small{display:block;color:var(--muted);font-size:13px}
+.mini{font-size:13px;color:var(--muted);white-space:nowrap}
+.mini .bar{height:8px;border-radius:4px;background:var(--mist);border:1px solid var(--rule);overflow:hidden;margin-top:4px}
+.mini .bar i{display:block;height:100%;background:var(--green)}
+.prog select{min-height:40px;font:500 14px Inter,sans-serif;border:1.5px solid var(--ink);border-radius:8px;background:var(--bg);color:var(--ink);padding:0 8px;width:100%}
+.prog .lh{display:block;grid-template-columns:none;border-bottom:0;padding:18px 0 4px;font:700 15px Inter,sans-serif;color:var(--muted)}
+.days{display:grid;grid-template-columns:repeat(15,minmax(0,1fr));gap:4px;max-width:420px;margin-top:6px}
+.days i{aspect-ratio:1;border-radius:3px;background:var(--mist);border:1px solid var(--rule)}
+.days i.on{background:var(--green);border-color:var(--green)}
+.filters{display:grid;grid-template-columns:minmax(0,2fr) repeat(3,minmax(0,1fr));gap:10px;margin:8px 0 14px;max-width:1000px}
+.filters label{font-size:13.5px;color:var(--muted);display:grid;gap:4px}
+.filters input,.filters select{min-height:44px;font:16px Inter,sans-serif;border:1.5px solid var(--ink);border-radius:10px;background:var(--bg);color:var(--ink);padding:0 10px;width:100%}
+.mgrp{margin:26px 0 0;max-width:1000px}
+.mgrp-h{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,14em);gap:12px;align-items:end;margin-bottom:6px}
+.mgrp-h h3{margin:0;font-size:20px}
+.mgrp-h h3 a{color:var(--ink);text-decoration:none}
+.empty{padding:20px 0;color:var(--muted)}
+#load{font-size:14px;color:var(--muted)}
+@media(max-width:760px){.prog li{grid-template-columns:2.2em minmax(0,1fr) minmax(0,1fr)}.prog .m{grid-column:2/4}.prog .mini:first-of-type{grid-column:2}.prog .stc{grid-column:2/4}.filters{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.filters label:first-child{grid-column:1/3}.mgrp-h{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="in">
+    <h1>Painel de estudos</h1>
+    <p class="lede">Seu progresso em todos os módulos e todas as perguntas da trilha num só lugar. Marque o status de cada módulo, filtre as perguntas que ainda não sabe e treine por sorteio.</p>
+    <div class="facts">
+      <div><b id="f-mod">—</b><span>módulos concluídos</span></div>
+      <div><b id="f-sec">0</b><span>seções estudadas</span></div>
+      <div><b id="f-q">0</b><span>perguntas que você sabe</span></div>
+      <div><b id="f-last">—</b><span>último estudo</span></div>
+    </div>
+    <figure class="pic">
+      <div class="split">
+        <div>
+          <h3 style="margin-top:0">Progresso geral</h3>
+          <div class="qmeter" style="max-width:none"><div class="track"><div class="fill" id="g-fill"></div></div><p id="g-txt">Calculando…</p></div>
+          <p class="small" style="margin-top:12px">O progresso de cada módulo é a média entre seções marcadas como estudadas e perguntas marcadas como "Sei responder". Módulo marcado como concluído conta 100%.</p>
+        </div>
+        <div>
+          <h3 style="margin-top:0">Dias de estudo nas últimas 6 semanas</h3>
+          <div class="days" id="days" aria-label="Dias em que você marcou algum progresso"></div>
+          <p class="small" id="days-txt" style="margin-top:8px"></p>
+        </div>
+      </div>
+    </figure>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Seções"><div class="in scroll">
+  <a href="#modulos">Progresso por módulo</a>
+  <a href="#perguntas">Todas as perguntas</a>
+</div></nav>
+
+<main>
+<section class="sec" id="modulos"><div class="in">
+  <h2>Progresso por módulo</h2>
+  <p class="kicker">As seções só ficam contadas depois que você abre o módulo pela primeira vez. O status pode ser mudado aqui ou no menu lateral de cada módulo.</p>
+  <ol class="prog" id="prog"></ol>
+</div></section>
+
+<section class="sec tint" id="perguntas"><div class="in">
+  <h2>Todas as perguntas e respostas</h2>
+  <p class="kicker">Carregadas direto dos módulos. Marcar "Sei responder" aqui é o mesmo que marcar no módulo.</p>
+  <div class="filters">
+    <label for="f-busca">Buscar<input id="f-busca" type="search" placeholder="Ex.: idempotência, Kafka, saga"></label>
+    <label for="f-modsel">Módulo<select id="f-modsel"><option value="">Todos</option></select></label>
+    <label for="f-nivel">Nível<select id="f-nivel"><option value="">Todos</option><option>Júnior</option><option>Pleno</option><option>Sênior</option></select></label>
+    <label for="f-st">Situação<select id="f-st"><option value="">Todas</option><option value="nao">Ainda não sei</option><option value="sei">Sei responder</option></select></label>
+  </div>
+  <div class="qbar">
+    <div class="qmeter"><div class="track"><div class="fill" id="v-fill"></div></div><p id="v-txt">Carregando perguntas…</p></div>
+    <button class="btn pri" id="p-random" type="button">Sortear uma pergunta</button>
+    <button class="btn" id="p-all" type="button">Abrir todas as respostas</button>
+  </div>
+  <p id="load" role="status"></p>
+  <div id="qall"></div>
+</div></section>
+</main>
+
+<footer class="foot">Trilha Backend Java · o progresso fica salvo só neste navegador.</footer>
+<script src="trilha.js"></script>
+<script>
+{
+const M=window.TRILHA||[],S=window.TRILHA_STORE,P=window.TRILHA_PROGRESS;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LABEL={none:'Não iniciado',doing:'Estudando',done:'Concluído'};
+const LN={1:'Linha 1 · stack da vaga',2:'Linha 2 · nível pleno',3:'Linha 3 · o que as vagas pedem',4:'Linha 4 · rumo ao sênior',5:'Linha 5 · cibersegurança'};
+const fmt=d=>{if(!d)return '—';const [y,m,dd]=d.split('-');return `${+dd}/${+m}`};
+
+/* summary + module table */
+const paintTop=()=>{
+  let done=0,secs=0,got=0,tq=0,sum=0;
+  M.forEach(m=>{if(P.status(m.id)==='done')done++;secs+=P.secs(m.id).length;got+=P.got(m.id).length;tq+=P.qTot(m.id);sum+=P.pct(m.id)});
+  document.getElementById('f-mod').textContent=`${done} de ${M.length}`;
+  document.getElementById('f-sec').textContent=secs;
+  document.getElementById('f-q').textContent=`${got} de ${tq}`;
+  const last=S.get('last');
+  document.getElementById('f-last').textContent=last?`${fmt(last.date)} · ${+last.id}`:'—';
+  const g=sum/M.length;
+  document.getElementById('g-fill').style.width=(g*100).toFixed(1)+'%';
+  document.getElementById('g-txt').textContent=`${Math.round(g*100)}% da trilha`;
+  /* days grid: last 42 days */
+  const log=new Set(S.get('days')||[]);let dh='',n=0;
+  for(let i=41;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);const k=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;const on=log.has(k);if(on)n++;dh+=`<i class="${on?'on':''}" title="${d.getDate()}/${d.getMonth()+1}"></i>`}
+  document.getElementById('days').innerHTML=dh;
+  document.getElementById('days-txt').textContent=n?`${n} dia${n>1?'s':''} com estudo marcado.`:'Nenhum dia marcado ainda. Marque uma seção ou pergunta e o dia aparece aqui.';
+  let h='',line=0;
+  M.forEach(m=>{
+    if(m.line!==line){line=m.line;h+=`<li class="lh">${LN[line]}</li>`}
+    const st=P.secTot(m.id),sd=P.secs(m.id).length,qt=P.qTot(m.id),qg=P.got(m.id).length,s=P.status(m.id);
+    h+=`<li><span class="n">${+m.id}</span><div class="m"><a href="${m.file}">${esc(m.name)}</a><small>${Math.round(P.pct(m.id)*100)}% do módulo</small></div>`+
+      `<div class="mini">Seções ${st?`${sd} de ${st}`:'não aberto'}<div class="bar"><i style="width:${st?100*sd/st:0}%"></i></div></div>`+
+      `<div class="mini">Perguntas ${qg} de ${qt}<div class="bar"><i style="width:${qt?100*qg/qt:0}%"></i></div></div>`+
+      `<div class="stc"><select data-id="${m.id}" aria-label="Status de ${esc(m.name)}">${['none','doing','done'].map(v=>`<option value="${v}"${s===v?' selected':''}>${LABEL[v]}</option>`).join('')}</select></div></li>`;
+  });
+  document.getElementById('prog').innerHTML=h;
+};
+document.getElementById('prog').addEventListener('change',e=>{const id=e.target.dataset.id;if(id){P.setStatus(id,e.target.value);paintTop();window.TRILHA_REPAINT&&window.TRILHA_REPAINT();paintCounts()}});
+paintTop();
+
+/* all questions */
+const QS=[];/* {mod,id,lvl,q,aHtml} */
+const box=document.getElementById('qall');
+const sel=document.getElementById('f-modsel');
+sel.innerHTML+=M.map(m=>`<option value="${m.id}">${+m.id} · ${esc(m.name)}</option>`).join('');
+const gotSet=id=>new Set(P.got(id));
+const render=()=>{
+  const q=document.getElementById('f-busca').value.trim().toLowerCase();
+  const fm=sel.value,fl=document.getElementById('f-nivel').value,fs=document.getElementById('f-st').value;
+  let h='',shown=0;
+  M.forEach(m=>{
+    if(fm&&m.id!==fm)return;
+    const g=gotSet(m.id);
+    const list=QS.filter(x=>x.mod===m.id&&(!fl||x.lvl===fl)&&(!fs||(fs==='sei')===g.has(x.id))&&(!q||(x.q+' '+x.text).toLowerCase().includes(q)));
+    if(!list.length)return;
+    shown+=list.length;
+    const tot=QS.filter(x=>x.mod===m.id).length,gg=QS.filter(x=>x.mod===m.id&&g.has(x.id)).length;
+    h+=`<div class="mgrp"><div class="mgrp-h"><h3><a href="${m.file}#perguntas">${+m.id} · ${esc(m.name)}</a></h3><div class="mini">${gg} de ${tot} que você sabe<div class="bar"><i style="width:${tot?100*gg/tot:0}%"></i></div></div></div><div class="qlist">`+
+      list.map(x=>`<div class="q${g.has(x.id)?' done':''}" id="pq-${esc(x.id)}" data-mod="${m.id}" data-qid="${esc(x.id)}"><details><summary><span class="lvl${x.lvl==='Pleno'?' p':x.lvl==='Sênior'?' s':''}">${esc(x.lvl)}</span><span>${esc(x.q)}</span></summary><div class="a">${x.aHtml}</div></details><label class="got"><input type="checkbox"${g.has(x.id)?' checked':''}> Sei responder</label></div>`).join('')+`</div></div>`;
+  });
+  box.innerHTML=h||'<p class="empty">Nenhuma pergunta com esses filtros.</p>';
+  window.TRILHA_DECORATE_Q&&window.TRILHA_DECORATE_Q(box);
+  paintCounts(shown);
+};
+let lastShown=0;
+const paintCounts=(shown)=>{
+  if(shown!==undefined)lastShown=shown;
+  const tot=QS.length;let g=0;M.forEach(m=>{const s=gotSet(m.id);g+=QS.filter(x=>x.mod===m.id&&s.has(x.id)).length});
+  document.getElementById('v-fill').style.width=(tot?100*g/tot:0)+'%';
+  document.getElementById('v-txt').textContent=tot?`${g} de ${tot} perguntas que você sabe · ${lastShown} na lista`:'Carregando perguntas…';
+};
+box.addEventListener('change',e=>{
+  const el=e.target.closest('.q');if(!el||e.target.type!=='checkbox')return;
+  const id=el.dataset.mod,s=new Set(P.got(id));e.target.checked?s.add(el.dataset.qid):s.delete(el.dataset.qid);
+  S.set('got:'+id,[...s]);P.touch(id);el.classList.toggle('done',e.target.checked);
+  paintTop();paintCounts();window.TRILHA_REPAINT&&window.TRILHA_REPAINT();
+});
+['f-busca','f-modsel','f-nivel','f-st'].forEach(id=>document.getElementById(id).addEventListener(id==='f-busca'?'input':'change',render));
+document.getElementById('p-random').addEventListener('click',()=>{
+  const els=[...box.querySelectorAll('.q')];if(!els.length)return;
+  const pool=els.filter(e=>!e.classList.contains('done'));const list=pool.length?pool:els;
+  const q=list[Math.floor(Math.random()*list.length)];
+  els.forEach(o=>{const d=o.querySelector('details');if(d)d.open=false});
+  q.classList.remove('flash');void q.offsetWidth;q.classList.add('flash');
+  q.scrollIntoView({block:'center'});q.querySelector('summary').focus({preventScroll:true});
+});
+const allBtn=document.getElementById('p-all');
+allBtn.addEventListener('click',()=>{const open=allBtn.dataset.open!=='1';box.querySelectorAll('.q details').forEach(d=>d.open=open);allBtn.dataset.open=open?'1':'0';allBtn.textContent=open?'Fechar respostas':'Abrir todas as respostas'});
+
+/* load every module's questions from its own page */
+(async()=>{
+  const load=document.getElementById('load');const parser=new DOMParser();let ok=0,fail=[];
+  for(const [i,m] of M.entries()){
+    load.textContent=`Carregando módulo ${i+1} de ${M.length}…`;
+    try{
+      const r=await fetch(m.file);if(!r.ok)throw new Error(r.status);
+      const doc=parser.parseFromString(await r.text(),'text/html');
+      const qs=[...doc.querySelectorAll('.q')];
+      S.set('tot:'+m.id,qs.length);
+      const secs=[...doc.querySelectorAll('.toc a[href^="#"]')].map(a=>a.getAttribute('href').slice(1)).filter(id=>!['perguntas','fontes','aulas'].includes(id)&&doc.getElementById(id));
+      if(!S.get('sectot:'+m.id))S.set('sectot:'+m.id,secs.length);
+      qs.forEach(el=>{
+        const lv=el.querySelector('.lvl');const sum=el.querySelector('summary');const a=el.querySelector('.a');
+        const qtext=sum?[...sum.querySelectorAll('span')].filter(s=>!s.classList.contains('lvl')).map(s=>s.textContent).join(' ').trim():'';
+        QS.push({mod:m.id,id:el.id,lvl:lv?lv.textContent.trim():'',q:qtext,aHtml:a?a.innerHTML:'',text:a?a.textContent:''});
+      });
+      ok++;
+    }catch(e){fail.push(+m.id)}
+    if(i%5===4){render();paintTop()}
+  }
+  load.textContent=fail.length?`Não consegui carregar os módulos ${fail.join(', ')}. Abra-os direto pelo menu.`:'';
+  render();paintTop();window.TRILHA_REPAINT&&window.TRILHA_REPAINT();
+  if(location.hash){const t=document.querySelector(location.hash);if(t)t.scrollIntoView()}
+})();
+}
+</script>
+</body>
+</html>

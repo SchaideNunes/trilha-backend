@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Segurança por design</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="trilha.css">
+</head>
+<body data-mod="30">
+
+<header class="hero">
+  <nav class="line" data-current="30"><a href="index.html">← Trilha</a></nav>
+  <div class="in">
+    <h1>Segurança por design: os princípios que vêm antes de qualquer ferramenta</h1>
+    <p class="lede">SonarQube, WAF e Dependabot ajudam, mas não salvam um sistema desenhado sem cuidado. Estes princípios valem para qualquer linguagem e são o vocabulário que o entrevistador espera ouvir quando pergunta "como você deixaria essa API de PIX segura?".</p>
+    <div class="facts">
+      <div><b>~6 h</b><span>de estudo estimado</span></div>
+      <div><b>16</b><span>perguntas de entrevista</span></div>
+      <div><b>5 + 6</b><span>princípios do vídeo e da OWASP</span></div>
+    </div>
+    <figure class="pic">
+      <div class="diagram"><div class="scroll">
+        <svg viewBox="0 0 900 330" role="img" aria-label="API de PIX com os cinco princípios aplicados: WAF na frente, endpoints mínimos, usuário de banco com permissão mínima, dados cifrados e esteira de atualização">
+          <defs><marker id="a30-1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="s-arrow"/></marker></defs>
+          <rect x="16" y="118" width="120" height="64" rx="12" class="s-box"/>
+          <text x="76" y="146" text-anchor="middle" class="s-tb">Cliente</text>
+          <text x="76" y="166" text-anchor="middle" class="s-tm">app do banco</text>
+          <path d="M136 150H172" class="s-line" marker-end="url(#a30-1)"/>
+          <rect x="180" y="110" width="110" height="80" rx="12" class="s-mist"/>
+          <text x="235" y="146" text-anchor="middle" class="s-tb">WAF</text>
+          <text x="235" y="166" text-anchor="middle" class="s-tm">filtra ataques</text>
+          <path d="M290 150H326" class="s-line" marker-end="url(#a30-1)"/>
+          <rect x="334" y="40" width="270" height="200" rx="14" class="s-box"/>
+          <text x="469" y="68" text-anchor="middle" class="s-tb">API de PIX</text>
+          <rect x="352" y="84" width="234" height="34" rx="8" class="s-hot"/>
+          <text x="469" y="106" text-anchor="middle" class="s-t s-ton">POST /pix · só autenticado</text>
+          <rect x="352" y="126" width="234" height="34" rx="8" class="s-mist"/>
+          <text x="469" y="148" text-anchor="middle" class="s-t">GET /health · público, mínimo</text>
+          <rect x="352" y="168" width="234" height="34" rx="8" class="s-warn"/>
+          <text x="469" y="190" text-anchor="middle" class="s-tc">/admin e /debug removidos</text>
+          <text x="469" y="226" text-anchor="middle" class="s-tm">tudo que não foi liberado é negado</text>
+          <path d="M604 150H668" class="s-line" marker-end="url(#a30-1)"/>
+          <text x="636" y="128" text-anchor="middle" class="s-tm">app_pix</text>
+          <rect x="676" y="104" width="200" height="92" rx="12" class="s-box"/>
+          <text x="776" y="134" text-anchor="middle" class="s-tb">Banco de dados</text>
+          <text x="776" y="156" text-anchor="middle" class="s-t">CPF e chave cifrados</text>
+          <text x="776" y="178" text-anchor="middle" class="s-tm">usuário só lê e insere</text>
+          <rect x="334" y="270" width="270" height="44" rx="10" class="s-mist"/>
+          <text x="469" y="297" text-anchor="middle" class="s-t">Esteira: Dependabot + SonarQube</text>
+          <path d="M469 270V246" class="s-line s-dash" marker-end="url(#a30-1)"/>
+          <g>
+            <circle cx="334" cy="40" r="14" class="s-hot"/><text x="334" y="45" text-anchor="middle" class="s-tb s-ton">1</text>
+            <circle cx="636" cy="106" r="14" class="s-hot"/><text x="636" y="111" text-anchor="middle" class="s-tb s-ton">2</text>
+            <circle cx="604" cy="226" r="14" class="s-hot"/><text x="604" y="231" text-anchor="middle" class="s-tb s-ton">3</text>
+            <circle cx="876" cy="104" r="14" class="s-hot"/><text x="876" y="109" text-anchor="middle" class="s-tb s-ton">4</text>
+            <circle cx="180" cy="110" r="14" class="s-hot"/><text x="180" y="115" text-anchor="middle" class="s-tb s-ton">5</text>
+            <circle cx="334" cy="270" r="14" class="s-hot"/><text x="334" y="275" text-anchor="middle" class="s-tb s-ton">5</text>
+          </g>
+        </svg>
+      </div></div>
+      <figcaption>Os cinco princípios do vídeo numa API de PIX: (1) superfície mínima, (2) menor privilégio no usuário do banco, (3) negar por padrão, (4) dados sensíveis cifrados, (5) atualizações e WAF.</figcaption>
+    </figure>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Seções"><div class="in scroll">
+  <a href="#porque">Por que importa</a>
+  <a href="#superficie">1 · Superfície</a>
+  <a href="#privilegio">2 · Menor privilégio</a>
+  <a href="#defaults">3 · Defaults seguros</a>
+  <a href="#cripto">4 · Criptografar</a>
+  <a href="#updates">5 · Updates</a>
+  <a href="#outros">Outros princípios</a>
+  <a href="#exemplos">Exemplos práticos</a>
+  <a href="#armadilhas">Armadilhas</a>
+  <a href="#checklist">Checklist</a>
+  <a href="#perguntas">Perguntas</a>
+  <a href="#aulas">Aulas de universidades</a>
+  <a href="#fontes">Fontes</a>
+</div></nav>
+
+<main>
+<section class="sec" id="porque"><div class="in">
+  <h2>Por que princípio vale mais que ferramenta</h2>
+  <div class="niveis"><span class="lvl">Júnior</span><span class="lvl p">Pleno</span><span class="lvl s">Sênior</span></div>
+  <div class="split">
+    <div>
+      <p>Ferramenta pega o erro depois que ele foi escrito. Princípio evita que ele seja escrito. Quando o time desenha um endpoint já pensando em "quem pode chamar isso?" e "o que acontece se falhar?", metade das vulnerabilidades do OWASP Top 10 nunca nasce.</p>
+      <p>Esses princípios não são novos. Em 1975, Saltzer e Schroeder publicaram oito princípios de projeto para proteger informação, entre eles <em>fail-safe defaults</em> e <em>least privilege</em>. A OWASP os retomou no seu Developer Guide, e são eles que aparecem em entrevistas de AppSec e de backend de banco.</p>
+      <div class="box analogy"><span class="tag">Analogia</span><p>Uma agência bancária segura não depende só do vigilante (o WAF). Ela tem poucas portas (superfície mínima), cada funcionário com a chave só das salas dele (menor privilégio), cofre trancado por padrão (default seguro), dinheiro em malote lacrado (criptografia) e manutenção periódica das fechaduras (updates).</p></div>
+    </div>
+    <div>
+      <div class="tbl"><table class="stack">
+        <thead><tr><th>Pergunta</th><th>Resposta de júnior</th><th>Resposta de sênior</th></tr></thead>
+        <tbody>
+          <tr><th>Como proteger a API?</th><td>"Coloco autenticação."</td><td>"Nego tudo por padrão, libero só o necessário, cada serviço com o mínimo de permissão, e assumo que uma camada vai falhar."</td></tr>
+          <tr><th>E se o serviço de autorização cair?</th><td>"Deixo passar para não travar o cliente."</td><td>"Falho fechado: nego e aviso. Num banco, disponibilidade não justifica liberar extrato de outra pessoa."</td></tr>
+          <tr><th>Como evitar SQL injection?</th><td>"Valido a entrada."</td><td>"Parâmetro vinculado sempre, validação como segunda camada e SAST na esteira para pegar o que escapar."</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec" id="superficie"><div class="in">
+  <h2>1 · Minimizar a área de superfície: cada entrada é uma porta a vigiar</h2>
+  <div class="niveis"><span class="lvl">Júnior</span><span class="lvl p">Pleno</span></div>
+  <p class="kicker">Área de superfície é tudo pelo que um atacante pode interagir com o sistema. Cada funcionalidade nova adiciona risco; o objetivo é ter só as portas que o negócio precisa.</p>
+  <dl class="terms">
+    <dt>Complexidade de código</dt><dd>Código complexo esconde caminhos que ninguém testou. Menos dependências, menos configuração mágica e funções curtas deixam a revisão de segurança possível. A OWASP chama isso de <em>economy of mechanism</em>: manter o mecanismo simples.</dd>
+    <dt>Inputs</dt><dd>Toda entrada do usuário é hostil até prova em contrário: corpo da requisição, query string, cabeçalhos, arquivos, mensagens de fila. SQL injection acontece quando a entrada vira parte do comando. A defesa principal é parâmetro vinculado (prepared statement), não "limpar" a string.</dd>
+    <dt>Serviços não autenticados e endpoints públicos</dt><dd>Cada endpoint aberto sem login é uma porta para a internet inteira. Mantenha o mínimo (ex.: <code>/health</code> sem detalhes) e remova o que é só de desenvolvimento: Swagger em produção, <code>/actuator</code> completo, rotas de debug.</dd>
+    <dt>Serviços autenticados</dt><dd>Estar logado não é estar autorizado. Um cliente autenticado ainda pode tentar ver o extrato de outra conta trocando o id na URL (IDOR). Cada operação confere se <em>aquele</em> usuário pode agir sobre <em>aquele</em> recurso.</dd>
+    <dt>Outputs</dt><dd>A saída também é superfície: stack trace na resposta revela versão de biblioteca e estrutura interna; resposta com campos demais expõe dado pessoal; mensagem de erro diferente para "usuário não existe" e "senha errada" permite descobrir quem é cliente.</dd>
+  </dl>
+  <div class="layers">
+    <div class="hot"><b>Remover</b><span>A melhor porta é a que não existe: tire endpoints, parâmetros e dependências sem uso.</span></div>
+    <div><b>Fechar</b><span>O que precisa existir fica atrás de autenticação e autorização por recurso.</span></div>
+    <div><b>Validar</b><span>O que entra é validado e vinculado como parâmetro; o que sai é filtrado.</span></div>
+    <div class="dim"><b>Vigiar</b><span>Log, limite de taxa e WAF nas portas que precisam ficar abertas.</span></div>
+  </div>
+  <div class="split">
+    <div class="code" style="margin-top:0"><div class="code-h"><span>Java · inputs</span><button type="button">Copiar</button></div><pre><code class="language-java">// Errado: o CPF vira parte do SQL
+jdbc.query("SELECT * FROM conta WHERE cpf = '" + cpf + "'", mapper);
+
+// Certo: parâmetro vinculado. O banco trata
+// o valor como dado, nunca como comando.
+jdbc.query("SELECT * FROM conta WHERE cpf = ?", mapper, cpf);</code></pre></div>
+    <div class="code" style="margin-top:0"><div class="code-h"><span>application.yml · outputs</span><button type="button">Copiar</button></div><pre><code class="language-yaml"># Nunca devolver detalhes internos no erro
+server:
+  error:
+    include-stacktrace: never
+    include-message: never
+# Expor só o health do Actuator
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health</code></pre></div>
+  </div>
+  <div class="box note"><span class="tag">Anote no caderno</span><ul>
+    <li>Superfície = inputs + endpoints (públicos e autenticados) + outputs + complexidade.</li>
+    <li>Autenticado não é autorizado: confira o dono do recurso em cada operação.</li>
+    <li>Aprofunde em <a href="36-appsec.html">AppSec avançado</a> e <a href="11-seguranca.html">Segurança de código</a>.</li>
+  </ul></div>
+</div></section>
+
+<section class="sec" id="privilegio"><div class="in">
+  <h2>2 · Menor privilégio: cada um com a chave só das salas que usa</h2>
+  <div class="niveis"><span class="lvl">Júnior</span><span class="lvl p">Pleno</span><span class="lvl s">Sênior</span></div>
+  <p class="kicker">Pessoas, serviços e processos recebem só as permissões necessárias para a tarefa, pelo tempo necessário. Quando algo é invadido, o estrago fica limitado ao que aquela credencial podia fazer.</p>
+  <div class="split">
+    <div>
+      <dl class="terms">
+        <dt>No banco de dados</dt><dd>A aplicação não conecta como dono do schema. O usuário do serviço de PIX lê e insere nas tabelas dele, e só.</dd>
+        <dt>Na nuvem</dt><dd>Cada serviço tem sua role IAM com ações e recursos específicos. Nada de <code>"Action": "*"</code>. Veja <a href="38-cloud-sec.html">Segurança em nuvem AWS</a>.</dd>
+        <dt>Nas pessoas</dt><dd>Dev não tem acesso de escrita em produção no dia a dia. Acesso elevado é pedido, aprovado, temporário e registrado.</dd>
+        <dt>No processo</dt><dd>Container roda como usuário sem root, com sistema de arquivos só leitura quando possível.</dd>
+        <dt>Compartimentar</dt><dd>Permissões finas, não "tudo ou nada". A OWASP lembra que menor privilégio funciona melhor quando o acesso é dividido em partes.</dd>
+      </dl>
+    </div>
+    <div>
+      <div class="code" style="margin-top:0"><div class="code-h"><span>SQL · PostgreSQL</span><button type="button">Copiar</button></div><pre><code class="language-sql">-- Usuário do serviço de PIX: sem ser dono de nada
+CREATE ROLE app_pix LOGIN;  -- senha vem do cofre de segredos
+
+GRANT SELECT, INSERT ON pix_transacao TO app_pix;
+GRANT SELECT ON conta TO app_pix;
+-- Sem UPDATE e DELETE em pix_transacao,
+-- sem acesso a tabelas de cartão ou de usuários.</code></pre></div>
+      <div class="box analogy"><span class="tag">Analogia</span><p>O caixa da agência abre a gaveta dele, não o cofre central. Se alguém rouba o crachá do caixa, leva o que está numa gaveta, não o banco inteiro.</p></div>
+    </div>
+  </div>
+  <div class="box tip"><span class="tag">Visão de sênior</span><p>Menor privilégio caminha com <strong>separação de funções</strong>: quem escreve o código não aprova sozinho o próprio deploy em produção, e quem aprova um pagamento grande não é quem o criou. Em banco isso é exigência de auditoria, não só boa prática.</p></div>
+</div></section>
+
+<section class="sec" id="defaults"><div class="in">
+  <h2>3 · Defaults seguros: o caminho padrão é o mais seguro</h2>
+  <div class="niveis"><span class="lvl">Júnior</span><span class="lvl p">Pleno</span></div>
+  <p class="kicker">Pela OWASP, secure by default significa que as configurações padrão são as mais seguras possíveis. Quem quiser menos segurança precisa escolher isso de forma consciente.</p>
+  <figure class="diagram"><div class="scroll">
+    <svg viewBox="0 0 900 250" role="img" aria-label="Três exemplos de default seguro: senha mascarada com olho, confirmação digitada antes de apagar e bucket privado por padrão">
+      <rect x="16" y="20" width="270" height="210" rx="14" class="s-box"/>
+      <text x="151" y="50" text-anchor="middle" class="s-tb">Senha mascarada</text>
+      <rect x="40" y="76" width="222" height="44" rx="8" class="s-mist"/>
+      <text x="56" y="104" class="s-tb">••••••••</text>
+      <circle cx="236" cy="98" r="13" class="s-hot"/>
+      <circle cx="236" cy="98" r="5" class="s-ink"/>
+      <text x="151" y="152" text-anchor="middle" class="s-t">Escondida por padrão;</text>
+      <text x="151" y="172" text-anchor="middle" class="s-t">mostrar é escolha do usuário</text>
+      <text x="151" y="208" text-anchor="middle" class="s-tm">ombro curioso não vê nada</text>
+      <rect x="315" y="20" width="270" height="210" rx="14" class="s-box"/>
+      <text x="450" y="50" text-anchor="middle" class="s-tb">Apagar exige certeza</text>
+      <text x="450" y="84" text-anchor="middle" class="s-t">Digite: tenho certeza</text>
+      <rect x="345" y="96" width="210" height="40" rx="8" class="s-mist"/>
+      <rect x="400" y="150" width="100" height="36" rx="8" class="s-warn"/>
+      <text x="450" y="174" text-anchor="middle" class="s-tc">Excluir</text>
+      <text x="450" y="212" text-anchor="middle" class="s-tm">ação destrutiva não é um clique</text>
+      <rect x="614" y="20" width="270" height="210" rx="14" class="s-box"/>
+      <text x="749" y="50" text-anchor="middle" class="s-tb">Recurso nasce fechado</text>
+      <rect x="664" y="76" width="170" height="60" rx="10" class="s-hot"/>
+      <text x="749" y="102" text-anchor="middle" class="s-tb s-ton">Bucket S3</text>
+      <text x="749" y="122" text-anchor="middle" class="s-t s-ton">privado</text>
+      <text x="749" y="166" text-anchor="middle" class="s-t">Público só com decisão</text>
+      <text x="749" y="186" text-anchor="middle" class="s-t">explícita e revisada</text>
+      <text x="749" y="212" text-anchor="middle" class="s-tm">vazamento por engano evitado</text>
+    </svg>
+  </div><figcaption>Os exemplos do vídeo (senha mascarada com o olho e o "digite: tenho certeza" antes de apagar uma EC2) e o equivalente em infraestrutura.</figcaption></figure>
+  <div class="split">
+    <div>
+      <ul>
+        <li><strong>Negar por padrão:</strong> rota nova nasce bloqueada até alguém liberar.</li>
+        <li><strong>CORS fechado:</strong> só as origens do app e do internet banking.</li>
+        <li><strong>Debug desligado em produção</strong> e logs sem dado sensível.</li>
+        <li><strong>TLS sempre</strong>, inclusive entre serviços internos.</li>
+        <li><strong>Senhas e tokens sem valor padrão:</strong> a aplicação não sobe se o segredo não vier do cofre.</li>
+        <li><strong>Ações destrutivas com fricção:</strong> confirmação, segundo aprovador ou proteção contra exclusão (como a proteção de término da EC2).</li>
+      </ul>
+    </div>
+    <div class="code" style="margin-top:0"><div class="code-h"><span>Java · Spring Security</span><button type="button">Copiar</button></div><pre><code class="language-java">@Bean
+SecurityFilterChain api(HttpSecurity http) throws Exception {
+    http.authorizeHttpRequests(auth -&gt; auth
+            .requestMatchers(HttpMethod.GET, "/actuator/health").permitAll()
+            .requestMatchers("/pix/**").hasAuthority("SCOPE_pix:write")
+            // tudo que não foi listado acima: negado
+            .anyRequest().denyAll())
+        .oauth2ResourceServer(o -&gt; o.jwt(Customizer.withDefaults()));
+    return http.build();
+}</code></pre></div>
+  </div>
+</div></section>
+
+<section class="sec" id="cripto"><div class="in">
+  <h2>4 · Criptografar dados sensíveis: em trânsito, em repouso e no campo</h2>
+  <div class="niveis"><span class="lvl">Júnior</span><span class="lvl p">Pleno</span><span class="lvl s">Sênior</span></div>
+  <p class="kicker">Se o dado vazar, ele precisa continuar ilegível. Em banco, sensível inclui CPF, dados de cartão, saldo, chave PIX e tokens de sessão.</p>
+  <div class="flow">
+    <div class="node"><b>Em trânsito</b><small>TLS entre app, API, serviços e banco de dados</small></div>
+    <div class="arr"><span>→</span></div>
+    <div class="node"><b>Em repouso</b><small>Disco e backup cifrados (ex.: RDS com KMS)</small></div>
+    <div class="arr"><span>→</span></div>
+    <div class="node hot"><b>No campo</b><small>CPF e número do cartão cifrados ou tokenizados na própria coluna</small></div>
+    <div class="arr"><span>→</span></div>
+    <div class="node"><b>Senhas</b><small>Nunca cifrar: guardar hash lento (bcrypt, Argon2)</small></div>
+  </div>
+  <dl class="terms">
+    <dt>Criptografar x hash</dt><dd>Criptografia é reversível com a chave (para dados que você precisa ler de volta). Hash não é reversível (para senha: você só compara).</dd>
+    <dt>Tokenização</dt><dd>Troca o dado real (ex.: número do cartão) por um token sem valor fora do cofre. Reduz quantos sistemas tocam o dado de verdade, o que diminui o escopo do PCI DSS.</dd>
+    <dt>Gestão de chaves</dt><dd>A chave nunca fica no código nem no mesmo lugar do dado. Fica num KMS ou HSM, com rotação e acesso auditado.</dd>
+    <dt>Não inventar</dt><dd>Use bibliotecas e algoritmos padrão (AES-GCM, por exemplo). Algoritmo caseiro é segurança por obscuridade.</dd>
+  </dl>
+  <div class="box note"><span class="tag">Anote no caderno</span><ul>
+    <li>Três lugares: trânsito (TLS), repouso (disco/backup) e campo (coluna).</li>
+    <li>Senha não se criptografa: guarda-se hash lento com salt.</li>
+    <li>Aprofunde em <a href="34-criptografia.html">Criptografia aplicada</a>.</li>
+  </ul></div>
+</div></section>
+
+<section class="sec" id="updates"><div class="in">
+  <h2>5 · Updates de segurança: o código parado envelhece</h2>
+  <div class="niveis"><span class="lvl">Júnior</span><span class="lvl p">Pleno</span><span class="lvl s">Sênior</span></div>
+  <p class="kicker">A maior parte do código de um serviço Spring vem de bibliotecas. Uma vulnerabilidade publicada numa delas vira sua. O vídeo junta três camadas: atualizar dependências, analisar o código e proteger a borda.</p>
+  <div class="flow">
+    <div class="node"><b>Dependabot</b><small>Abre PR quando uma dependência tem versão nova ou CVE conhecida</small></div>
+    <div class="arr"><span>→</span></div>
+    <div class="node hot"><b>SAST · SonarQube</b><small>Lê o código e aponta SQL injection, XSS e outros padrões inseguros</small></div>
+    <div class="arr"><span>→</span><small>o que escapar</small></div>
+    <div class="node"><b>WAF</b><small>Na frente da API, bloqueia padrões de ataque conhecidos</small></div>
+  </div>
+  <div class="split">
+    <div>
+      <dl class="terms">
+        <dt>SCA</dt><dd>Análise de composição: compara suas dependências com bases de vulnerabilidades (é o que o Dependabot faz com os alertas de segurança).</dd>
+        <dt>SAST</dt><dd>Análise estática do seu código, sem executar. Pega o <code>"... WHERE cpf = '" + cpf</code> antes do merge.</dd>
+        <dt>WAF</dt><dd>Firewall de aplicação web. Camada extra, não substituto: ele compra tempo enquanto a correção no código não sai.</dd>
+        <dt>Patch rápido</dt><dd>Ter testes e pipeline confiáveis é o que permite atualizar uma biblioteca crítica no mesmo dia.</dd>
+      </dl>
+    </div>
+    <div class="code" style="margin-top:0"><div class="code-h"><span>.github/dependabot.yml</span><button type="button">Copiar</button></div><pre><code class="language-yaml">version: 2
+updates:
+  - package-ecosystem: "maven"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+  - package-ecosystem: "docker"
+    directory: "/"
+    schedule:
+      interval: "weekly"</code></pre></div>
+  </div>
+  <div class="box tip"><span class="tag">Visão de sênior</span><p>A pergunta não é "temos Dependabot?", e sim "em quanto tempo corrigimos uma CVE crítica?". Defina prazo por severidade, meça e trate PR de segurança como prioridade. Aprofunde em <a href="37-devsecops.html">DevSecOps</a>.</p></div>
+</div></section>
+
+<section class="sec" id="outros"><div class="in">
+  <h2>Outros princípios que completam os cinco</h2>
+  <div class="niveis"><span class="lvl p">Pleno</span><span class="lvl s">Sênior</span></div>
+  <p class="kicker">A OWASP e o artigo de Saltzer e Schroeder listam mais princípios. Estes são os que mais aparecem em entrevista e revisão de arquitetura.</p>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Princípio</th><th>O que diz</th><th>No banco</th></tr></thead>
+    <tbody>
+      <tr><th>Defesa em profundidade</th><td>Várias camadas independentes; uma falha não basta para o ataque.</td><td>WAF, autenticação, autorização por recurso, limite de valor, antifraude e auditoria.</td></tr>
+      <tr><th>Falhar com segurança</th><td>Em erro, o sistema vai para o estado seguro (fail-safe defaults).</td><td>Serviço de autorização fora do ar: nega o acesso, não libera.</td></tr>
+      <tr><th>Não confiar em serviços</th><td>Dados de terceiros e de outros serviços também são entrada não confiável.</td><td>Resposta do parceiro de boleto é validada antes de creditar.</td></tr>
+      <tr><th>Separação de funções</th><td>Nenhuma pessoa ou serviço completa sozinho uma operação crítica.</td><td>Quem cadastra o fornecedor não aprova o pagamento dele.</td></tr>
+      <tr><th>Evitar obscuridade</th><td>A segurança não pode depender de o atacante não conhecer o desenho (open design).</td><td>URL "secreta" de admin não é proteção; autenticação é.</td></tr>
+      <tr><th>Mediação completa</th><td>Todo acesso é verificado, sempre, não só no primeiro.</td><td>Permissão revogada vale na próxima requisição, não no próximo login.</td></tr>
+    </tbody>
+  </table></div>
+  <figure class="diagram"><div class="scroll">
+    <svg viewBox="0 0 900 200" role="img" aria-label="Defesa em profundidade: camadas concêntricas em volta dos dados">
+      <rect x="20" y="20" width="860" height="160" rx="18" class="s-mist"/>
+      <text x="40" y="46" class="s-tb">Borda: WAF, limite de taxa</text>
+      <rect x="140" y="58" width="620" height="110" rx="16" class="s-box"/>
+      <text x="160" y="84" class="s-tb">Aplicação: autenticação e autorização por recurso</text>
+      <rect x="300" y="96" width="300" height="62" rx="12" class="s-hot"/>
+      <text x="450" y="122" text-anchor="middle" class="s-tb s-ton">Dados</text>
+      <text x="450" y="144" text-anchor="middle" class="s-t s-ton">cifrados, acesso mínimo, auditados</text>
+    </svg>
+  </div><figcaption>Defesa em profundidade: o atacante precisa vencer várias camadas independentes para chegar ao dado.</figcaption></figure>
+</div></section>
+
+<section class="sec tint" id="exemplos"><div class="in">
+  <h2>Exemplos práticos</h2>
+  <div class="niveis"><span class="lvl">Júnior</span><span class="lvl p">Pleno</span><span class="lvl s">Sênior</span></div>
+
+  <div class="example">
+    <h3>Exemplo 1: revisar um endpoint novo de extrato com os cinco princípios</h3>
+    <p>Um colega abriu PR com <code>GET /contas/{id}/extrato</code>. Você revisa com a lista do vídeo.</p>
+    <ol class="steps">
+      <li><h4>Superfície</h4><p>O endpoint precisa existir para todos os canais? Precisa aceitar período de 10 anos? Limite o período e os parâmetros aceitos.</p></li>
+      <li><h4>Autenticado e autorizado</h4><p>Confere que o <code>{id}</code> pertence ao usuário do token? Se não, qualquer cliente lê o extrato de outro trocando o número (IDOR).</p></li>
+      <li><h4>Outputs</h4><p>A resposta traz CPF completo da contraparte? Mascare (<code>***.456.789-**</code>). Erros não devolvem stack trace.</p></li>
+      <li><h4>Menor privilégio</h4><p>O serviço de extrato só precisa ler: o usuário de banco dele não tem INSERT nem UPDATE.</p></li>
+      <li><h4>Defaults, cripto e updates</h4><p>Rota negada por padrão no Spring Security; TLS até o banco; dependências novas passaram no SCA e o SonarQube não acusou nada.</p></li>
+    </ol>
+  </div>
+
+  <div class="example">
+    <h3>Exemplo 2: falhar com segurança quando a autorização cai</h3>
+    <ol class="steps">
+      <li><h4>O cenário</h4><p>O serviço que diz "este usuário pode ver esta conta?" ficou fora do ar por 3 minutos.</p></li>
+      <li><h4>A tentação</h4><p>Liberar o acesso para não gerar reclamação. Num banco, isso é vazamento de dado pessoal.</p></li>
+      <li><h4>A implementação</h4>
+        <div class="code"><div class="code-h"><span>Java</span><button type="button">Copiar</button></div><pre><code class="language-java">boolean podeVerExtrato(Usuario u, Conta c) {
+    try {
+        return autorizacao.consultar(u.id(), c.id());
+    } catch (Exception e) {
+        // na dúvida, nega: estado seguro
+        log.warn("autorização indisponível; acesso negado conta={}", c.idMascarado());
+        return false;
+    }
+}</code></pre></div>
+      </li>
+      <li><h4>A experiência</h4><p>O app mostra "extrato temporariamente indisponível" e o alerta vai para o plantão. Disponibilidade se resolve com redundância, não abrindo a porta.</p></li>
+    </ol>
+  </div>
+
+  <div class="example">
+    <h3>Exemplo 3: ligar as três camadas de atualização num repositório</h3>
+    <ol class="steps">
+      <li><h4>Dependabot</h4><p>Crie <code>.github/dependabot.yml</code> com Maven e Docker e ative os alertas de segurança do repositório.</p></li>
+      <li><h4>SAST na esteira</h4><p>Rode o SonarQube (ou outra ferramenta SAST) a cada PR, com quality gate que bloqueia vulnerabilidade nova de severidade alta.</p></li>
+      <li><h4>WAF na borda</h4><p>Coloque o WAF na frente do balanceador com as regras gerenciadas para OWASP Top 10, primeiro em modo de contagem, depois bloqueando.</p></li>
+      <li><h4>Prazo por severidade</h4><p>Combine com o time: crítica em dias, alta em semanas, média no próximo ciclo. Veja o fluxo completo em <a href="37-devsecops.html">DevSecOps</a>.</p></li>
+    </ol>
+  </div>
+</div></section>
+
+<section class="sec" id="armadilhas"><div class="in">
+  <h2>Armadilhas comuns</h2>
+  <div class="niveis"><span class="lvl">Júnior</span><span class="lvl p">Pleno</span></div>
+  <div class="box warn"><span class="tag">"Está no backend, ninguém acha"</span><p>Endpoint sem autenticação com URL difícil de adivinhar é segurança por obscuridade. Ferramentas de varredura e o próprio JavaScript do front revelam rotas.</p></div>
+  <div class="box warn"><span class="tag">Validar entrada e concatenar mesmo assim</span><p>Lista de caracteres proibidos sempre esquece um caso. Parâmetro vinculado resolve SQL injection na raiz; validação é a segunda camada.</p></div>
+  <div class="box warn"><span class="tag">Usuário de banco "admin" na aplicação</span><p>Facilita o desenvolvimento e transforma qualquer SQL injection em perda total. Crie usuário por serviço desde o primeiro dia.</p></div>
+  <div class="box warn"><span class="tag">Falhar aberto</span><p>Catch que retorna <code>true</code> "para não travar" é a porta dos fundos mais comum em autorização.</p></div>
+  <div class="box warn"><span class="tag">WAF como desculpa</span><p>"O WAF bloqueia" não corrige o código. Ele tem falsos negativos e pode ser contornado.</p></div>
+</div></section>
+
+<section class="sec" id="checklist"><div class="in">
+  <h2>O que dominar antes da entrevista</h2>
+  <div class="niveis"><span class="lvl">Júnior</span><span class="lvl p">Pleno</span><span class="lvl s">Sênior</span></div>
+  <ul class="check">
+    <li>Citar os cinco princípios do vídeo com um exemplo de banco para cada.</li>
+    <li>Explicar os itens da área de superfície: complexidade, inputs, endpoints públicos e autenticados, outputs.</li>
+    <li>Mostrar a diferença entre autenticação e autorização com um caso de IDOR.</li>
+    <li>Escrever uma consulta com parâmetro vinculado em JDBC.</li>
+    <li>Criar um usuário de banco com permissão mínima.</li>
+    <li>Configurar o Spring Security para negar por padrão.</li>
+    <li>Explicar criptografia em trânsito, em repouso e no campo, e por que senha usa hash.</li>
+    <li>Explicar Dependabot, SAST e WAF e o que cada um não pega.</li>
+    <li>Explicar defesa em profundidade e falhar com segurança.</li>
+    <li>Citar separação de funções e evitar obscuridade com exemplos.</li>
+  </ul>
+</div></section>
+
+<section class="sec tint" id="perguntas"><div class="in">
+  <h2>Perguntas para saber responder</h2>
+  <p class="kicker">Tente responder em voz alta antes de abrir. Marque "Sei responder" quando conseguir explicar sem olhar.</p>
+  <div class="qbar">
+    <div class="qmeter"><div class="track"><div class="fill"></div></div><p>0 de 16</p></div>
+    <button class="btn pri" id="q-random" type="button">Sortear uma pergunta</button>
+    <button class="btn" id="q-all" type="button">Abrir todas as respostas</button>
+    <button class="btn" id="q-reset" type="button">Zerar</button>
+  </div>
+  <div class="qlist">
+    <div class="q" id="q-30-1"><details><summary><span class="lvl">Júnior</span><span>O que é área de superfície de ataque e como reduzi-la?</span></summary><div class="a"><p>É o conjunto de pontos pelos quais alguém pode interagir com o sistema: endpoints, parâmetros, cabeçalhos, arquivos, filas, portas abertas e também o que o sistema devolve. Reduzir é remover o que não é necessário (rotas de debug, Swagger em produção, dependências sem uso), fechar o que fica atrás de autenticação e autorização, e validar o que entra e filtrar o que sai. Código mais simples também diminui a superfície, porque tem menos caminhos escondidos.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-30-2"><details><summary><span class="lvl">Júnior</span><span>Como evitar SQL injection numa API Java?</span></summary><div class="a"><p>Usando parâmetro vinculado: <code>PreparedStatement</code>, <code>JdbcTemplate</code> com <code>?</code> ou consultas do JPA com parâmetros nomeados. Assim o valor nunca é interpretado como comando. Nunca concatenar entrada do usuário na string SQL. Validação de formato (CPF com 11 dígitos, por exemplo) e usuário de banco com permissão mínima são camadas extras, e um SAST na esteira pega concatenações que escaparem na revisão.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-30-3"><details><summary><span class="lvl">Júnior</span><span>O que é o princípio do menor privilégio? Dê um exemplo.</span></summary><div class="a"><p>Cada pessoa, serviço ou processo recebe só as permissões de que precisa para a tarefa, pelo tempo necessário. Exemplo: o serviço de extrato conecta no banco com um usuário que só tem SELECT nas tabelas de lançamentos; se for invadido, o atacante não consegue alterar saldos nem ler tabelas de cartão. Na nuvem, a role IAM do serviço lista ações e recursos específicos em vez de <code>*</code>.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-30-4"><details><summary><span class="lvl">Júnior</span><span>O que significa "default seguro"?</span></summary><div class="a"><p>Que a configuração padrão é a mais segura, e reduzir a segurança exige uma decisão explícita. Exemplos: senha aparece mascarada e o usuário escolhe revelar; rota nova nasce bloqueada; bucket nasce privado; apagar um servidor exige confirmação digitada. A ideia é que esquecer de configurar algo deixe o sistema fechado, não aberto.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-30-5"><details><summary><span class="lvl">Júnior</span><span>Qual a diferença entre criptografar e fazer hash? Qual usar para senha?</span></summary><div class="a"><p>Criptografia é reversível com a chave: serve para dados que você precisa ler de volta, como o CPF no cadastro. Hash é de mão única: serve para comparar sem guardar o original. Senha usa hash lento e com salt, como bcrypt ou Argon2, porque o sistema nunca precisa saber a senha, só conferir se a digitada bate.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-30-6"><details><summary><span class="lvl">Júnior</span><span>Para que servem Dependabot, SonarQube e WAF?</span></summary><div class="a"><p>Dependabot avisa e abre PR quando uma dependência tem versão nova ou vulnerabilidade conhecida (análise de composição). SonarQube faz análise estática do seu código e aponta padrões como SQL injection e XSS antes do merge. WAF fica na frente da aplicação e bloqueia padrões de ataque nas requisições. São camadas complementares: nenhuma substitui escrever código seguro.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-30-7"><details><summary><span class="lvl p">Pleno</span><span>Um usuário autenticado consegue ver o extrato de outra conta trocando o id na URL. Que princípio falhou e como corrigir?</span></summary><div class="a"><p>É IDOR, um controle de acesso quebrado: o sistema confiou que "estar logado" bastava. A correção é verificar, em toda requisição, se a conta pertence ao usuário do token (ou se ele tem uma permissão explícita sobre ela), de preferência numa camada central de autorização, e negar por padrão. Também ajuda não expor ids sequenciais e ter testes automatizados que tentam acessar recurso de outro usuário. Isso cai em "serviços autenticados" na área de superfície e em mediação completa.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-30-8"><details><summary><span class="lvl p">Pleno</span><span>O que é falhar com segurança? Como aplicar numa chamada ao serviço de autorização?</span></summary><div class="a"><p>É garantir que, em caso de erro, o sistema vá para o estado seguro. Se a consulta de autorização der timeout ou exceção, o código nega o acesso, registra o evento e mostra uma mensagem neutra ao usuário, em vez de liberar. A disponibilidade se resolve com redundância e cache controlado do serviço de autorização, não abrindo a porta. Saltzer e Schroeder chamam isso de fail-safe defaults.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-30-9"><details><summary><span class="lvl p">Pleno</span><span>Por que outputs fazem parte da área de superfície?</span></summary><div class="a"><p>Porque o que o sistema devolve pode revelar informação. Stack trace mostra bibliotecas, versões e estrutura interna; mensagens diferentes para "usuário não existe" e "senha errada" permitem descobrir quem é cliente; respostas com campos demais vazam dado pessoal. No Spring, desligo stack trace e mensagens internas no erro, uso DTOs com só os campos necessários e mascaro CPF e cartão.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-30-10"><details><summary><span class="lvl p">Pleno</span><span>Como você configuraria o Spring Security para negar por padrão?</span></summary><div class="a"><p>No <code>SecurityFilterChain</code>, listo explicitamente as rotas liberadas (por exemplo, só o health) e as que exigem permissões específicas, e termino com <code>anyRequest().denyAll()</code> em vez de <code>authenticated()</code> ou <code>permitAll()</code>. Assim, qualquer rota nova criada sem configuração fica bloqueada até alguém decidir liberá-la. Somo isso a um resource server JWT para validar o token e a checagens de dono do recurso na camada de serviço.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-30-11"><details><summary><span class="lvl p">Pleno</span><span>O que é defesa em profundidade? Dê as camadas para um PIX.</span></summary><div class="a"><p>É ter várias camadas de proteção independentes, de modo que a falha de uma não comprometa o sistema. Para um PIX: WAF e limite de taxa na borda; autenticação forte no app; autorização que confere a conta de origem; limites de valor por horário; antifraude antes de liquidar; criptografia dos dados; usuário de banco com privilégio mínimo; e trilha de auditoria. Se o antifraude falhar, o limite de valor ainda contém o estrago.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-30-12"><details><summary><span class="lvl p">Pleno</span><span>Onde aplicar criptografia num serviço que guarda CPF e número de cartão?</span></summary><div class="a"><p>Em trânsito, com TLS entre todos os componentes. Em repouso, com disco e backups cifrados. E no campo: CPF cifrado na coluna com chave gerenciada por KMS, e cartão de preferência tokenizado, para que a maioria dos sistemas nunca toque o número real, o que reduz o escopo de PCI DSS. As chaves ficam separadas dos dados, com rotação e acesso auditado.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-30-13"><details><summary><span class="lvl s">Sênior</span><span>Disponibilidade e segurança entram em conflito. Como você decide quando falhar aberto ou fechado?</span></summary><div class="a"><p>Pelo impacto de cada erro possível. Liberar indevidamente extrato, pagamento ou dado pessoal tem custo regulatório e de confiança maior que alguns minutos de indisponibilidade, então ali falho fechado. Em funções de baixo risco, como recomendação de produto, posso degradar com segurança, por exemplo mostrando conteúdo genérico. Escrevo essa decisão no desenho do serviço, combino com o negócio e invisto em redundância para que falhar fechado aconteça raramente.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-30-14"><details><summary><span class="lvl s">Sênior</span><span>Como transformar esses princípios em prática do time, e não só em conhecimento individual?</span></summary><div class="a"><p>Colocando-os no caminho padrão: um template de serviço que já nasce com Spring Security negando tudo, usuário de banco mínimo, logs sem dado sensível e Dependabot ligado. Checklists de PR com os itens de superfície. Quality gates de SAST e SCA na esteira. Threat modeling curto para funcionalidades que mexem com dinheiro ou dado pessoal. E métricas, como tempo para corrigir vulnerabilidade crítica, revisadas com o time.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-30-15"><details><summary><span class="lvl s">Sênior</span><span>O que é separação de funções e como ela aparece em sistemas de banco?</span></summary><div class="a"><p>É dividir uma operação crítica para que nenhuma pessoa ou serviço a complete sozinho. Em sistemas: quem escreve o código não aprova sozinho o deploy em produção; pagamentos acima de um valor exigem um segundo aprovador; quem cadastra fornecedor não aprova o pagamento dele; acesso administrativo a produção exige pedido aprovado e é registrado. Ela reduz fraude interna e erro humano e é cobrada em auditoria.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-30-16"><details><summary><span class="lvl s">Sênior</span><span>Por que segurança por obscuridade não funciona, e quando esconder algo ainda faz sentido?</span></summary><div class="a"><p>Porque não dá para garantir que o segredo do desenho continue secreto: código vaza, rotas aparecem no front-end, ferramentas varrem tudo. O princípio de open design diz que a segurança deve depender de chaves e controles, não de o atacante não saber como o sistema funciona. Esconder ainda é útil como camada a mais, por exemplo não anunciar versão de servidor, desde que o controle de verdade exista por trás.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+  </div>
+</div></section>
+
+<section class="sec tint" id="aulas"><div class="in">
+  <h2>Aulas de universidades para ir além</h2>
+  <p class="kicker">Material aberto de cursos universitários. Os links levam ao site de cada instituição; nada aqui é cópia do conteúdo.</p>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Material</th><th>Instituição</th><th>Formato</th><th>O que estudar ali</th></tr></thead>
+    <tbody>
+      <tr><td><a href="https://textbook.cs161.org/">CS 161 Computer Security, livro-texto</a></td><td>UC Berkeley</td><td>Livro aberto (CC BY-SA)</td><td>Capítulo 1, princípios de segurança, com exemplos do mundo real.</td></tr>
+      <tr><td><a href="https://cs155.stanford.edu/syllabus.html">CS155 Computer and Network Security</a></td><td>Stanford</td><td>Slides em PDF</td><td>Aulas iniciais sobre princípios e isolamento.</td></tr>
+      <tr><td><a href="https://web.mit.edu/Saltzer/www/publications/protection/Basic.html">The Protection of Information in Computer Systems</a></td><td>MIT (Saltzer e Schroeder)</td><td>Artigo clássico</td><td>Os oito princípios de projeto originais, de 1975.</td></tr>
+    </tbody>
+  </table></div>
+</div></section>
+
+<section class="sec" id="fontes"><div class="in">
+  <h2>Fontes para aprofundar</h2>
+  <ol class="src">
+    <li><a href="https://devguide.owasp.org/en/02-foundations/03-security-principles/">Principles of security</a> <span>OWASP Developer Guide: security by default, fail safe, least privilege, defense in depth, separação de funções</span></li>
+    <li><a href="https://owasp.org/index.php/Secure_Coding_Principles">Secure Coding Principles</a> <span>OWASP: minimizar a área de superfície e estabelecer defaults seguros</span></li>
+    <li><a href="https://cheatsheetseries.owasp.org/cheatsheets/Secure_Product_Design_Cheat_Sheet.html">Secure Product Design Cheat Sheet</a> <span>OWASP: menor privilégio, separação de funções e defesa em profundidade</span></li>
+    <li><a href="https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html">SQL Injection Prevention Cheat Sheet</a> <span>OWASP: parâmetro vinculado como defesa principal</span></li>
+    <li><a href="https://web.mit.edu/Saltzer/www/publications/protection/Basic.html">Basic Principles of Information Protection</a> <span>Saltzer e Schroeder: os oito princípios de projeto</span></li>
+    <li><a href="https://textbook.cs161.org/">CS 161 Textbook</a> <span>UC Berkeley: princípios de segurança, web e redes</span></li>
+    <li><a href="https://docs.github.com/en/code-security/dependabot">Dependabot</a> <span>GitHub Docs: alertas e atualizações de segurança</span></li>
+    <li><a href="https://docs.spring.io/spring-security/reference/servlet/authorization/authorize-http-requests.html">Authorize HttpServletRequests</a> <span>Spring Security: regras de autorização por rota</span></li>
+    <li><a href="https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html">Password Storage Cheat Sheet</a> <span>OWASP: hash lento para senhas</span></li>
+  </ol>
+</div></section>
+</main>
+
+<nav class="pager" data-current="30"></nav>
+<footer class="foot">Trilha Backend Java · material de estudo. Confira versões e detalhes nas fontes oficiais.</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="trilha.js"></script>
+</body>
+</html>

@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AWS para backend</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="trilha.css">
+</head>
+<body data-mod="03">
+
+<header class="hero">
+  <nav class="line" data-current="03"><a href="index.html">← Trilha</a></nav>
+  <div class="in">
+    <h1>AWS para backend: onde o seu serviço Java vive em produção</h1>
+    <p class="lede">Num banco, o código Java é só metade do trabalho. A outra metade é saber em que rede ele roda, quem pode acessar o quê, onde ficam os segredos e o que acontece quando uma zona de disponibilidade inteira cai no meio de um pico de PIX.</p>
+    <div class="facts">
+      <div><b>~12 h</b><span>de estudo estimado</span></div>
+      <div><b>16</b><span>perguntas de entrevista</span></div>
+      <div><b>Júnior → Pleno</b><span>nível coberto</span></div>
+    </div>
+    <figure class="pic">
+      <div class="diagram"><div class="scroll">
+        <svg viewBox="0 0 960 488" style="min-width:860px" role="img" aria-label="Arquitetura de referência de um serviço de transferências na AWS: app do cliente, load balancer em subnets públicas de duas zonas, tarefas ECS em subnets privadas, Aurora com escrita e réplica, e serviços gerenciados como SQS, Secrets Manager, KMS, CloudWatch e S3">
+          <defs>
+            <marker id="a03-1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="s-arrow"/></marker>
+            <marker id="a03-2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="s-garrow"/></marker>
+          </defs>
+          <rect x="16" y="226" width="112" height="76" rx="12" class="s-box"/>
+          <text x="72" y="258" text-anchor="middle" class="s-tb">App do</text>
+          <text x="72" y="278" text-anchor="middle" class="s-tb">banco</text>
+          <text x="72" y="324" text-anchor="middle" class="s-tm">HTTPS</text>
+
+          <rect x="146" y="8" width="806" height="468" rx="16" class="s-mist"/>
+          <text x="164" y="32" class="s-tb">Região sa-east-1 (São Paulo)</text>
+
+          <rect x="164" y="46" width="556" height="416" rx="14" class="s-box s-dash"/>
+          <text x="180" y="68" class="s-tb">VPC 10.0.0.0/16</text>
+
+          <rect x="178" y="80" width="262" height="368" rx="12" class="s-mist"/>
+          <rect x="446" y="80" width="262" height="368" rx="12" class="s-mist"/>
+          <text x="192" y="100" class="s-tm">Zona de disponibilidade A</text>
+          <text x="460" y="100" class="s-tm">Zona de disponibilidade B</text>
+
+          <text x="192" y="124" class="s-tm">Subnet pública</text>
+          <text x="460" y="124" class="s-tm">Subnet pública</text>
+          <rect x="192" y="134" width="502" height="40" rx="10" class="s-hot"/>
+          <text x="443" y="159" text-anchor="middle" class="s-tb s-ton">Application Load Balancer, espalhado nas 2 zonas</text>
+          <rect x="192" y="184" width="96" height="34" rx="8" class="s-box"/>
+          <text x="240" y="206" text-anchor="middle" class="s-tm">NAT Gateway</text>
+          <rect x="460" y="184" width="96" height="34" rx="8" class="s-box"/>
+          <text x="508" y="206" text-anchor="middle" class="s-tm">NAT Gateway</text>
+
+          <text x="192" y="242" class="s-tm">Subnet privada · aplicação</text>
+          <text x="460" y="242" class="s-tm">Subnet privada · aplicação</text>
+          <path d="M400 174V256" class="s-line" marker-end="url(#a03-1)"/>
+          <path d="M668 174V256" class="s-line" marker-end="url(#a03-1)"/>
+          <rect x="192" y="258" width="234" height="70" rx="12" class="s-box"/>
+          <text x="309" y="286" text-anchor="middle" class="s-tb">API de transferências</text>
+          <text x="309" y="310" text-anchor="middle" class="s-tm">ECS Fargate · Java 21</text>
+          <rect x="460" y="258" width="234" height="70" rx="12" class="s-box"/>
+          <text x="577" y="286" text-anchor="middle" class="s-tb">API de transferências</text>
+          <text x="577" y="310" text-anchor="middle" class="s-tm">ECS Fargate · Java 21</text>
+
+          <text x="192" y="352" class="s-tm">Subnet privada · dados</text>
+          <text x="460" y="352" class="s-tm">Subnet privada · dados</text>
+          <path d="M380 328V362" class="s-line" marker-end="url(#a03-1)"/>
+          <path d="M490 328L428 364" class="s-line" marker-end="url(#a03-1)"/>
+          <path d="M660 328V362" class="s-line s-dash" marker-end="url(#a03-1)"/>
+          <rect x="192" y="364" width="234" height="70" rx="12" class="s-box"/>
+          <text x="309" y="392" text-anchor="middle" class="s-tb">Aurora PostgreSQL</text>
+          <text x="309" y="414" text-anchor="middle" class="s-tm">instância de escrita</text>
+          <rect x="460" y="364" width="234" height="70" rx="12" class="s-box"/>
+          <text x="577" y="392" text-anchor="middle" class="s-tb">Aurora · réplica</text>
+          <text x="577" y="414" text-anchor="middle" class="s-tm">leitura e failover</text>
+          <path d="M426 399H458" class="s-line s-dash" marker-end="url(#a03-1)"/>
+
+          <path d="M128 264C156 264 156 154 190 154" class="s-line" marker-end="url(#a03-1)"/>
+
+          <text x="750" y="68" class="s-tm">Serviços gerenciados</text>
+          <path d="M694 293H736M736 110V406" class="s-gline"/>
+          <g>
+            <path d="M736 110H748" class="s-gline" marker-end="url(#a03-2)"/>
+            <path d="M736 184H748" class="s-gline" marker-end="url(#a03-2)"/>
+            <path d="M736 258H748" class="s-gline" marker-end="url(#a03-2)"/>
+            <path d="M736 332H748" class="s-gline" marker-end="url(#a03-2)"/>
+            <path d="M736 406H748" class="s-gline" marker-end="url(#a03-2)"/>
+          </g>
+          <rect x="750" y="80" width="186" height="60" rx="10" class="s-box"/>
+          <text x="764" y="106" class="s-tb">SQS</text>
+          <text x="764" y="126" class="s-tm">fila de eventos do PIX</text>
+          <rect x="750" y="154" width="186" height="60" rx="10" class="s-box"/>
+          <text x="764" y="180" class="s-tb">Secrets Manager</text>
+          <text x="764" y="200" class="s-tm">senha do banco</text>
+          <rect x="750" y="228" width="186" height="60" rx="10" class="s-box"/>
+          <text x="764" y="254" class="s-tb">KMS</text>
+          <text x="764" y="274" class="s-tm">chaves de criptografia</text>
+          <rect x="750" y="302" width="186" height="60" rx="10" class="s-box"/>
+          <text x="764" y="328" class="s-tb">CloudWatch</text>
+          <text x="764" y="348" class="s-tm">logs, métricas, alarmes</text>
+          <rect x="750" y="376" width="186" height="60" rx="10" class="s-box"/>
+          <text x="764" y="402" class="s-tb">S3</text>
+          <text x="764" y="422" class="s-tm">comprovantes em PDF</text>
+        </svg>
+      </div></div>
+      <figcaption>Arquitetura de referência simplificada: o tráfego entra pelo load balancer nas subnets públicas; a aplicação e o banco ficam em subnets privadas, duplicados em duas zonas. A linha verde são as chamadas aos serviços gerenciados, feitas por VPC endpoints sem sair para a internet. Linha tracejada: replicação e leituras na réplica.</figcaption>
+    </figure>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Seções"><div class="in scroll">
+  <a href="#porque">Por que importa</a>
+  <a href="#conceitos">Conceitos</a>
+  <a href="#exemplos">Exemplos práticos</a>
+  <a href="#armadilhas">Armadilhas</a>
+  <a href="#checklist">Checklist</a>
+  <a href="#perguntas">Perguntas</a>
+  <a href="#aulas">Aulas de universidades</a>
+  <a href="#fontes">Fontes</a>
+</div></nav>
+
+<main>
+<section class="sec" id="porque"><div class="in">
+  <h2>Por que isso importa num banco</h2>
+  <div class="split">
+    <div>
+      <p>Vagas de backend Java em bancos e fintechs quase sempre pedem AWS, mas raramente esperam que você seja um especialista em infraestrutura. O que esperam é que você <b>entenda o ambiente onde o seu código roda</b>: por que a aplicação não tem IP público, por que ela não usa access key, por que existe uma réplica do banco em outra zona e onde olhar quando a latência do PIX sobe.</p>
+      <p>Quem entende isso escreve código melhor: configura timeouts e retries pensando em failover, lê segredos do lugar certo, emite logs e métricas que o time consegue usar e não pede permissão "*" para tudo.</p>
+      <div class="box analogy"><span class="tag">Analogia</span><p>Pense na AWS como um condomínio empresarial gigante. A <b>região</b> é a cidade; cada <b>zona de disponibilidade</b> é um prédio separado, com energia e rede próprias. A <b>VPC</b> é o seu andar fechado; as <b>subnets</b> são salas; o <b>Security Group</b> é o porteiro da porta de cada sala; o <b>IAM</b> é o sistema de crachás que diz quem entra onde. Você aluga o espaço, mas quem tranca as portas é você.</p></div>
+    </div>
+    <div>
+      <div class="box tip"><span class="tag">Na entrevista</span><p>Ninguém vai pedir para você decorar 200 serviços. Esperam que você desenhe uma arquitetura simples e justifique: <b>subnets privadas</b> para app e banco, <b>duas ou mais AZs</b>, <b>IAM role</b> em vez de chaves, <b>segredos no Secrets Manager</b>, <b>observabilidade no CloudWatch</b>. Se souber explicar o porquê de cada peça, você está acima da média.</p></div>
+      <div class="box note"><span class="tag">Anote no caderno</span><ul>
+        <li>Região = área geográfica. AZ = um ou mais data centers isolados dentro dela.</li>
+        <li>Alta disponibilidade começa com "pelo menos 2 AZs".</li>
+        <li>Workload na AWS usa <b>role</b> (credencial temporária), nunca access key fixa.</li>
+        <li>App e banco em subnet <b>privada</b>; só o load balancer fica exposto.</li>
+      </ul></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec" id="conceitos"><div class="in">
+  <h2>Conceitos fundamentais, do prédio à aplicação</h2>
+  <p class="kicker">A ordem abaixo segue o caminho de uma requisição: onde o serviço está, quem pode tocar nele, por onde a rede passa, onde ele roda, onde guarda dados, como fala com outros serviços e como você sabe que está tudo bem.</p>
+
+  <h3>1. Infraestrutura global: regiões, zonas e borda</h3>
+  <dl class="terms">
+    <dt>Região</dt><dd>Área geográfica com vários data centers, por exemplo <code>sa-east-1</code> (São Paulo) ou <code>us-east-1</code> (Norte da Virgínia). Cada região é independente: um recurso criado numa região não aparece em outra. A escolha pesa em latência para o cliente, custo, serviços disponíveis e exigências regulatórias sobre onde os dados ficam.</dd>
+    <dt>Zona de disponibilidade (AZ)</dt><dd>Um ou mais data centers isolados dentro da região, com energia, refrigeração e rede próprias, ligados entre si por links de baixa latência. Falhas em uma AZ não deveriam derrubar a outra. Por isso a regra de ouro: distribua instâncias e bancos em pelo menos duas AZs.</dd>
+    <dt>Edge locations</dt><dd>Pontos de presença usados pelo CloudFront (CDN) e pelo Route 53 (DNS) para ficar perto do usuário final. Úteis para conteúdo estático e DNS, menos relevantes para a lógica de backend.</dd>
+  </dl>
+
+  <h3>2. Modelo de responsabilidade compartilhada</h3>
+  <p>A AWS cuida da segurança <b>da</b> nuvem (prédio, hardware, hipervisor, rede física). Você cuida da segurança <b>na</b> nuvem: seus dados, suas permissões, sua configuração de rede, criptografia e o sistema operacional quando ele é seu. Quanto mais gerenciado o serviço, mais a AWS assume.</p>
+  <div class="layers">
+    <div class="hot"><b>Sempre seu</b><span>Dados dos clientes, permissões IAM, classificação e criptografia dos dados, regras de Security Group, código da aplicação.</span></div>
+    <div><b>Seu no EC2, da AWS no gerenciado</b><span>Sistema operacional, patches, runtime. No EC2 você atualiza o SO; no RDS, Lambda ou Fargate a AWS faz isso por você.</span></div>
+    <div class="dim"><b>Sempre da AWS</b><span>Data centers, hardware, rede física, virtualização, segurança física das instalações.</span></div>
+  </div>
+
+  <h3>3. IAM: quem pode fazer o quê</h3>
+  <dl class="terms">
+    <dt>Usuário e grupo</dt><dd>Identidades para pessoas. Hoje a recomendação é que humanos entrem por federação (SSO com o provedor de identidade da empresa) e recebam credenciais temporárias, em vez de usuários IAM com senha e chave fixas.</dd>
+    <dt>Role</dt><dd>Uma identidade sem senha que é <i>assumida</i> por quem precisa dela: uma task do ECS, uma Lambda, uma EC2, outra conta. Quem assume recebe credenciais temporárias via STS, que expiram sozinhas. É assim que um workload deve acessar a AWS.</dd>
+    <dt>Policy</dt><dd>Documento JSON que permite ou nega ações (<code>sqs:SendMessage</code>) em recursos (ARN da fila), com condições opcionais. Policies baseadas em identidade ficam na role; policies baseadas em recurso ficam no próprio recurso (ex.: bucket policy do S3).</dd>
+    <dt>Privilégio mínimo</dt><dd>Conceder só as ações e recursos necessários. Uma negação explícita (<code>Deny</code>) sempre vence uma permissão. Ferramentas como o IAM Access Analyzer ajudam a gerar e validar policies enxutas.</dd>
+    <dt>Usuário root</dt><dd>A conta "dona" da conta AWS. Protegida com MFA e guardada; nunca usada no dia a dia.</dd>
+  </dl>
+  <div class="flow">
+    <div class="node"><b>Task ECS</b><small>código Java com o AWS SDK</small></div>
+    <div class="arr"><span>→</span><small>pede credenciais</small></div>
+    <div class="node hot"><b>Task role</b><small>assumida via STS</small></div>
+    <div class="arr"><span>→</span><small>credencial temporária</small></div>
+    <div class="node"><b>Avaliação da policy</b><small>Deny explícito vence; senão precisa de Allow</small></div>
+    <div class="arr"><span>→</span></div>
+    <div class="node"><b>Secrets Manager</b><small>GetSecretValue liberado só para pix/db</small></div>
+  </div>
+  <div class="box analogy"><span class="tag">Analogia</span><p>Access key fixa é uma chave de metal copiada: se cair no GitHub, abre a porta até alguém trocar a fechadura. Role é um crachá de visitante que vale por algumas horas e só abre as salas listadas nele.</p></div>
+
+  <h3>4. Rede: VPC, subnets e o caminho dos pacotes</h3>
+  <dl class="terms">
+    <dt>VPC</dt><dd>Sua rede privada virtual na região, com um bloco de IPs (CIDR) como <code>10.0.0.0/16</code>. Ela atravessa todas as AZs da região.</dd>
+    <dt>Subnet</dt><dd>Um pedaço do CIDR da VPC, preso a uma única AZ. É <b>pública</b> quando a route table dela tem rota para um Internet Gateway; é <b>privada</b> quando não tem.</dd>
+    <dt>Route table</dt><dd>Tabela que diz para onde vai o tráfego de cada destino: local (dentro da VPC), Internet Gateway, NAT Gateway, VPC endpoint, peering.</dd>
+    <dt>Internet Gateway</dt><dd>Porta de entrada e saída da VPC para a internet, usada pelas subnets públicas.</dd>
+    <dt>NAT Gateway</dt><dd>Fica numa subnet pública e deixa recursos de subnets privadas <i>saírem</i> para a internet (baixar dependências, chamar uma API externa) sem aceitar conexões de fora. Para alta disponibilidade, um por AZ. Cobra por hora e por GB processado.</dd>
+    <dt>VPC endpoint</dt><dd>Acesso privado a serviços da AWS sem passar pela internet nem pelo NAT. <b>Gateway endpoints</b> existem para S3 e DynamoDB; <b>interface endpoints</b> (PrivateLink) criam uma interface de rede na sua subnet para serviços como SQS, Secrets Manager e KMS.</dd>
+  </dl>
+  <div class="flow">
+    <div class="node"><b>App na subnet privada</b><small>quer chamar a API de um parceiro</small></div>
+    <div class="arr"><span>→</span></div>
+    <div class="node"><b>Route table</b><small>0.0.0.0/0 → NAT</small></div>
+    <div class="arr"><span>→</span></div>
+    <div class="node"><b>NAT Gateway</b><small>na subnet pública da mesma AZ</small></div>
+    <div class="arr"><span>→</span></div>
+    <div class="node"><b>Internet Gateway</b><small>sai para a internet</small></div>
+  </div>
+  <div class="flow">
+    <div class="node"><b>App na subnet privada</b><small>quer ler um segredo</small></div>
+    <div class="arr"><span>→</span></div>
+    <div class="node hot"><b>Interface endpoint</b><small>IP privado dentro da sua subnet</small></div>
+    <div class="arr"><span>→</span></div>
+    <div class="node"><b>Secrets Manager</b><small>tráfego nunca deixa a rede da AWS</small></div>
+  </div>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Característica</th><th>Security Group</th><th>Network ACL</th></tr></thead>
+    <tbody>
+      <tr><th>Onde atua</th><td>Na interface de rede (instância, task, banco)</td><td>Na subnet inteira</td></tr>
+      <tr><th>Tipos de regra</th><td>Só permitir (allow)</td><td>Permitir e negar (allow e deny)</td></tr>
+      <tr><th>Avaliação</th><td>Todas as regras são avaliadas juntas</td><td>Em ordem numérica até a primeira que casar</td></tr>
+      <tr><th>Estado</th><td class="y">Stateful: a resposta volta automaticamente</td><td class="n">Stateless: a resposta precisa de regra própria</td></tr>
+      <tr><th>Uso típico</th><td>Controle principal: "o banco só aceita a porta 5432 vindo do SG da API"</td><td>Camada extra de proteção ou bloqueio grosso por subnet</td></tr>
+    </tbody>
+  </table></div>
+  <div class="box note"><span class="tag">Anote no caderno</span><ul>
+    <li>Security Group pode referenciar outro Security Group como origem. É assim que se diz "só a API fala com o banco" sem listar IPs.</li>
+    <li>Subnet pública = rota para Internet Gateway. Subnet privada = sem essa rota.</li>
+    <li>S3 e DynamoDB têm gateway endpoint gratuito: use para não pagar NAT nesse tráfego.</li>
+  </ul></div>
+
+  <h3>5. Computação: EC2, ECS, EKS e Lambda</h3>
+  <p>Todas rodam o seu Java; a diferença é quanto você administra. Quanto mais à direita, menos servidor para cuidar e menos controle fino.</p>
+  <figure class="diagram"><div class="scroll">
+    <svg viewBox="0 0 900 200" role="img" aria-label="Espectro de controle: EC2 com mais controle, depois ECS em EC2, EKS, ECS Fargate e Lambda com mais gerenciamento pela AWS">
+      <defs><marker id="a03-3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="s-arrow"/></marker></defs>
+      <path d="M40 100H860" class="s-line" marker-start="url(#a03-3)" marker-end="url(#a03-3)"/>
+      <text x="40" y="36" class="s-tm">Você gerencia mais (SO, patches, escala)</text>
+      <text x="860" y="36" text-anchor="end" class="s-tm">A AWS gerencia mais</text>
+      <circle cx="110" cy="100" r="14" class="s-box"/>
+      <circle cx="290" cy="100" r="14" class="s-box"/>
+      <circle cx="450" cy="100" r="14" class="s-box"/>
+      <circle cx="610" cy="100" r="14" class="s-hot"/>
+      <circle cx="790" cy="100" r="14" class="s-box"/>
+      <text x="110" y="140" text-anchor="middle" class="s-tb">EC2</text>
+      <text x="110" y="162" text-anchor="middle" class="s-tm">máquina virtual</text>
+      <text x="290" y="140" text-anchor="middle" class="s-tb">ECS em EC2</text>
+      <text x="290" y="162" text-anchor="middle" class="s-tm">contêineres, seus hosts</text>
+      <text x="450" y="140" text-anchor="middle" class="s-tb">EKS</text>
+      <text x="450" y="162" text-anchor="middle" class="s-tm">Kubernetes gerenciado</text>
+      <text x="610" y="140" text-anchor="middle" class="s-tb">ECS Fargate</text>
+      <text x="610" y="162" text-anchor="middle" class="s-tm">contêiner sem servidor</text>
+      <text x="790" y="140" text-anchor="middle" class="s-tb">Lambda</text>
+      <text x="790" y="162" text-anchor="middle" class="s-tm">função por evento</text>
+    </svg>
+  </div><figcaption>O ponto verde é a escolha mais comum para microsserviços Spring Boot novos: contêiner sem ter de administrar servidores.</figcaption></figure>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Serviço</th><th>Quando usar</th><th>Cuidado com</th></tr></thead>
+    <tbody>
+      <tr><th>EC2</th><td>Software que precisa de controle do SO, licenças por máquina, sistemas legados.</td><td>Patches, AMIs, Auto Scaling Group e capacidade são seus.</td></tr>
+      <tr><th>ECS + Fargate</th><td>Microsserviços em contêiner (Spring Boot, Micronaut) rodando 24h com tráfego constante.</td><td>Definir CPU/memória da task, health check, número mínimo de tasks por AZ.</td></tr>
+      <tr><th>EKS</th><td>Empresas que já padronizaram em Kubernetes, multi-cloud, muitos times e serviços.</td><td>Complexidade operacional alta; exige quem saiba Kubernetes.</td></tr>
+      <tr><th>Lambda</th><td>Tarefas por evento: processar arquivo no S3, consumir fila, rotinas agendadas, picos imprevisíveis.</td><td>Limite de 15 minutos por execução, cold start do Java (mitigado com SnapStart), conexões ao banco (use RDS Proxy).</td></tr>
+    </tbody>
+  </table></div>
+  <div class="box analogy"><span class="tag">Analogia</span><p>EC2 é comprar um carro: você faz revisão, troca pneu e paga o seguro. Fargate é alugar um carro com manutenção inclusa. Lambda é chamar um táxi: paga só pela corrida, mas não escolhe o motor e às vezes espera ele chegar (cold start).</p></div>
+
+  <h3>6. Porta de entrada: ALB, NLB e API Gateway</h3>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Opção</th><th>Camada</th><th>Pontos fortes</th><th>Exemplo no banco</th></tr></thead>
+    <tbody>
+      <tr><th>Application Load Balancer</th><td>7 (HTTP/HTTPS)</td><td>Roteia por caminho e host, health check HTTP, integra com ECS, termina TLS com certificado do ACM.</td><td><code>/transferencias</code> vai para um serviço, <code>/extrato</code> para outro.</td></tr>
+      <tr><th>Network Load Balancer</th><td>4 (TCP/UDP/TLS)</td><td>Altíssimo volume e baixa latência, IP estático por AZ, preserva o IP de origem.</td><td>Conexões TCP de longa duração com um parceiro que exige IP fixo na whitelist.</td></tr>
+      <tr><th>API Gateway</th><td>API gerenciada</td><td>Autenticação (JWT, Cognito, autorizador Lambda), throttling, chaves de API e planos de uso, integração direta com Lambda.</td><td>API pública para parceiros de open finance com limite de requisições por cliente.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>7. Armazenamento e bancos de dados</h3>
+  <dl class="terms">
+    <dt>S3</dt><dd>Armazenamento de objetos (arquivos) com durabilidade de 11 noves (99,999999999%). Ideal para comprovantes, extratos em PDF, arquivos CNAB, backups e data lake. Suporta versionamento, regras de ciclo de vida e criptografia. Bloqueie acesso público por padrão.</dd>
+    <dt>RDS e Aurora</dt><dd>Bancos relacionais gerenciados (PostgreSQL, MySQL e outros). A AWS cuida de backup, patch e failover. <b>Multi-AZ</b> mantém uma cópia em outra zona para failover automático; <b>réplica de leitura</b> tira carga de consultas da instância principal. Aurora é a versão da AWS compatível com PostgreSQL e MySQL, com armazenamento replicado entre AZs.</dd>
+    <dt>DynamoDB</dt><dd>Banco NoSQL chave-valor e documento, serverless, com latência de milissegundos em qualquer escala. Bom para chaves de idempotência, sessões, limites por cliente. Exige modelar pelo padrão de acesso (partition key e sort key); o módulo 05 aprofunda.</dd>
+    <dt>ElastiCache</dt><dd>Cache em memória gerenciado (Redis OSS, Valkey ou Memcached). Usado para cache de consultas pesadas, rate limiting e sessões. Não é fonte da verdade: o dado oficial do saldo fica no banco.</dd>
+  </dl>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Classe S3</th><th>Para quê</th></tr></thead>
+    <tbody>
+      <tr><th>Standard</th><td>Acesso frequente, em milissegundos.</td></tr>
+      <tr><th>Intelligent-Tiering</th><td>Padrão de acesso desconhecido ou que muda; move entre camadas sozinho.</td></tr>
+      <tr><th>Standard-IA e One Zone-IA</th><td>Acesso raro (cerca de uma vez por mês), ainda em milissegundos. One Zone fica numa só AZ: só para dado recriável.</td></tr>
+      <tr><th>Glacier Instant Retrieval</th><td>Arquivo acessado cerca de uma vez por trimestre, com leitura em milissegundos.</td></tr>
+      <tr><th>Glacier Flexible Retrieval e Deep Archive</th><td>Arquivo de longo prazo (anos de extratos para auditoria); recuperação em minutos a horas.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>8. Mensageria, em uma visão rápida</h3>
+  <p>Serviços que se falam por mensagens aguentam picos e falhas melhor do que serviços que se chamam em cadeia. O módulo 06 aprofunda; aqui basta saber o papel de cada um.</p>
+  <dl class="terms">
+    <dt>SQS</dt><dd>Fila: uma mensagem é processada por um consumidor. Desacopla quem produz de quem consome e absorve picos. Tem filas Standard e FIFO, e fila de mensagens mortas (DLQ).</dd>
+    <dt>SNS</dt><dd>Pub/sub: uma mensagem publicada num tópico é entregue a vários assinantes (filas SQS, Lambdas, e-mail). Base do padrão fan-out.</dd>
+    <dt>EventBridge</dt><dd>Barramento de eventos com regras de roteamento por conteúdo, agendamentos e integração com serviços da AWS e SaaS.</dd>
+  </dl>
+
+  <h3>9. Segredos e criptografia</h3>
+  <dl class="terms">
+    <dt>Secrets Manager</dt><dd>Guarda segredos (senha do banco, token de parceiro) com controle por IAM, auditoria e <b>rotação automática</b>. A aplicação lê na inicialização ou em cache; nada de senha em <code>application.yml</code> no Git.</dd>
+    <dt>Parameter Store</dt><dd>Parte do Systems Manager. Guarda configurações em hierarquia (<code>/pix/prod/timeout</code>) e também valores cifrados (SecureString). Mais simples e barato para configuração; o Secrets Manager é o lugar natural para segredos que precisam de rotação.</dd>
+    <dt>KMS</dt><dd>Serviço de chaves de criptografia. A chave mestra nunca sai do KMS; os serviços usam <b>criptografia de envelope</b>: uma chave de dados cifra o conteúdo e o KMS cifra essa chave de dados. Cada uso fica registrado no CloudTrail.</dd>
+    <dt>ACM</dt><dd>Certificados TLS gerenciados, instalados no load balancer ou no CloudFront para HTTPS.</dd>
+  </dl>
+  <div class="box analogy"><span class="tag">Analogia</span><p>Criptografia de envelope é como um cofre de banco: o conteúdo vai numa caixa com cadeado (chave de dados) e a chave desse cadeado fica dentro do cofre central (KMS). Para abrir a caixa, você pede ao cofre, e o cofre anota quem pediu.</p></div>
+
+  <h3>10. Observabilidade e auditoria</h3>
+  <dl class="terms">
+    <dt>CloudWatch Logs</dt><dd>Recebe os logs das tasks ECS e Lambdas. O Logs Insights permite consultar com uma linguagem própria (filtrar, agrupar, contar).</dd>
+    <dt>CloudWatch Metrics e Alarms</dt><dd>Métricas de serviços (CPU, latência do ALB, mensagens na fila) e métricas da sua aplicação. Alarmes disparam ações: notificar o plantão via SNS, escalar tasks.</dd>
+    <dt>X-Ray</dt><dd>Rastreamento distribuído: mostra o caminho de uma requisição por vários serviços e onde o tempo foi gasto. O módulo 09 trata de OpenTelemetry, Grafana e New Relic.</dd>
+    <dt>CloudTrail</dt><dd>Registro de quem chamou qual API da AWS, quando e de onde. Essencial para auditoria e investigação de incidentes de segurança.</dd>
+  </dl>
+
+  <h3>11. Alta disponibilidade e recuperação de desastres</h3>
+  <p>Alta disponibilidade é continuar funcionando quando algo falha dentro da região (uma task, uma AZ). Recuperação de desastres é voltar a funcionar quando a região inteira tem problema. Dois números guiam a conversa: <b>RTO</b> (quanto tempo posso ficar fora) e <b>RPO</b> (quantos dados posso perder).</p>
+  <ol class="tl">
+    <li><div class="v">Backup<small>RTO e RPO em horas</small></div><div><h4>Backup e restauração</h4><p>Snapshots e backups copiados para outra região. Barato, mas lento para voltar.</p></div></li>
+    <li><div class="v">Piloto<small>RTO em dezenas de minutos</small></div><div><h4>Pilot light</h4><p>Dados replicados e o mínimo de infraestrutura ligada na outra região; o resto sobe sob demanda, de preferência por IaC.</p></div></li>
+    <li><div class="v">Morno<small>RTO em minutos</small></div><div><h4>Warm standby</h4><p>Uma cópia menor do ambiente rodando o tempo todo na outra região, pronta para escalar.</p></div></li>
+    <li class="hot"><div class="v">Ativo<small>RTO perto de zero</small></div><div><h4>Multi-site ativo-ativo</h4><p>As duas regiões atendem tráfego. Mais caro e mais difícil (consistência de dados entre regiões), comum em sistemas de pagamento críticos.</p></div></li>
+  </ol>
+
+  <h3>12. Well-Architected Framework</h3>
+  <p>É o guia da AWS para avaliar arquiteturas. São seis pilares, e boas decisões costumam ser trocas entre eles.</p>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Pilar</th><th>Pergunta central</th><th>Exemplo prático</th></tr></thead>
+    <tbody>
+      <tr><th>Excelência operacional</th><td>Conseguimos operar, observar e melhorar?</td><td>Infra como código, deploys pequenos e reversíveis, runbooks.</td></tr>
+      <tr><th>Segurança</th><td>Dados e sistemas estão protegidos?</td><td>Privilégio mínimo, criptografia em repouso e em trânsito, rastreabilidade.</td></tr>
+      <tr><th>Confiabilidade</th><td>Aguenta falhas e se recupera?</td><td>Multi-AZ, retries com limite, testes de failover.</td></tr>
+      <tr><th>Eficiência de performance</th><td>Usamos o recurso certo para a carga?</td><td>Cache, tipo certo de instância, banco adequado ao padrão de acesso.</td></tr>
+      <tr><th>Otimização de custos</th><td>Pagamos só pelo que gera valor?</td><td>Desligar ambientes ociosos, Savings Plans, tags por time.</td></tr>
+      <tr><th>Sustentabilidade</th><td>Reduzimos o impacto ambiental?</td><td>Escalar para baixo fora do pico, processadores mais eficientes, menos dado guardado à toa.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>13. Custos que pegam backend desprevenido</h3>
+  <ul>
+    <li><b>NAT Gateway</b>: cobra por hora e por GB. Baixar imagens e falar com S3 pelo NAT, em vez de usar endpoint, vira conta alta.</li>
+    <li><b>Transferência de dados</b>: tráfego saindo para a internet e entre AZs tem custo. Arquiteturas "conversadeiras" entre zonas pagam por isso.</li>
+    <li><b>Modelos de compra</b>: sob demanda (flexível), Savings Plans e instâncias reservadas (desconto por compromisso), Spot (barato, pode ser interrompido; bom para lotes, ruim para a API do PIX).</li>
+    <li><b>Visibilidade</b>: tags por serviço e time, Cost Explorer e AWS Budgets com alerta.</li>
+  </ul>
+
+  <div class="box tip"><span class="tag">Caminho de certificação</span><p>Se quiser um selo no currículo: comece pela <b>AWS Certified Cloud Practitioner (CLF-C02)</b>, que cobre fundamentos e o modelo de responsabilidade compartilhada, e depois faça a <b>AWS Certified Developer – Associate (DVA-C02)</b>, voltada para quem desenvolve: SDKs, Lambda, DynamoDB, SQS, IAM, CI/CD e troubleshooting. A Developer Associate tem 65 questões em 130 minutos.</p></div>
+</div></section>
+
+<section class="sec tint" id="exemplos"><div class="in">
+  <h2>Exemplos práticos com Java</h2>
+  <p class="kicker">Cenário dos exemplos: a API de transferências confirma um PIX, publica um evento numa fila SQS para o serviço de extrato e lê a senha do banco do Secrets Manager.</p>
+
+  <div class="example">
+    <h3>Exemplo 1: publicar um evento no SQS com o AWS SDK for Java v2</h3>
+    <p>Use o SDK v2. O SDK v1 chegou ao fim do suporte em 31 de dezembro de 2025 e não recebe mais atualizações.</p>
+    <ol class="steps">
+      <li><h4>Importe o BOM do SDK e o módulo do serviço</h4><p>O BOM alinha as versões de todos os módulos. Adicione só os serviços que você usa, em vez do SDK inteiro.</p>
+        <div class="code"><div class="code-h"><span>pom.xml</span><button type="button">Copiar</button></div><pre><code class="language-xml">&lt;dependencyManagement&gt;
+  &lt;dependencies&gt;
+    &lt;dependency&gt;
+      &lt;groupId&gt;software.amazon.awssdk&lt;/groupId&gt;
+      &lt;artifactId&gt;bom&lt;/artifactId&gt;
+      &lt;!-- confira a versão mais recente no Maven Central --&gt;
+      &lt;version&gt;${aws.sdk.version}&lt;/version&gt;
+      &lt;type&gt;pom&lt;/type&gt;
+      &lt;scope&gt;import&lt;/scope&gt;
+    &lt;/dependency&gt;
+  &lt;/dependencies&gt;
+&lt;/dependencyManagement&gt;
+
+&lt;dependencies&gt;
+  &lt;dependency&gt;
+    &lt;groupId&gt;software.amazon.awssdk&lt;/groupId&gt;
+    &lt;artifactId&gt;sqs&lt;/artifactId&gt;
+  &lt;/dependency&gt;
+&lt;/dependencies&gt;</code></pre></div>
+      </li>
+      <li><h4>Crie o cliente uma vez e reutilize</h4><p>Clientes do SDK são thread-safe e caros de criar. Não passe credenciais: o SDK percorre a cadeia padrão (variáveis de ambiente, perfil local no seu notebook, role da task no ECS).</p>
+        <div class="code"><div class="code-h"><span>Java</span><button type="button">Copiar</button></div><pre><code class="language-java">import software.amazon.awssdk.regions.Region;
+import software.amazon.awssdk.services.sqs.SqsClient;
+import software.amazon.awssdk.services.sqs.model.SendMessageRequest;
+
+public class PublicadorPix {
+
+    // Um cliente por aplicação; sem access key no código
+    private final SqsClient sqs = SqsClient.builder()
+            .region(Region.SA_EAST_1)
+            .build();
+
+    private final String filaUrl;
+
+    public PublicadorPix(String filaUrl) {
+        this.filaUrl = filaUrl; // vem da configuração, não fixo no código
+    }
+
+    public String publicar(String eventoJson) {
+        var req = SendMessageRequest.builder()
+                .queueUrl(filaUrl)
+                .messageBody(eventoJson)
+                .build();
+        // messageId ajuda a rastrear a mensagem em logs e no console
+        return sqs.sendMessage(req).messageId();
+    }
+}</code></pre></div>
+      </li>
+      <li><h4>Dê permissão pela role, não por chave</h4><p>No ECS, a <b>task role</b> recebe a permissão <code>sqs:SendMessage</code> só nessa fila (veja o Exemplo 3). No seu notebook, use um perfil de SSO (<code>aws sso login</code>) e o mesmo código funciona sem mudança.</p></li>
+    </ol>
+  </div>
+
+  <div class="example">
+    <h3>Exemplo 2: o mesmo fluxo com Spring Cloud AWS</h3>
+    <p>O Spring Cloud AWS integra SQS, SNS, S3, Secrets Manager e Parameter Store ao jeito Spring de trabalhar. A linha 3.x atende o Spring Boot 3; a 4.0 foi lançada para o Spring Boot 4 e Spring Framework 7.</p>
+    <ol class="steps">
+      <li><h4>Adicione os starters</h4><p>Grupo <code>io.awspring.cloud</code>, artefatos <code>spring-cloud-aws-starter-sqs</code> e <code>spring-cloud-aws-starter-secrets-manager</code>, com o BOM <code>spring-cloud-aws-dependencies</code> na versão compatível com o seu Spring Boot.</p></li>
+      <li><h4>Carregue o segredo como configuração</h4><p>As chaves do JSON guardado no segredo viram propriedades do Spring. Sem o prefixo <code>optional:</code>, a aplicação nem sobe se o segredo não existir, o que é bom em produção.</p>
+        <div class="code"><div class="code-h"><span>application.properties</span><button type="button">Copiar</button></div><pre><code class="language-ini">spring.cloud.aws.region.static=sa-east-1
+# segredo pix/db guarda {"username": "...", "password": "..."}
+spring.config.import=aws-secretsmanager:/pix/db
+spring.datasource.username=${username}
+spring.datasource.password=${password}</code></pre></div>
+      </li>
+      <li><h4>Publique e consuma com SqsTemplate e @SqsListener</h4>
+        <div class="code"><div class="code-h"><span>Java</span><button type="button">Copiar</button></div><pre><code class="language-java">public record PixConfirmado(String idTransacao, BigDecimal valor, String chaveDestino) {}
+
+@Service
+public class EventosPix {
+
+    private final SqsTemplate sqs;
+
+    public EventosPix(SqsTemplate sqs) {
+        this.sqs = sqs;
+    }
+
+    public void publicar(PixConfirmado evento) {
+        sqs.send("pix-confirmados", evento); // serializa o record em JSON
+    }
+
+    @SqsListener("pix-confirmados")
+    public void atualizarExtrato(PixConfirmado evento) {
+        // Se este método terminar sem exceção, a mensagem é apagada da fila.
+        // Se lançar exceção, ela volta a ficar visível e é tentada de novo.
+        // Por isso o processamento precisa ser idempotente (módulo 06).
+    }
+}</code></pre></div>
+      </li>
+      <li><h4>Teste localmente</h4><p>O projeto oferece integração com Testcontainers e LocalStack, que emula SQS, S3 e outros serviços num contêiner local. Assim o teste de integração roda no pipeline sem conta AWS.</p></li>
+    </ol>
+  </div>
+
+  <div class="example">
+    <h3>Exemplo 3: policy de privilégio mínimo para a task</h3>
+    <p>Duas peças: a <b>trust policy</b> diz quem pode assumir a role; a <b>permission policy</b> diz o que a role pode fazer. O número de conta 111122223333 é o exemplo usado na documentação da AWS.</p>
+    <ol class="steps">
+      <li><h4>Trust policy: só tasks do ECS assumem</h4>
+        <div class="code"><div class="code-h"><span>JSON</span><button type="button">Copiar</button></div><pre><code class="language-json">{
+  "Version": "2012-10-17",
+  "Statement": [{
+    "Effect": "Allow",
+    "Principal": { "Service": "ecs-tasks.amazonaws.com" },
+    "Action": "sts:AssumeRole"
+  }]
+}</code></pre></div>
+      </li>
+      <li><h4>Permission policy: só a fila e o segredo do serviço</h4>
+        <div class="code"><div class="code-h"><span>JSON</span><button type="button">Copiar</button></div><pre><code class="language-json">{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "PublicarEventosPix",
+      "Effect": "Allow",
+      "Action": "sqs:SendMessage",
+      "Resource": "arn:aws:sqs:sa-east-1:111122223333:pix-confirmados"
+    },
+    {
+      "Sid": "LerSenhaDoBanco",
+      "Effect": "Allow",
+      "Action": "secretsmanager:GetSecretValue",
+      "Resource": "arn:aws:secretsmanager:sa-east-1:111122223333:secret:pix/db-*"
+    }
+  ]
+}</code></pre></div>
+      </li>
+      <li><h4>Separe task role de execution role</h4><p>A <b>task role</b> é usada pelo seu código (SQS, Secrets Manager). A <b>task execution role</b> é usada pelo agente do ECS/Fargate para puxar a imagem do ECR e enviar logs ao CloudWatch. Misturar as duas dá permissão demais a quem não precisa.</p></li>
+    </ol>
+    <div class="box warn"><span class="tag">Armadilha</span><p><code>"Action": "*"</code> e <code>"Resource": "*"</code> "só para testar" costumam ir para produção. Se o contêiner for comprometido, o invasor herda tudo que a role pode fazer.</p></div>
+  </div>
+
+  <div class="example">
+    <h3>Exemplo 4: investigar erros 5xx na API de transferências</h3>
+    <p>O plantão avisa que clientes estão recebendo erro ao transferir. Um roteiro que funciona:</p>
+    <ol class="steps">
+      <li><h4>Olhe as métricas do load balancer</h4><p>No namespace <code>AWS/ApplicationELB</code>: <code>HTTPCode_Target_5XX_Count</code> (erros gerados pela sua aplicação), <code>HTTPCode_ELB_5XX_Count</code> (erros do próprio balanceador, como nenhum alvo saudável), <code>TargetResponseTime</code> e <code>HealthyHostCount</code>. Isso separa "a app está errando" de "a app nem está respondendo".</p></li>
+      <li><h4>Procure o erro nos logs com Logs Insights</h4>
+        <div class="code"><div class="code-h"><span>CloudWatch Logs Insights</span><button type="button">Copiar</button></div><pre><code class="language-plaintext">fields @timestamp, @message
+| filter @message like /ERROR/ and @message like /transferencia/
+| sort @timestamp desc
+| limit 50</code></pre></div>
+        <p>Depois, conte os erros por janela de 5 minutos para ver quando começou:</p>
+        <div class="code"><div class="code-h"><span>CloudWatch Logs Insights</span><button type="button">Copiar</button></div><pre><code class="language-plaintext">filter @message like /ERROR/
+| stats count(*) as erros by bin(5m)</code></pre></div>
+      </li>
+      <li><h4>Cruze com mudanças recentes</h4><p>Houve deploy? Mudou uma variável? O CloudTrail mostra alterações de configuração na conta; o histórico do pipeline mostra o último deploy. Muitas vezes o rollback resolve antes de achar a causa raiz.</p></li>
+      <li><h4>Crie o alarme que teria avisado antes</h4>
+        <div class="code"><div class="code-h"><span>AWS CLI</span><button type="button">Copiar</button></div><pre><code class="language-bash">aws cloudwatch put-metric-alarm \
+  --alarm-name api-transferencias-5xx \
+  --namespace AWS/ApplicationELB \
+  --metric-name HTTPCode_Target_5XX_Count \
+  --dimensions Name=LoadBalancer,Value=app/alb-transferencias/50dc6c495c0c9188 \
+  --statistic Sum --period 60 \
+  --evaluation-periods 5 --datapoints-to-alarm 3 \
+  --threshold 10 --comparison-operator GreaterThanThreshold \
+  --alarm-actions arn:aws:sns:sa-east-1:111122223333:plantao-pix</code></pre></div>
+        <p>Lê-se: "se em 3 dos últimos 5 minutos houver mais de 10 erros 5xx, avise o plantão". Na prática, esse alarme é criado por IaC (módulo 07), não pela linha de comando.</p></li>
+    </ol>
+  </div>
+</div></section>
+
+<section class="sec" id="armadilhas"><div class="in">
+  <h2>Armadilhas que derrubam produção (e geram incidente de segurança)</h2>
+  <div class="split">
+    <div>
+      <div class="box warn"><span class="tag">Access key no código ou no Git</span><p>Robôs varrem repositórios públicos atrás de chaves em minutos. Use roles para workloads e SSO para pessoas. Se uma chave vazar, desative imediatamente e investigue no CloudTrail.</p></div>
+      <div class="box warn"><span class="tag">Tudo numa AZ só</span><p>Duas tasks na mesma zona não são alta disponibilidade. Configure o serviço ECS para espalhar tasks entre AZs e use banco Multi-AZ.</p></div>
+      <div class="box warn"><span class="tag">Banco aberto para 0.0.0.0/0</span><p>Banco nunca fica em subnet pública. O Security Group do banco aceita a porta do PostgreSQL apenas vindo do Security Group da aplicação.</p></div>
+    </div>
+    <div>
+      <div class="box warn"><span class="tag">Bucket S3 público por engano</span><p>Comprovantes e extratos são dados pessoais. Mantenha o Block Public Access ligado, cifre o bucket e, se precisar compartilhar, gere URLs pré-assinadas com validade curta.</p></div>
+      <div class="box warn"><span class="tag">Lambda abrindo conexão com o RDS a cada invocação</span><p>Com centenas de execuções simultâneas, o banco esgota conexões. Use RDS Proxy, ou reavalie se o fluxo deveria estar numa fila com consumo controlado.</p></div>
+      <div class="box warn"><span class="tag">Conta do NAT que ninguém esperava</span><p>Tráfego para S3, DynamoDB, ECR e outros serviços passando pelo NAT custa por GB. VPC endpoints resolvem a maior parte.</p></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec" id="checklist"><div class="in">
+  <h2>O que dominar antes da entrevista</h2>
+  <ul class="check">
+    <li>Explicar região, AZ e por que distribuir em pelo menos duas zonas.</li>
+    <li>Desenhar uma VPC com subnets públicas e privadas e dizer o que fica em cada uma.</li>
+    <li>Diferenciar Security Group e NACL (stateful x stateless).</li>
+    <li>Explicar por que workloads usam IAM role e como o SDK obtém credenciais.</li>
+    <li>Escrever uma policy simples de privilégio mínimo.</li>
+    <li>Escolher entre EC2, ECS Fargate, EKS e Lambda para um caso dado.</li>
+    <li>Explicar ALB x NLB x API Gateway.</li>
+    <li>Diferenciar RDS Multi-AZ de réplica de leitura.</li>
+    <li>Saber onde guardar segredos e como a aplicação os lê.</li>
+    <li>Investigar um erro com métricas do ALB e Logs Insights.</li>
+    <li>Citar os seis pilares do Well-Architected e um trade-off entre eles.</li>
+    <li>Apontar dois custos escondidos (NAT, transferência de dados).</li>
+  </ul>
+</div></section>
+
+<section class="sec tint" id="perguntas"><div class="in">
+  <h2>Perguntas para saber responder</h2>
+  <p class="kicker">Tente responder em voz alta antes de abrir. Marque "Sei responder" quando conseguir explicar sem olhar.</p>
+  <div class="qbar">
+    <div class="qmeter"><div class="track"><div class="fill"></div></div><p>0 de 16</p></div>
+    <button class="btn pri" id="q-random" type="button">Sortear uma pergunta</button>
+    <button class="btn" id="q-all" type="button">Abrir todas as respostas</button>
+    <button class="btn" id="q-reset" type="button">Zerar</button>
+  </div>
+  <div class="qlist">
+    <div class="q" id="q-03-1">
+      <details><summary><span class="lvl">Júnior</span><span>O que são região e zona de disponibilidade, e por que distribuir um serviço em mais de uma AZ?</span></summary>
+        <div class="a"><p>Região é uma área geográfica com vários data centers, como São Paulo (<code>sa-east-1</code>). Zona de disponibilidade é um ou mais data centers isolados dentro da região, com energia e rede próprias. Se o serviço roda em duas ou mais AZs, a falha de uma zona inteira não derruba a aplicação: o load balancer manda tráfego só para os alvos saudáveis e o banco Multi-AZ faz failover. Para um sistema de pagamentos, essa é a base mínima de alta disponibilidade.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-03-2">
+      <details><summary><span class="lvl">Júnior</span><span>Qual a diferença entre subnet pública e privada? O que você colocaria em cada uma?</span></summary>
+        <div class="a"><p>Subnet pública tem, na sua route table, uma rota para o Internet Gateway; a privada não tem. Na pública ficam o load balancer e o NAT Gateway, que precisam falar com a internet. Na privada ficam a aplicação e o banco, que não devem receber conexões de fora. Se a aplicação privada precisar sair para a internet (chamar um parceiro), ela usa o NAT; se precisar de serviços da AWS, o ideal é VPC endpoint.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-03-3">
+      <details><summary><span class="lvl">Júnior</span><span>Security Group e Network ACL: qual a diferença?</span></summary>
+        <div class="a"><p>Security Group atua na interface de rede do recurso, só tem regras de permitir e é stateful: se a entrada foi permitida, a resposta volta automaticamente. Network ACL atua na subnet, tem regras de permitir e negar, é avaliada em ordem numérica e é stateless, então a resposta precisa de regra própria. No dia a dia, o Security Group é o controle principal, por exemplo "o banco aceita a porta 5432 só do Security Group da API"; a NACL é uma camada extra.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-03-4">
+      <details><summary><span class="lvl">Júnior</span><span>O que é uma IAM role e por que preferir role a access key?</span></summary>
+        <div class="a"><p>Role é uma identidade sem senha que alguém assume para receber credenciais temporárias via STS. Access key é uma credencial de longa duração que, se vazar, continua válida até alguém revogar. Com role, a credencial expira sozinha, não precisa ser guardada em lugar nenhum e as permissões ficam presas à função, não a uma pessoa. A própria AWS recomenda que workloads usem roles e que humanos entrem por federação.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-03-5">
+      <details><summary><span class="lvl">Júnior</span><span>Explique o modelo de responsabilidade compartilhada com um exemplo.</span></summary>
+        <div class="a"><p>A AWS é responsável pela segurança <i>da</i> nuvem: data centers, hardware, rede física e virtualização. O cliente é responsável pela segurança <i>na</i> nuvem: dados, permissões IAM, Security Groups, criptografia e, no caso do EC2, o sistema operacional e seus patches. Exemplo: se um bucket S3 com comprovantes ficar público por erro de configuração, a responsabilidade é do cliente, não da AWS. Em serviços gerenciados como RDS ou Lambda, a AWS assume o patch do SO, mas dados e acesso continuam com você.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-03-6">
+      <details><summary><span class="lvl">Júnior</span><span>Quando usar S3, RDS e DynamoDB?</span></summary>
+        <div class="a"><p>S3 é para arquivos e objetos: PDFs de comprovantes, arquivos de remessa, backups. RDS ou Aurora é para dados relacionais com transações ACID e consultas com joins, como contas e lançamentos. DynamoDB é para acesso por chave com latência baixa e previsível em grande escala, como chaves de idempotência, sessões ou limites por cliente, desde que você conheça os padrões de acesso de antemão. Num mesmo sistema é comum usar os três.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-03-7">
+      <details><summary><span class="lvl">Júnior</span><span>EC2, ECS Fargate e Lambda: como escolher para um microsserviço Spring Boot?</span></summary>
+        <div class="a"><p>Para uma API Spring Boot com tráfego constante, ECS com Fargate costuma ser a escolha: contêiner sem administrar servidores, escala por número de tasks e integração com o load balancer. EC2 faz sentido quando é preciso controle do sistema operacional ou há restrições de licença. Lambda é ótima para processamento por evento e cargas intermitentes, mas tem limite de 15 minutos, cold start (mitigável com SnapStart) e exige cuidado com conexões ao banco.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-03-8">
+      <details><summary><span class="lvl p">Pleno</span><span>Como a sua aplicação no ECS acessa o Secrets Manager sem nenhuma credencial no código?</span></summary>
+        <div class="a"><p>A task definition aponta uma task role com permissão <code>secretsmanager:GetSecretValue</code> apenas no ARN do segredo. O ECS entrega credenciais temporárias dessa role ao contêiner por um endpoint interno, e o AWS SDK as encontra sozinho na cadeia padrão de provedores de credenciais. O código só cria o cliente com a região. Com Spring Cloud AWS, basta <code>spring.config.import=aws-secretsmanager:/pix/db</code>. A chamada sai por um interface endpoint, sem passar pela internet, e fica registrada no CloudTrail.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-03-9">
+      <details><summary><span class="lvl p">Pleno</span><span>Qual a diferença entre task role e task execution role no ECS?</span></summary>
+        <div class="a"><p>A task role é usada pelo código da aplicação para chamar serviços da AWS, como SQS, S3 e Secrets Manager. A task execution role é usada pelo agente do ECS e do Fargate para tarefas de infraestrutura: puxar a imagem do ECR, enviar logs ao CloudWatch e, quando configurado, injetar segredos como variáveis de ambiente na inicialização. Separar as duas segue o privilégio mínimo: a aplicação não precisa de permissão no ECR, e o agente não precisa ler a fila do PIX.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-03-10">
+      <details><summary><span class="lvl p">Pleno</span><span>Sua aplicação está em subnet privada e a conta de NAT Gateway está alta. O que você investiga e muda?</span></summary>
+        <div class="a"><p>O NAT cobra por hora e por GB processado, então o primeiro passo é descobrir qual tráfego passa por ele, por exemplo com VPC Flow Logs. Normalmente boa parte é tráfego para serviços da AWS: S3 e DynamoDB têm gateway endpoints sem custo por hora, e ECR, SQS, Secrets Manager, CloudWatch e outros têm interface endpoints. Com os endpoints, esse tráfego deixa de passar pelo NAT e ainda fica mais seguro. Também vale checar tráfego entre AZs e downloads repetidos de dependências no build.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-03-11">
+      <details><summary><span class="lvl p">Pleno</span><span>RDS Multi-AZ e réplica de leitura servem para a mesma coisa?</span></summary>
+        <div class="a"><p>Não. Multi-AZ é sobre disponibilidade: mantém uma cópia em outra zona e faz failover automático se a principal falhar, sem você mudar a string de conexão. Réplica de leitura é sobre escalabilidade de leitura: recebe dados de forma assíncrona e atende consultas, como relatórios e extrato, tirando carga da instância principal. Por ser assíncrona, a réplica pode estar alguns instantes atrasada, então leitura que precisa do dado recém-gravado (saldo logo após a transferência) deve ir para a instância de escrita.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-03-12">
+      <details><summary><span class="lvl p">Pleno</span><span>Desenhe uma arquitetura altamente disponível para uma API de transferências na AWS.</span></summary>
+        <div class="a"><p>Uma VPC com subnets públicas e privadas em pelo menos duas AZs. Um Application Load Balancer com certificado TLS nas subnets públicas. Um serviço ECS Fargate com tasks espalhadas pelas AZs, com health check e auto scaling, nas subnets privadas. Aurora PostgreSQL com instância de escrita e réplica em outra zona. Segredos no Secrets Manager, chaves no KMS, eventos em SQS com DLQ, acesso aos serviços por VPC endpoints, logs e alarmes no CloudWatch e trilha no CloudTrail. Tudo criado por IaC. Para desastre regional, discuto RTO e RPO e escolho entre pilot light, warm standby ou ativo-ativo.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-03-13">
+      <details><summary><span class="lvl p">Pleno</span><span>Uma Lambda em Java tem cold start alto. O que você faria?</span></summary>
+        <div class="a"><p>Primeiro meço: duração da fase de init no log e quantos cold starts acontecem. Opções: ativar o SnapStart, que restaura um snapshot do ambiente já inicializado e não tem custo extra para runtimes Java; reduzir dependências e evitar frameworks pesados na inicialização; ajustar memória, que também aumenta CPU; e usar provisioned concurrency quando a latência for crítica e houver orçamento. Se a função fala com RDS, uso RDS Proxy para não esgotar conexões. E pergunto se aquilo não deveria ser um serviço em contêiner sempre ligado.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-03-14">
+      <details><summary><span class="lvl p">Pleno</span><span>ALB, NLB ou API Gateway: quando usar cada um?</span></summary>
+        <div class="a"><p>ALB trabalha na camada 7: roteia por caminho e host, faz health check HTTP e é o padrão para microsserviços HTTP em ECS ou EC2. NLB trabalha na camada 4: aguenta volume muito alto com baixa latência, oferece IP estático por AZ e preserva o IP de origem, útil quando um parceiro exige IP fixo. API Gateway é um produto de API: autenticação, throttling, chaves de API e planos de uso, e integração direta com Lambda; faz sentido para APIs expostas a terceiros com controle de consumo.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-03-15">
+      <details><summary><span class="lvl p">Pleno</span><span>Clientes reclamam de erro ao fazer PIX. Como você investiga usando a AWS?</span></summary>
+        <div class="a"><p>Começo pelas métricas do ALB: <code>HTTPCode_Target_5XX_Count</code> indica erro da aplicação; <code>HTTPCode_ELB_5XX_Count</code> com <code>HealthyHostCount</code> baixo indica tasks fora do ar. Vejo <code>TargetResponseTime</code> para timeouts. Depois uso Logs Insights para achar exceções e quando começaram, e rastreamento distribuído para ver se o gargalo é o banco ou um parceiro. Cruzo com o último deploy e com o CloudTrail. Se houve deploy, rollback primeiro e causa raiz depois. Por fim, crio ou ajusto o alarme que deveria ter avisado.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-03-16">
+      <details><summary><span class="lvl p">Pleno</span><span>Quais são os seis pilares do Well-Architected? Dê um exemplo de trade-off entre eles.</span></summary>
+        <div class="a"><p>Excelência operacional, segurança, confiabilidade, eficiência de performance, otimização de custos e sustentabilidade. Um trade-off clássico é confiabilidade contra custo: rodar ativo-ativo em duas regiões dá RTO perto de zero, mas quase dobra a conta e complica a consistência dos dados. Para o PIX pode valer; para um relatório interno, backup e restauração bastam. O ponto é decidir com base no impacto de negócio, não aplicar o máximo em tudo.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec tint" id="aulas"><div class="in">
+  <h2>Aulas de universidades para ir além</h2>
+  <p class="kicker">Material aberto de cursos universitários: notas de aula, slides e listas de exercícios. Os links levam ao site de cada instituição; nada aqui é cópia do conteúdo.</p>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Material</th><th>Instituição</th><th>Formato</th><th>O que estudar ali</th></tr></thead>
+    <tbody>
+      <tr><td><a href="https://www2.eecs.berkeley.edu/Pubs/TechRpts/2009/EECS-2009-28.html">Above the Clouds: A Berkeley View of Cloud Computing</a></td><td>UC Berkeley (relatório técnico UCB/EECS-2009-28)</td><td>PDF de artigo · 2009</td><td>Texto clássico que explica por que a nuvem mudou a economia da infraestrutura (elasticidade, pagar pelo uso); ajuda a justificar decisões de arquitetura na AWS numa entrevista.</td></tr>
+    </tbody>
+  </table></div>
+</div></section>
+
+<section class="sec" id="fontes"><div class="in">
+  <h2>Fontes para aprofundar</h2>
+  <ol class="src">
+    <li><a href="https://docs.aws.amazon.com/wellarchitected/latest/framework/definitions.html">AWS Well-Architected Framework: definições e pilares</a> <span>AWS, documentação oficial</span></li>
+    <li><a href="https://aws.amazon.com/compliance/shared-responsibility-model/">Shared Responsibility Model</a> <span>AWS, o que é seu e o que é da AWS</span></li>
+    <li><a href="https://docs.aws.amazon.com/IAM/latest/UserGuide/best-practices.html">Security best practices in IAM</a> <span>AWS, recomendações oficiais de IAM</span></li>
+    <li><a href="https://docs.aws.amazon.com/AmazonECS/latest/developerguide/task-iam-roles.html">Amazon ECS task IAM role</a> <span>AWS, task role e execution role</span></li>
+    <li><a href="https://docs.aws.amazon.com/vpc/latest/userguide/infrastructure-security.html">Infrastructure security in Amazon VPC</a> <span>AWS, comparação Security Group x NACL</span></li>
+    <li><a href="https://docs.aws.amazon.com/AmazonS3/latest/userguide/storage-class-intro.html">Amazon S3 storage classes</a> <span>AWS, classes de armazenamento e durabilidade</span></li>
+    <li><a href="https://docs.aws.amazon.com/lambda/latest/dg/snapstart.html">Improving startup performance with Lambda SnapStart</a> <span>AWS, cold start em Java</span></li>
+    <li><a href="https://aws.amazon.com/blogs/developer/announcing-end-of-support-for-aws-sdk-for-java-v1-x-on-december-31-2025">End-of-support do AWS SDK for Java v1.x</a> <span>AWS Developer Tools Blog</span></li>
+    <li><a href="https://docs.awspring.io/spring-cloud-aws/docs/3.4.0/reference/html/index.html">Spring Cloud AWS: documentação de referência</a> <span>awspring.io, SQS, Secrets Manager e Parameter Store</span></li>
+    <li><a href="https://docs.aws.amazon.com/aws-certification/latest/developer-associate-02/dva-02-in-scope-services.html">AWS Certified Developer – Associate (DVA-C02): serviços cobrados</a> <span>AWS Certification</span></li>
+  </ol>
+</div></section>
+</main>
+
+<nav class="pager" data-current="03"></nav>
+<footer class="foot">Trilha Backend Java · material de estudo. Confira versões e detalhes nas fontes oficiais.</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="trilha.js"></script>
+</body>
+</html>

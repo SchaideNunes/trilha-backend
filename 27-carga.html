@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sistemas sob carga</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="trilha.css">
+</head>
+<body data-mod="27">
+
+<header class="hero">
+  <nav class="line" data-current="27"><a href="index.html">← Trilha</a></nav>
+  <div class="in">
+    <h1>Sistemas sob carga: back pressure, rate limiting e cold start</h1>
+    <p class="lede">Sistemas de banco não caem no dia comum: caem no dia 5, na Black Friday, no pagamento do 13º. A diferença entre júnior e sênior é saber recusar trabalho cedo, segurar retries, isolar a dependência lenta e não deixar um deploy frio derrubar o resto.</p>
+    <div class="facts">
+      <div><b>~10 h</b><span>de estudo estimado</span></div>
+      <div><b>17</b><span>perguntas de entrevista</span></div>
+      <div><b>4 conceitos</b><span>da lista júnior → sênior</span></div>
+    </div>
+    <figure class="pic">
+      <div class="diagram"><div class="scroll">
+        <svg viewBox="0 0 900 340" role="img" aria-label="Gráfico qualitativo: com load shedding, as respostas úteis ficam no teto; sem, despencam quando a carga passa da capacidade">
+          <defs><marker id="a27-1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="s-arrow"/></marker></defs>
+          <path d="M80 290H860" class="s-line" marker-end="url(#a27-1)"/>
+          <path d="M80 290V30" class="s-line" marker-end="url(#a27-1)"/>
+          <text x="860" y="318" text-anchor="end" class="s-t">requisições chegando por segundo</text>
+          <text x="90" y="30" class="s-t">respostas úteis</text>
+          <text x="90" y="48" class="s-tm">(goodput)</text>
+          <path d="M440 290V40" class="s-line s-dash"/>
+          <text x="448" y="282" class="s-tm">capacidade</text>
+          <path d="M80 290L440 90L860 90" class="s-gline" stroke-width="5"/>
+          <path d="M440 90C520 95 580 180 640 240C700 285 760 288 860 289" class="s-rline" stroke-width="4"/>
+          <rect x="560" y="52" width="290" height="30" rx="8" class="s-hot"/>
+          <text x="705" y="72" text-anchor="middle" class="s-t s-ton" style="font-weight:700">Com load shedding: recusa o excesso</text>
+          <rect x="650" y="112" width="240" height="52" rx="8" class="s-warn"/>
+          <text x="770" y="134" text-anchor="middle" class="s-tc">Sem proteção: filas, timeouts</text>
+          <text x="770" y="154" text-anchor="middle" class="s-tc">e retries derrubam tudo</text>
+        </svg>
+      </div></div>
+      <figcaption>Desenho qualitativo, no espírito do artigo da Amazon Builders' Library sobre load shedding: passado o limite, um servidor sem proteção gasta tempo em pedidos que já vão dar timeout, e as respostas úteis caem para perto de zero.</figcaption>
+    </figure>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Seções"><div class="in scroll">
+  <a href="#porque">Por que importa</a>
+  <a href="#backpressure">Back pressure</a>
+  <a href="#shedding">Load shedding</a>
+  <a href="#ratelimit">Rate limiting</a>
+  <a href="#retries">Retries</a>
+  <a href="#breaker">Circuit breaker</a>
+  <a href="#coldstart">Cold start</a>
+  <a href="#exemplos">Exemplos práticos</a>
+  <a href="#armadilhas">Armadilhas</a>
+  <a href="#checklist">Checklist</a>
+  <a href="#perguntas">Perguntas</a>
+  <a href="#fontes">Fontes</a>
+</div></nav>
+
+<main>
+<section class="sec" id="porque"><div class="in">
+  <h2>Sob carga, o sistema que recusa cedo sobrevive</h2>
+  <p class="kicker">O básico de resiliência (timeouts, retries e circuit breaker com Resilience4j) está em <a href="14-microsservicos.html">APIs e microsserviços</a>; backpressure em código reativo está em <a href="17-reativo.html">Programação reativa</a>. Aqui o foco é o comportamento do sistema inteiro quando a carga passa do limite.</p>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Conceito</th><th>Resposta de júnior</th><th>Resposta de sênior</th></tr></thead>
+    <tbody>
+      <tr><th>Back pressure</th><td>"Coloca numa fila e processa depois."</td><td>Fila limitada; quando enche, o produtor desacelera ou recebe recusa. Fila infinita só adia a queda e aumenta a latência.</td></tr>
+      <tr><th>Circuit breaker</th><td>"Abre quando dá erro."</td><td>Define janela, limiar de falha e de lentidão, half-open com poucas chamadas de teste, fallback seguro, e combina com timeout, bulkhead e retry com orçamento.</td></tr>
+      <tr><th>Rate limiting</th><td>"Limita a 100 por segundo."</td><td>Escolhe o algoritmo pelo comportamento desejado (rajada ou fluxo constante), por chave (cliente, conta, IP), em camadas, distribuído com operação atômica, e devolve 429 com Retry-After.</td></tr>
+      <tr><th>Cold start</th><td>"A primeira requisição é lenta mesmo."</td><td>Sabe que JIT, carga de classes, pools e caches frios somam segundos; usa readiness, aquecimento, rampa de tráfego, AOT cache do JDK, SnapStart ou native image conforme o caso.</td></tr>
+    </tbody>
+  </table></div>
+  <div class="split">
+    <div>
+      <div class="box analogy"><span class="tag">Analogia</span><p>Um restaurante lotado na hora do almoço. O bom gerente para de aceitar mesas quando a cozinha não dá conta (load shedding), limita quantos pedidos cada mesa faz por vez (rate limiting), para de pedir o prato do fornecedor que não entrega (circuit breaker) e não abre a casa com a chapa fria e todo mundo de uma vez (cold start).</p></div>
+    </div>
+    <div>
+      <div class="box tip"><span class="tag">Na entrevista</span><p>Diga sempre <b>onde</b> cada proteção fica (gateway, serviço, cliente HTTP, consumidor de fila) e <b>o que acontece com o pedido recusado</b>: o cliente recebe 429 ou 503, tenta depois, ou a mensagem vai para a DLQ.</p></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec" id="backpressure"><div class="in">
+  <h2>Back pressure: o consumidor lento precisa conseguir dizer "mais devagar"</h2>
+  <p>Back pressure é qualquer mecanismo pelo qual quem recebe trabalho sinaliza a quem envia que não aguenta mais. Sem ele, o trabalho se acumula em algum lugar (memória, fila, conexões) até alguém cair.</p>
+  <figure class="diagram"><div class="scroll">
+    <svg viewBox="0 0 900 250" role="img" aria-label="Produtor rápido, fila limitada e consumidor lento, com o sinal de volta pedindo menos">
+      <defs>
+        <marker id="a27-2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="s-arrow"/></marker>
+        <marker id="a27-3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="s-garrow"/></marker>
+      </defs>
+      <rect x="20" y="70" width="170" height="80" rx="12" class="s-box"/>
+      <text x="105" y="104" text-anchor="middle" class="s-tb">Produtor</text>
+      <text x="105" y="126" text-anchor="middle" class="s-tm">1.000 PIX/s</text>
+      <path d="M190 110H272" class="s-line" marker-end="url(#a27-2)"/>
+      <rect x="280" y="80" width="330" height="60" rx="10" class="s-mist"/>
+      <rect x="290" y="90" width="38" height="40" rx="5" class="s-hot"/>
+      <rect x="334" y="90" width="38" height="40" rx="5" class="s-hot"/>
+      <rect x="378" y="90" width="38" height="40" rx="5" class="s-hot"/>
+      <rect x="422" y="90" width="38" height="40" rx="5" class="s-hot"/>
+      <rect x="466" y="90" width="38" height="40" rx="5" class="s-hot"/>
+      <rect x="510" y="90" width="38" height="40" rx="5" class="s-box s-dash"/>
+      <rect x="554" y="90" width="38" height="40" rx="5" class="s-box s-dash"/>
+      <text x="445" y="166" text-anchor="middle" class="s-t">fila com limite (capacidade 7)</text>
+      <path d="M610 110H692" class="s-line" marker-end="url(#a27-2)"/>
+      <rect x="700" y="70" width="180" height="80" rx="12" class="s-box"/>
+      <text x="790" y="104" text-anchor="middle" class="s-tb">Consumidor</text>
+      <text x="790" y="126" text-anchor="middle" class="s-tm">400 PIX/s</text>
+      <path d="M790 150C790 220 105 220 105 158" class="s-gline s-dash" marker-end="url(#a27-3)"/>
+      <text x="445" y="232" text-anchor="middle" class="s-t" style="fill:var(--green-ink);font-weight:700">sinal de volta: fila cheia, desacelere ou receba recusa</text>
+    </svg>
+  </div><figcaption>Quando a fila enche, a escolha é explícita: bloquear o produtor, recusar (429/503) ou descartar com critério. O que não pode é crescer sem limite.</figcaption></figure>
+  <dl class="terms">
+    <dt>Fila limitada</dt><dd>Toda fila em memória (pool de threads, buffer de canal) precisa de capacidade máxima. O Google SRE book sugere filas pequenas em relação ao pool de threads (cerca de metade) para tráfego estável, para recusar cedo.</dd>
+    <dt>Reactive Streams</dt><dd>Padrão em que o assinante pede ao publicador quantos itens consegue receber (<code>request(n)</code>). O JDK tem as mesmas interfaces desde o Java 9 em <code>java.util.concurrent.Flow</code>; Reactor e WebFlux implementam o padrão.</dd>
+    <dt>Kafka e consumer lag</dt><dd>No Kafka, o consumidor puxa no ritmo dele: o back pressure é natural e aparece como lag (mensagens publicadas e ainda não consumidas). Lag crescendo sem parar é o alarme de que o consumidor não dá conta.</dd>
+    <dt>TCP</dt><dd>A janela de recepção do TCP é back pressure na rede: o receptor anuncia quanto cabe no buffer e o emissor respeita.</dd>
+    <dt>Backlog insuperável</dt><dd>A Amazon Builders' Library tem um artigo inteiro sobre filas que acumulam tanto que, mesmo depois da causa resolvida, levam horas para esvaziar, processando mensagens que já não valem nada. Defesas: limites, prioridade, descartar o que expirou e processar o mais novo primeiro quando faz sentido.</dd>
+  </dl>
+  <div class="box warn"><span class="tag">Fila infinita é bug</span><p><code>Executors.newFixedThreadPool(n)</code> usa uma <code>LinkedBlockingQueue</code> sem limite. Sob carga, a fila cresce até estourar memória e cada tarefa espera minutos. Para serviço de produção, crie o <code>ThreadPoolExecutor</code> com fila limitada e uma política de rejeição.</p></div>
+</div></section>
+
+<section class="sec" id="shedding"><div class="in">
+  <h2>Load shedding: recusar parte para atender o resto</h2>
+  <p>Quando o servidor se aproxima do limite, ele passa a recusar o excesso rapidamente (503 ou 429) e usa a capacidade que sobra para responder bem quem entrou. A Amazon chama a métrica importante de <em>goodput</em>: respostas úteis, entregues dentro do prazo. Sem shedding, o servidor aceita tudo, todos ficam lentos, os clientes dão timeout e repetem, e o goodput despenca.</p>
+  <div class="split">
+    <div>
+      <h3 style="margin-top:0">Como decidir o que recusar</h3>
+      <ul>
+        <li><b>Por prioridade:</b> a Stripe descreve um shedder que reserva capacidade para requisições críticas e recusa as não críticas primeiro. Num banco: autorizar PIX antes de gerar extrato em PDF.</li>
+        <li><b>Por prazo:</b> se o cliente já desistiu (deadline vencido), não processe. Propagar deadlines entre serviços ajuda.</li>
+        <li><b>Por justiça entre clientes:</b> um cliente que sozinho gera a sobrecarga deve ser limitado antes dos outros.</li>
+        <li><b>LIFO em vez de FIFO</b> na fila interna, quando sobrecarregado: o pedido mais novo ainda tem cliente esperando; o mais velho provavelmente não.</li>
+      </ul>
+    </div>
+    <div>
+      <div class="box note"><span class="tag">Anote no caderno</span><ul>
+        <li>Goodput, não throughput: o que importa é resposta útil no prazo.</li>
+        <li>Recusar rápido é mais barato que aceitar e dar timeout.</li>
+        <li>Teste de sobrecarga: se a disponibilidade cai a zero quando a carga passa do limite, falta shedding.</li>
+        <li>Degradação graciosa: fazer menos por pedido (resultado do cache, sem recomendação) antes de recusar.</li>
+      </ul></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec" id="ratelimit"><div class="in">
+  <h2>Rate limiting: escolha o algoritmo pelo comportamento que você quer</h2>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Algoritmo</th><th>Como funciona</th><th>Ponto forte</th><th>Ponto fraco</th></tr></thead>
+    <tbody>
+      <tr><th>Token bucket</th><td>Um balde enche N fichas por segundo até um máximo; cada pedido gasta uma ficha.</td><td>Permite rajadas até o tamanho do balde e mantém a média. É o que a Stripe usa.</td><td>Dois parâmetros para ajustar (taxa e tamanho).</td></tr>
+      <tr><th>Leaky bucket</th><td>Pedidos entram numa fila que escoa a uma taxa fixa.</td><td>Saída perfeitamente constante, boa para proteger quem vem depois.</td><td>Rajadas viram espera ou descarte.</td></tr>
+      <tr><th>Janela fixa</th><td>Contador por minuto (ou segundo) que zera na virada.</td><td>Simples e barato: um INCR com expiração.</td><td>Na virada da janela, o cliente pode fazer quase o dobro do limite.</td></tr>
+      <tr><th>Janela deslizante (log)</th><td>Guarda o horário de cada pedido e conta os da última janela.</td><td>Exato.</td><td>Memória proporcional ao número de pedidos.</td></tr>
+      <tr><th>Janela deslizante (contador)</th><td>Usa o contador da janela atual mais uma fração da anterior.</td><td>Quase exato com dois números por chave. A Cloudflare descreveu essa aproximação no seu rate limiting.</td><td>Supõe que a janela anterior foi uniforme.</td></tr>
+    </tbody>
+  </table></div>
+  <h3>Onde aplicar</h3>
+  <div class="layers">
+    <div class="dim"><b>Borda (CDN, WAF)</b><span>Por IP e por padrão de ataque. Tira lixo antes de chegar na sua rede.</span></div>
+    <div><b>API Gateway</b><span>Por cliente ou chave de API, plano contratado, rota. O API Gateway da AWS já tem throttling por conta, estágio e plano de uso.</span></div>
+    <div class="hot"><b>Serviço</b><span>Por regra de negócio: por conta, por chave PIX, por dispositivo. Exemplo: limite de tentativas de consulta ao DICT por usuário.</span></div>
+    <div><b>Cliente HTTP</b><span>Limita quanto o seu serviço chama um parceiro, para respeitar o contrato dele.</span></div>
+  </div>
+  <h3>Contrato com quem chama</h3>
+  <p>Ao recusar, responda <code>429 Too Many Requests</code> com <code>Retry-After</code>. Existe um rascunho da IETF, <em>RateLimit header fields for HTTP</em> (cabeçalhos <code>RateLimit</code> e <code>RateLimit-Policy</code>), ativo e ainda não publicado como RFC em dezembro de 2026. Muitas APIs usam versões antigas não padronizadas (<code>X-RateLimit-Remaining</code>); se for usar o rascunho, deixe claro que ele pode mudar.</p>
+  <div class="box analogy"><span class="tag">Analogia</span><p>Token bucket é o vale-transporte: você ganha um número de passes por dia e pode usar vários de uma vez, mas se gastar todos espera o próximo crédito. Leaky bucket é a catraca do metrô: passa uma pessoa por vez, no mesmo ritmo, não importa o tamanho da fila.</p></div>
+</div></section>
+
+<section class="sec" id="retries"><div class="in">
+  <h2>Retries mal feitos transformam uma lentidão em queda</h2>
+  <p>Retry é útil para falhas passageiras e perigoso em sobrecarga, porque multiplica a carga justamente no serviço que está sofrendo.</p>
+  <figure class="diagram"><div class="scroll">
+    <svg viewBox="0 0 900 230" role="img" aria-label="Três camadas, cada uma com até quatro tentativas, multiplicam as chamadas ao banco até sessenta e quatro">
+      <defs><marker id="a27-4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="s-arrow"/></marker></defs>
+      <rect x="20" y="80" width="130" height="70" rx="12" class="s-box"/><text x="85" y="112" text-anchor="middle" class="s-tb">App</text><text x="85" y="132" text-anchor="middle" class="s-tm">1 pedido</text>
+      <path d="M150 115H222" class="s-line" marker-end="url(#a27-4)"/><text x="186" y="100" text-anchor="middle" class="s-tm">×4</text>
+      <rect x="230" y="80" width="150" height="70" rx="12" class="s-box"/><text x="305" y="112" text-anchor="middle" class="s-tb">Gateway</text><text x="305" y="132" text-anchor="middle" class="s-tm">até 4</text>
+      <path d="M380 115H452" class="s-line" marker-end="url(#a27-4)"/><text x="416" y="100" text-anchor="middle" class="s-tm">×4</text>
+      <rect x="460" y="80" width="150" height="70" rx="12" class="s-box"/><text x="535" y="112" text-anchor="middle" class="s-tb">Serviço PIX</text><text x="535" y="132" text-anchor="middle" class="s-tm">até 16</text>
+      <path d="M610 115H682" class="s-line" marker-end="url(#a27-4)"/><text x="646" y="100" text-anchor="middle" class="s-tm">×4</text>
+      <rect x="690" y="70" width="190" height="90" rx="12" class="s-warn"/><text x="785" y="108" text-anchor="middle" class="s-tb">Banco</text><text x="785" y="132" text-anchor="middle" class="s-tc">até 64 chamadas</text>
+      <text x="450" y="200" text-anchor="middle" class="s-t">3 retries (4 tentativas) em cada uma de 3 camadas: 4 × 4 × 4 = 64</text>
+    </svg>
+  </div><figcaption>O exemplo é do Google SRE book. A Amazon Builders' Library dá outro: 5 camadas com 3 tentativas cada multiplicam a carga do banco por 243.</figcaption></figure>
+  <ul>
+    <li><b>Retry em um lugar só</b> da pilha, normalmente o mais perto de quem falhou ou o mais perto do usuário, nunca em todas as camadas.</li>
+    <li><b>Backoff exponencial com jitter:</b> espera cada vez maior e aleatória, para os clientes não repetirem todos no mesmo instante.</li>
+    <li><b>Orçamento de retries:</b> o SDK da AWS usa um token bucket para retries desde 2016; o Google sugere orçamento por servidor. Acabou o orçamento, para de repetir.</li>
+    <li><b>Não repita erro permanente</b> (400, 422, saldo insuficiente) nem operação não idempotente sem chave de idempotência (veja <a href="25-idempotencia.html">Idempotência</a>).</li>
+  </ul>
+</div></section>
+
+<section class="sec" id="breaker"><div class="in">
+  <h2>Circuit breaker: parar de chamar quem está falhando</h2>
+  <p>O padrão foi popularizado por Michael Nygard no livro <em>Release It!</em> e explicado por Martin Fowler. O disjuntor envolve a chamada remota; quando as falhas passam de um limite, ele abre e devolve erro na hora, sem chamar. Assim o serviço chamador não prende threads esperando, e o serviço doente ganha tempo para se recuperar.</p>
+  <figure class="diagram"><div class="scroll">
+    <svg viewBox="0 0 900 280" role="img" aria-label="Máquina de estados do circuit breaker: fechado, aberto e meio aberto">
+      <defs><marker id="a27-5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="s-arrow"/></marker></defs>
+      <rect x="40" y="95" width="200" height="90" rx="45" class="s-hot"/>
+      <text x="140" y="134" text-anchor="middle" class="s-tb s-ton">FECHADO</text>
+      <text x="140" y="156" text-anchor="middle" class="s-t s-ton">chamadas passam</text>
+      <rect x="350" y="95" width="200" height="90" rx="45" class="s-warn"/>
+      <text x="450" y="134" text-anchor="middle" class="s-tb">ABERTO</text>
+      <text x="450" y="156" text-anchor="middle" class="s-tc">falha na hora</text>
+      <rect x="660" y="95" width="200" height="90" rx="45" class="s-box"/>
+      <text x="760" y="134" text-anchor="middle" class="s-tb">MEIO ABERTO</text>
+      <text x="760" y="156" text-anchor="middle" class="s-tm">poucas chamadas teste</text>
+      <path d="M240 120H342" class="s-line" marker-end="url(#a27-5)"/>
+      <text x="291" y="76" text-anchor="middle" class="s-t">taxa de falha ou</text>
+      <text x="291" y="94" text-anchor="middle" class="s-t">de lentidão ≥ limite</text>
+      <path d="M550 120H652" class="s-line" marker-end="url(#a27-5)"/>
+      <text x="601" y="94" text-anchor="middle" class="s-t">tempo de espera</text>
+      <path d="M700 185C620 245 520 245 470 190" class="s-rline" marker-end="url(#a27-5)"/>
+      <text x="590" y="262" text-anchor="middle" class="s-tc">testes falharam: abre de novo</text>
+      <path d="M760 95C760 20 140 20 140 88" class="s-gline" marker-end="url(#a27-5)"/>
+      <text x="450" y="16" text-anchor="middle" class="s-t" style="fill:var(--green-ink);font-weight:700">testes deram certo: fecha</text>
+    </svg>
+  </div><figcaption>Estados do Resilience4j: CLOSED, OPEN e HALF_OPEN, mais três especiais (DISABLED, FORCED_OPEN e METRICS_ONLY) para operação manual e observação.</figcaption></figure>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Configuração do Resilience4j</th><th>Padrão</th><th>O que significa</th></tr></thead>
+    <tbody>
+      <tr><th><code>slidingWindowType</code></th><td>COUNT_BASED</td><td>Janela pelas últimas N chamadas; TIME_BASED usa os últimos N segundos.</td></tr>
+      <tr><th><code>slidingWindowSize</code></th><td>100</td><td>Tamanho da janela.</td></tr>
+      <tr><th><code>minimumNumberOfCalls</code></th><td>100</td><td>Mínimo de chamadas antes de calcular a taxa. Evita abrir com 1 erro em 2 chamadas.</td></tr>
+      <tr><th><code>failureRateThreshold</code></th><td>50%</td><td>Taxa de falha que abre o circuito.</td></tr>
+      <tr><th><code>slowCallDurationThreshold</code></th><td>60.000 ms</td><td>A partir de quanto uma chamada conta como lenta. O padrão é alto demais para quase todo serviço de banco.</td></tr>
+      <tr><th><code>slowCallRateThreshold</code></th><td>100%</td><td>Taxa de chamadas lentas que abre o circuito.</td></tr>
+      <tr><th><code>waitDurationInOpenState</code></th><td>60.000 ms</td><td>Quanto tempo fica aberto antes de testar.</td></tr>
+      <tr><th><code>permittedNumberOfCallsInHalfOpenState</code></th><td>10</td><td>Chamadas de teste no meio aberto.</td></tr>
+    </tbody>
+  </table></div>
+  <div class="box tip"><span class="tag">Breaker não anda sozinho</span><p>A ordem comum de decoração é: retry (com orçamento) por fora, circuit breaker, bulkhead (limite de chamadas simultâneas para aquela dependência) e timeout por dentro. Sem timeout, o breaker só percebe a lentidão quando já é tarde. Sem bulkhead, uma dependência lenta consome todas as threads e derruba endpoints que nem a usam.</p></div>
+  <div class="box warn"><span class="tag">Fallback perigoso</span><p>A Amazon Builders' Library desaconselha fallback que muda o comportamento sob falha (caminho pouco testado que aparece justamente na pior hora). Em antifraude, "na dúvida, aprova" é um fallback que custa dinheiro. Prefira falhar de forma explícita ou degradar para algo seguro, como colocar o PIX em análise.</p></div>
+</div></section>
+
+<section class="sec" id="coldstart"><div class="in">
+  <h2>Cold start: a instância nova é mais lenta e mais frágil</h2>
+  <p>Uma JVM recém-iniciada ainda está carregando e linkando classes, interpretando bytecode antes do JIT otimizar os métodos quentes, abrindo conexões do pool e com caches vazios. O Google SRE book lembra que tarefas recém-iniciadas são mais lentas por conexões e JIT, e que um cluster que acabou de subir com cache frio pode ser derrubado pela carga normal.</p>
+  <ol class="tl">
+    <li><div class="v">JVM<small>todos os ambientes</small></div><div><h4>Carga de classes e JIT</h4><p>Spring Boot sobe dezenas de milhares de classes; as primeiras requisições rodam código interpretado. Solução: aquecimento (chamadas sintéticas antes de receber tráfego) e readiness probe que só fica verde depois disso.</p></div></li>
+    <li class="hot"><div class="v">JDK 24–25<small>Project Leyden</small></div><div><h4>AOT cache</h4><p>JEP 483 (JDK 24) guarda classes já carregadas e linkadas num cache gerado numa execução de treino. JEP 514 (JDK 25) simplifica a criação com <code>-XX:AOTCacheOutput</code>. JEP 515 (JDK 25) guarda também perfis de métodos, para o JIT compilar já no início.</p></div></li>
+    <li><div class="v">Lambda<small>AWS</small></div><div><h4>SnapStart</h4><p>A AWS inicializa a função ao publicar a versão, tira um snapshot da microVM Firecracker e retoma dele nos cold starts. Suporta Java 11+, Python 3.12+ e .NET 8+. Cuidados: nada de gerar IDs únicos ou segredos na inicialização, e revalidar conexões abertas antes do snapshot.</p></div></li>
+    <li><div class="v">Native<small>GraalVM</small></div><div><h4>Native image</h4><p>Compila tudo antes (AOT completo): sobe em milissegundos e usa menos memória, ao custo de build lento, reflexão configurada e pico de desempenho às vezes menor que o do JIT.</p></div></li>
+    <li><div class="v">Plataforma<small>Kubernetes, LB</small></div><div><h4>Rampa de tráfego</h4><p>Readiness probe, <code>startupProbe</code> para apps lentos, e slow start no balanceador (o ALB da AWS tem modo de início lento por target group) para a instância nova receber tráfego aos poucos.</p></div></li>
+  </ol>
+  <div class="box note"><span class="tag">Anote no caderno</span><ul>
+    <li>Cold start = classes + JIT + pool de conexões + cache, tudo frio.</li>
+    <li>Instância só recebe tráfego quando readiness diz que está pronta.</li>
+    <li>JDK 24/25: AOT cache (JEPs 483, 514, 515). Lambda: SnapStart. Startup extremo: GraalVM native.</li>
+    <li>Deploy que troca todas as instâncias de uma vez esvazia o cache local de todas juntas.</li>
+  </ul></div>
+</div></section>
+
+<section class="sec tint" id="exemplos"><div class="in">
+  <h2>Exemplos práticos</h2>
+
+  <div class="example">
+    <h3>Exemplo 1: rate limiter distribuído com token bucket no Redis</h3>
+    <p>Limite de 20 iniciações de PIX por minuto por conta, com rajada de até 5.</p>
+    <ol class="steps">
+      <li><h4>Script Lua: lê, recarrega e gasta numa operação atômica</h4>
+        <div class="code"><div class="code-h"><span>Lua (Redis)</span><button type="button">Copiar</button></div><pre><code class="language-lua">-- KEYS[1] = balde da conta; ARGV = taxa por ms, capacidade, agora em ms
+local taxa, cap, agora = tonumber(ARGV[1]), tonumber(ARGV[2]), tonumber(ARGV[3])
+local b = redis.call('HMGET', KEYS[1], 'fichas', 'ts')
+local fichas = tonumber(b[1]) or cap
+local ts = tonumber(b[2]) or agora
+fichas = math.min(cap, fichas + (agora - ts) * taxa)   -- recarrega pelo tempo passado
+local ok = 0
+if fichas &gt;= 1 then fichas = fichas - 1; ok = 1 end
+redis.call('HSET', KEYS[1], 'fichas', fichas, 'ts', agora)
+redis.call('PEXPIRE', KEYS[1], 120000)
+return ok</code></pre></div>
+        <p class="small">Atomicidade vem de o Redis executar o script inteiro sem intercalar outros comandos. Em produção, prefira o relógio do próprio Redis (<code>TIME</code>) a mandar o horário do cliente.</p></li>
+      <li><h4>Chame no serviço e devolva 429 com Retry-After</h4>
+        <div class="code"><div class="code-h"><span>Java</span><button type="button">Copiar</button></div><pre><code class="language-java">@PostMapping("/pix")
+ResponseEntity&lt;?&gt; iniciar(@RequestBody PixRequest req, @AuthenticationPrincipal Cliente c) {
+    double taxaPorMs = 20.0 / 60_000;   // 20 por minuto
+    Long ok = redis.execute(tokenBucket, List.of("rl:pix:" + c.contaId()),
+        String.valueOf(taxaPorMs), "5", String.valueOf(System.currentTimeMillis()));
+    if (ok == null || ok == 0) {
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+            .header(HttpHeaders.RETRY_AFTER, "3")
+            .body(ProblemDetail.forStatusAndDetail(HttpStatus.TOO_MANY_REQUESTS,
+                "Muitas tentativas de PIX. Tente em alguns segundos."));
+    }
+    return ResponseEntity.accepted().body(pixService.iniciar(req));
+}</code></pre></div></li>
+      <li><h4>Decida o que acontece se o Redis cair</h4><p>Falhar aberto (deixa passar, com limite local por instância como reserva) ou fechado (recusa tudo). Para PIX, o comum é falhar aberto com limite local, porque o antifraude é outra camada; escreva a decisão.</p></li>
+    </ol>
+  </div>
+
+  <div class="example">
+    <h3>Exemplo 2: circuit breaker, bulkhead e timeout no antifraude</h3>
+    <ol class="steps">
+      <li><h4>Configure com números do seu serviço, não os padrões</h4>
+        <div class="code"><div class="code-h"><span>YAML</span><button type="button">Copiar</button></div><pre><code class="language-yaml">resilience4j:
+  circuitbreaker:
+    instances:
+      antifraude:
+        slidingWindowType: TIME_BASED
+        slidingWindowSize: 30            # últimos 30 segundos
+        minimumNumberOfCalls: 50
+        failureRateThreshold: 40
+        slowCallDurationThreshold: 800ms # p99 normal é 200 ms
+        slowCallRateThreshold: 50
+        waitDurationInOpenState: 10s
+        permittedNumberOfCallsInHalfOpenState: 5
+  bulkhead:
+    instances:
+      antifraude:
+        maxConcurrentCalls: 40           # não deixa o antifraude ocupar todas as threads
+  timelimiter:
+    instances:
+      antifraude:
+        timeoutDuration: 1s</code></pre></div></li>
+      <li><h4>Escolha um fallback seguro</h4>
+        <div class="code"><div class="code-h"><span>Java</span><button type="button">Copiar</button></div><pre><code class="language-java">@CircuitBreaker(name = "antifraude", fallbackMethod = "emAnalise")
+@Bulkhead(name = "antifraude")
+public Decisao avaliar(Pix pix) {
+    return antifraudeClient.avaliar(pix);
+}
+
+// Nunca "aprova na dúvida": manda para análise e avisa o cliente
+private Decisao emAnalise(Pix pix, Throwable causa) {
+    log.warn("antifraude indisponível, PIX {} em análise", pix.id(), causa);
+    return Decisao.EM_ANALISE;
+}</code></pre></div></li>
+      <li><h4>Monitore o estado do breaker</h4><p>O Resilience4j publica métricas pelo Micrometer; alerte quando o estado for OPEN e mostre no painel a taxa de chamadas recusadas pelo bulkhead.</p></li>
+    </ol>
+  </div>
+
+  <div class="example">
+    <h3>Exemplo 3: subir o serviço de PIX sem cold start em produção</h3>
+    <ol class="steps">
+      <li><h4>Gere o AOT cache no build (JDK 25)</h4>
+        <div class="code"><div class="code-h"><span>Bash</span><button type="button">Copiar</button></div><pre><code class="language-bash"># Execução de treino: roda a app com carga representativa e grava o cache
+java -XX:AOTCacheOutput=pix.aot -jar pix-service.jar --spring.profiles.active=treino
+
+# Em produção, a app sobe usando o cache
+java -XX:AOTCache=pix.aot -jar pix-service.jar</code></pre></div></li>
+      <li><h4>Aqueça antes de ficar pronto</h4><p>Um <code>ApplicationRunner</code> faz chamadas sintéticas aos endpoints principais e abre o pool de conexões; só depois o indicador de readiness do Actuator fica UP.</p></li>
+      <li><h4>Rampa no balanceador e deploy gradual</h4><p>Slow start no target group e rolling update com poucas instâncias por vez (veja <a href="15-containers.html">Docker e Kubernetes</a>), para nunca ter todas frias ao mesmo tempo.</p></li>
+    </ol>
+  </div>
+
+  <div class="example">
+    <h3>Exemplo 4: o plano para a Black Friday</h3>
+    <ol class="steps">
+      <li><h4>Teste de sobrecarga antes</h4><p>Leve o serviço a 2 vezes o pico esperado e observe o goodput. Se cair a zero depois do limite, falta shedding.</p></li>
+      <li><h4>Proteções em camadas</h4><p>Rate limit por conta no gateway, shedding por prioridade no serviço (autorização de PIX acima de extrato em PDF), breaker e bulkhead em cada dependência, retry só na borda com orçamento.</p></li>
+      <li><h4>Filas com limite e alarme de lag</h4><p>Consumidores de notificação podem atrasar minutos; os de liquidação não. Prioridade e limites diferentes para cada fila.</p></li>
+      <li><h4>Escala antes, não durante</h4><p>Escale antes do pico, aqueça instâncias e caches, congele deploys no dia.</p></li>
+    </ol>
+  </div>
+</div></section>
+
+<section class="sec" id="armadilhas"><div class="in">
+  <h2>Armadilhas que derrubam produção</h2>
+  <div class="box warn"><span class="tag">Retry em todas as camadas</span><p>Cada camada com 3 retries multiplica a carga exponencialmente sobre quem já está sofrendo. Retry em um ponto, com jitter e orçamento.</p></div>
+  <div class="box warn"><span class="tag">Thread pool com fila sem limite</span><p>A latência sobe para minutos e a memória acaba antes de qualquer erro aparecer. Fila limitada e política de rejeição explícita.</p></div>
+  <div class="box warn"><span class="tag">Breaker sem timeout</span><p>Com timeout padrão longo, as chamadas lentas prendem threads por muito tempo antes de contar como falha. Timeout primeiro, breaker depois.</p></div>
+  <div class="box warn"><span class="tag">Rate limit só no gateway</span><p>Chamadas internas (batch, outro serviço) entram por outro caminho e derrubam o serviço. Limites também na entrada do próprio serviço.</p></div>
+  <div class="box warn"><span class="tag">Readiness que só checa se a porta abriu</span><p>A instância recebe tráfego cheio com JIT frio, pool vazio e cache vazio. Readiness deve refletir que ela consegue atender.</p></div>
+  <div class="box warn"><span class="tag">Contador de rate limit não atômico</span><p>GET, compara e SET em três comandos deixa passar rajadas sob concorrência. Use INCR, ou um script Lua que faz tudo de uma vez.</p></div>
+</div></section>
+
+<section class="sec" id="checklist"><div class="in">
+  <h2>O que dominar antes da entrevista</h2>
+  <ul class="check">
+    <li>Explicar back pressure e por que fila infinita é bug.</li>
+    <li>Explicar goodput e load shedding por prioridade.</li>
+    <li>Comparar token bucket, leaky bucket e janelas fixa e deslizante.</li>
+    <li>Desenhar um rate limiter distribuído com Redis e dizer como fica atômico.</li>
+    <li>Responder 429 com Retry-After e saber que os cabeçalhos RateLimit ainda são rascunho da IETF.</li>
+    <li>Calcular a amplificação de retries em camadas.</li>
+    <li>Explicar backoff com jitter e orçamento de retries.</li>
+    <li>Desenhar os estados do circuit breaker e citar os parâmetros principais.</li>
+    <li>Explicar por que breaker precisa de timeout e bulkhead.</li>
+    <li>Listar as causas do cold start na JVM e quatro formas de reduzir.</li>
+    <li>Explicar AOT cache (JEPs 483, 514, 515) e Lambda SnapStart.</li>
+  </ul>
+</div></section>
+
+<section class="sec tint" id="perguntas"><div class="in">
+  <h2>Perguntas para saber responder</h2>
+  <p class="kicker">Tente responder em voz alta antes de abrir. Marque "Sei responder" quando conseguir explicar sem olhar.</p>
+  <div class="qbar">
+    <div class="qmeter"><div class="track"><div class="fill"></div></div><p>0 de 17</p></div>
+    <button class="btn pri" id="q-random" type="button">Sortear uma pergunta</button>
+    <button class="btn" id="q-all" type="button">Abrir todas as respostas</button>
+    <button class="btn" id="q-reset" type="button">Zerar</button>
+  </div>
+  <div class="qlist">
+    <div class="q" id="q-27-1"><details><summary><span class="lvl">Júnior</span><span>O que é back pressure?</span></summary>
+      <div class="a"><p>É o mecanismo pelo qual quem recebe trabalho avisa quem envia que não aguenta mais, para o produtor desacelerar ou receber recusa. Sem isso, o excesso se acumula em filas e memória até alguém cair. Exemplos: Reactive Streams com <code>request(n)</code>, fila limitada que bloqueia ou recusa quando enche, o consumidor de Kafka que puxa no próprio ritmo e a janela do TCP.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-27-2"><details><summary><span class="lvl">Júnior</span><span>Para que serve rate limiting e o que o servidor responde ao limitar?</span></summary>
+      <div class="a"><p>Para proteger o serviço de abuso e de sobrecarga e garantir uso justo entre clientes. Ao limitar, o servidor responde <code>429 Too Many Requests</code>, de preferência com <code>Retry-After</code> dizendo quando tentar de novo e um corpo explicando o motivo. O limite pode ser por IP, por cliente, por conta ou por operação.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-27-3"><details><summary><span class="lvl">Júnior</span><span>Quais são os estados de um circuit breaker?</span></summary>
+      <div class="a"><p>Fechado: as chamadas passam e o breaker conta falhas. Aberto: depois que a taxa de falha ou de lentidão passa do limite, as chamadas falham na hora, sem chegar à dependência. Meio aberto: depois de um tempo, deixa passar algumas chamadas de teste; se derem certo, fecha, se falharem, abre de novo. O Resilience4j tem ainda estados especiais para desligar ou forçar abertura manualmente.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-27-4"><details><summary><span class="lvl">Júnior</span><span>Por que a primeira requisição depois de um deploy Java costuma ser lenta?</span></summary>
+      <div class="a"><p>Porque a JVM ainda está carregando e linkando classes, o código roda interpretado até o JIT compilar os métodos quentes, o pool de conexões ainda está abrindo e os caches estão vazios. É o cold start. Por isso a instância só deve receber tráfego quando a readiness probe disser que está pronta, de preferência depois de um aquecimento.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-27-5"><details><summary><span class="lvl">Júnior</span><span>Por que usar backoff com jitter em retries?</span></summary>
+      <div class="a"><p>Backoff exponencial espaça as tentativas para dar tempo do serviço se recuperar. Jitter adiciona aleatoriedade para os clientes não repetirem todos no mesmo instante: sem jitter, mil clientes que falharam juntos voltam juntos e criam picos sincronizados.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-27-6"><details><summary><span class="lvl p">Pleno</span><span>Compare token bucket e leaky bucket. Qual você usaria numa API de PIX?</span></summary>
+      <div class="a"><p>Token bucket acumula fichas até uma capacidade e cada pedido gasta uma: permite rajadas curtas mantendo a média, que combina com uso humano (a pessoa faz três PIX seguidos e depois para). Leaky bucket escoa a uma taxa fixa: suaviza a saída, bom para proteger um parceiro com contrato de vazão. Na API de PIX para clientes, token bucket por conta; para chamar um sistema externo com limite rígido, leaky bucket ou fila com taxa fixa.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-27-7"><details><summary><span class="lvl p">Pleno</span><span>Qual o problema da janela fixa e como a janela deslizante resolve?</span></summary>
+      <div class="a"><p>Na janela fixa, o contador zera na virada do minuto: um cliente pode fazer o limite inteiro no fim de um minuto e de novo no início do seguinte, quase o dobro em poucos segundos. A janela deslizante conta os pedidos dos últimos 60 segundos a partir de agora. A versão com log é exata mas guarda cada pedido; a versão com contador usa a janela atual mais uma fração da anterior, aproximação que a Cloudflare descreveu e que custa só dois números por chave.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-27-8"><details><summary><span class="lvl p">Pleno</span><span>Como implementar rate limiting distribuído com várias instâncias do serviço?</span></summary>
+      <div class="a"><p>O estado do limite fica num armazenamento compartilhado, normalmente Redis, e a verificação mais o desconto precisam ser atômicos: um <code>INCR</code> com expiração para janela fixa, ou um script Lua para token bucket, que o Redis executa sem intercalar comandos. Defino a chave (conta, cliente, rota), o que fazer se o Redis cair (falhar aberto com limite local por instância, ou fechado) e devolvo 429 com Retry-After. A Stripe descreve exatamente isso, com token bucket em Redis.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-27-9"><details><summary><span class="lvl p">Pleno</span><span>O que é load shedding e por que ele aumenta a disponibilidade?</span></summary>
+      <div class="a"><p>É recusar rapidamente o excesso de requisições quando o servidor se aproxima do limite, para atender bem as que entraram. Sem isso, o servidor aceita tudo, todas ficam lentas, os clientes dão timeout e repetem, e as respostas úteis no prazo (goodput) caem a quase zero. Com shedding, o goodput fica no teto. Bom shedding recusa primeiro o que é menos importante ou já passou do prazo.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-27-10"><details><summary><span class="lvl p">Pleno</span><span>Por que retries podem derrubar um sistema e como evitar?</span></summary>
+      <div class="a"><p>Porque multiplicam a carga justamente no serviço que está sobrecarregado, e em várias camadas a multiplicação é exponencial: 4 tentativas em 3 camadas dão até 64 chamadas ao banco. Evito com retry em um único ponto da pilha, backoff exponencial com jitter, orçamento de retries (token bucket, como faz o SDK da AWS), sem retry para erro permanente e com chave de idempotência para operações que mudam estado.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-27-11"><details><summary><span class="lvl p">Pleno</span><span>Por que circuit breaker precisa de timeout e bulkhead junto?</span></summary>
+      <div class="a"><p>Sem timeout curto, uma chamada lenta prende a thread pelo timeout padrão, que pode ser de dezenas de segundos, e o breaker só percebe tarde. Sem bulkhead, uma dependência lenta ocupa todas as threads do serviço e derruba endpoints que nem a usam. O timeout limita cada chamada, o bulkhead limita quantas podem estar em andamento para aquela dependência e o breaker para de chamar quando ela está claramente mal.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-27-12"><details><summary><span class="lvl p">Pleno</span><span>Quais parâmetros do circuit breaker você ajustaria e por quê?</span></summary>
+      <div class="a"><p>Tipo e tamanho da janela (por contagem ou por tempo), o mínimo de chamadas antes de avaliar (para não abrir com 1 erro em 2 chamadas), o limite de taxa de falha, o limite de lentidão e a duração considerada lenta, o tempo aberto e o número de chamadas no meio aberto. No Resilience4j, a duração lenta padrão é 60 segundos, alto demais para quase todo serviço de banco; ajusto com base no p99 real da dependência.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-27-13"><details><summary><span class="lvl p">Pleno</span><span>O antifraude caiu. Qual o fallback certo para um PIX?</span></summary>
+      <div class="a"><p>Não aprovar "na dúvida", porque o fallback que relaxa segurança vira caminho de fraude justamente quando o sistema está fraco. O comum é colocar a transação em análise ou recusar com mensagem clara, dependendo do valor e da regra do banco. A Amazon Builders' Library também alerta que fallbacks pouco testados costumam falhar na pior hora; o fallback precisa ser simples, seguro e exercitado em teste.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-27-14"><details><summary><span class="lvl p">Pleno</span><span>Como reduzir cold start de um serviço Spring Boot?</span></summary>
+      <div class="a"><p>No JDK 24 e 25, uso o AOT cache do Project Leyden: uma execução de treino gera o cache de classes carregadas e linkadas (JEP 483), simplificado com <code>-XX:AOTCacheOutput</code> (JEP 514), e com perfis de métodos para o JIT (JEP 515). Para Lambda, SnapStart. Para startup extremo, GraalVM native image, com o custo de build e reflexão. E, em qualquer caso: aquecimento antes da readiness, pool de conexões aberto no start e rampa de tráfego no balanceador.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-27-15"><details><summary><span class="lvl p">Pleno</span><span>O que é Lambda SnapStart e qual o cuidado ao usar?</span></summary>
+      <div class="a"><p>A AWS executa a inicialização da função ao publicar uma versão, tira um snapshot da microVM e, nos cold starts, retoma desse snapshot em vez de inicializar do zero; suporta Java 11+, Python 3.12+ e .NET 8+. Cuidados: tudo que foi gerado na inicialização é igual em todas as instâncias, então nada de gerar IDs únicos, segredos ou sementes aleatórias ali; conexões abertas antes do snapshot podem não sobreviver e precisam ser revalidadas.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-27-16"><details><summary><span class="lvl p">Pleno</span><span>Seu consumidor Kafka está com lag crescendo sem parar. O que você faz?</span></summary>
+      <div class="a"><p>Primeiro entendo se é pico passageiro ou se a vazão do consumidor ficou abaixo da produção. Olho o tempo por mensagem e a dependência mais lenta do processamento. Saídas: mais consumidores (até o número de partições), processar em lote, tirar chamadas síncronas lentas do caminho, e priorizar ou descartar mensagens que expiraram. Se o atraso não puder ser recuperado, aplico back pressure no produtor ou peço shedding na origem, em vez de deixar o backlog crescer por horas.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-27-17"><details><summary><span class="lvl p">Pleno</span><span>Como você prepararia o serviço de PIX para a Black Friday?</span></summary>
+      <div class="a"><p>Teste de sobrecarga a duas vezes o pico esperado, olhando goodput. Rate limit por conta no gateway e no serviço; shedding por prioridade (autorização acima de relatórios); timeout, bulkhead e breaker em cada dependência; retry só na borda com jitter e orçamento; filas com limite e alarme de lag. Escalo antes do pico, aqueço instâncias e caches, congelo deploys no dia e deixo painéis e alarmes prontos para quem estiver de plantão.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+  </div>
+</div></section>
+
+<section class="sec" id="fontes"><div class="in">
+  <h2>Fontes para aprofundar</h2>
+  <ol class="src">
+    <li><a href="https://aws.amazon.com/builders-library/using-load-shedding-to-avoid-overload">Using load shedding to avoid overload</a> <span>Amazon Builders' Library, David Yanacek: goodput e testes de sobrecarga</span></li>
+    <li><a href="https://builder.aws.com/content/3EumjoZascWd1oZiEgL8ORlv3qE/timeouts-retries-and-backoff-with-jitter">Timeouts, retries, and backoff with jitter</a> <span>Amazon Builders' Library: amplificação em camadas e orçamento de retries</span></li>
+    <li><a href="https://sre.google/sre-book/addressing-cascading-failures/">Addressing Cascading Failures</a> <span>Google SRE book: filas, shedding, retries e partida lenta</span></li>
+    <li><a href="https://stripe.com/blog/rate-limiters">Scaling your API with rate limiters</a> <span>Blog de engenharia da Stripe: quatro tipos de limitador, token bucket em Redis</span></li>
+    <li><a href="https://blog.cloudflare.com/counting-things-a-lot-of-different-things/">How we built rate limiting capable of scaling to millions of domains</a> <span>Blog da Cloudflare: janela deslizante aproximada</span></li>
+    <li><a href="https://datatracker.ietf.org/doc/draft-ietf-httpapi-ratelimit-headers/">RateLimit header fields for HTTP</a> <span>IETF, grupo HTTPAPI: rascunho ativo dos cabeçalhos RateLimit</span></li>
+    <li><a href="https://resilience4j.readme.io/docs/circuitbreaker">CircuitBreaker</a> <span>Documentação do Resilience4j: estados, janelas e valores padrão</span></li>
+    <li><a href="https://martinfowler.com/bliki/CircuitBreaker.html">CircuitBreaker</a> <span>Martin Fowler: o padrão de Release It!, de Michael Nygard</span></li>
+    <li><a href="https://www.reactive-streams.org/">Reactive Streams</a> <span>Especificação de streams assíncronos com back pressure e equivalência com java.util.concurrent.Flow</span></li>
+    <li><a href="https://openjdk.org/jeps/514">JEP 514: Ahead-of-Time Command-Line Ergonomics</a> <span>OpenJDK, JDK 25: criação simplificada do AOT cache</span></li>
+    <li><a href="https://openjdk.org/jeps/515">JEP 515: Ahead-of-Time Method Profiling</a> <span>OpenJDK, JDK 25: perfis de métodos no AOT cache</span></li>
+    <li><a href="https://docs.aws.amazon.com/lambda/latest/dg/snapstart.html">Improving startup performance with Lambda SnapStart</a> <span>Documentação da AWS: runtimes suportados e cuidados</span></li>
+  </ol>
+</div></section>
+</main>
+
+<nav class="pager" data-current="27"></nav>
+<footer class="foot">Trilha Backend Java · material de estudo. Confira versões e detalhes nas fontes oficiais.</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="trilha.js"></script>
+</body>
+</html>

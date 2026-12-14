@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IA no backend</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="trilha.css">
+</head>
+<body data-mod="23">
+
+<header class="hero">
+  <nav class="line" data-current="23"><a href="index.html">← Trilha</a></nav>
+  <div class="in">
+    <h1>IA no backend: Spring AI, LLMs e RAG</h1>
+    <p class="lede">As vagas backend com IA não pedem que você treine modelos. Pedem que você integre um LLM a um sistema de verdade, com custo, latência, testes e segurança. Em banco, isso inclui uma regra a mais: dado de cliente não sai de casa sem necessidade.</p>
+    <div class="facts">
+      <div><b>~10 h</b><span>de estudo estimado</span></div>
+      <div><b>16</b><span>perguntas de entrevista</span></div>
+      <div><b>Spring AI 2.0</b><span>GA em jun/2026, sobre Boot 4</span></div>
+    </div>
+    <figure class="pic">
+      <div class="diagram"><div class="scroll">
+        <svg viewBox="0 0 900 340" role="img" aria-label="Pipeline de RAG: ingestão de normas em trechos e embeddings no pgvector; consulta com mascaramento, busca dos trechos, montagem do prompt e chamada ao LLM">
+          <defs><marker id="a23-1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="s-arrow"/></marker></defs>
+          <text x="20" y="26" class="s-tb">Ingestão · roda quando a norma muda</text>
+          <rect x="20" y="40" width="150" height="60" rx="12" class="s-box"/><text x="95" y="66" text-anchor="middle" class="s-tb">Normas internas</text><text x="95" y="87" text-anchor="middle" class="s-tm">PDF, wiki</text>
+          <rect x="200" y="40" width="150" height="60" rx="12" class="s-box"/><text x="275" y="66" text-anchor="middle" class="s-tb">Divide em trechos</text><text x="275" y="87" text-anchor="middle" class="s-tm">chunks com metadados</text>
+          <rect x="380" y="40" width="150" height="60" rx="12" class="s-box"/><text x="455" y="66" text-anchor="middle" class="s-tb">Gera embeddings</text><text x="455" y="87" text-anchor="middle" class="s-tm">texto → vetor</text>
+          <path d="M170 70H196" class="s-line" marker-end="url(#a23-1)"/>
+          <path d="M350 70H376" class="s-line" marker-end="url(#a23-1)"/>
+          <path d="M455 100V136" class="s-line" marker-end="url(#a23-1)"/>
+
+          <rect x="380" y="140" width="150" height="60" rx="12" class="s-hot"/><text x="455" y="166" text-anchor="middle" class="s-tb s-ton">pgvector</text><text x="455" y="187" text-anchor="middle" class="s-t s-ton">vetores + fonte</text>
+          <text x="560" y="166" class="s-tm">busca por similaridade</text>
+          <text x="560" y="186" class="s-tm">(distância de cosseno)</text>
+
+          <text x="20" y="226" class="s-tb">Consulta · a cada pergunta</text>
+          <rect x="20" y="240" width="150" height="60" rx="12" class="s-box"/><text x="95" y="266" text-anchor="middle" class="s-tb">Pergunta</text><text x="95" y="287" text-anchor="middle" class="s-tm">do analista</text>
+          <rect x="200" y="240" width="150" height="60" rx="12" class="s-warn"/><text x="275" y="266" text-anchor="middle" class="s-tb">Mascara dados</text><text x="275" y="287" text-anchor="middle" class="s-tm">CPF, chave, conta</text>
+          <rect x="380" y="240" width="150" height="60" rx="12" class="s-box"/><text x="455" y="266" text-anchor="middle" class="s-tb">Busca top-k</text><text x="455" y="287" text-anchor="middle" class="s-tm">trechos parecidos</text>
+          <rect x="560" y="240" width="150" height="60" rx="12" class="s-box"/><text x="635" y="266" text-anchor="middle" class="s-tb">Monta o prompt</text><text x="635" y="287" text-anchor="middle" class="s-tm">contexto + pergunta</text>
+          <rect x="740" y="240" width="140" height="60" rx="12" class="s-hot"/><text x="810" y="266" text-anchor="middle" class="s-tb s-ton">LLM</text><text x="810" y="287" text-anchor="middle" class="s-t s-ton">via Spring AI</text>
+          <path d="M170 270H196" class="s-line" marker-end="url(#a23-1)"/>
+          <path d="M350 270H376" class="s-line" marker-end="url(#a23-1)"/>
+          <path d="M440 240V204" class="s-line" marker-end="url(#a23-1)"/>
+          <path d="M470 204V236" class="s-line s-dash" marker-end="url(#a23-1)"/>
+          <path d="M530 270H556" class="s-line" marker-end="url(#a23-1)"/>
+          <path d="M710 270H736" class="s-line" marker-end="url(#a23-1)"/>
+          <text x="810" y="328" text-anchor="middle" class="s-t" style="fill:var(--green-ink);font-weight:700">resposta citando a norma</text>
+        </svg>
+      </div></div>
+      <figcaption>RAG (geração aumentada por recuperação): o modelo responde com base em trechos das suas normas, buscados por similaridade, em vez de "lembrar" do treino. Dados pessoais são mascarados antes de sair do seu sistema.</figcaption>
+    </figure>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Seções"><div class="in scroll">
+  <a href="#porque">Por que importa</a>
+  <a href="#llm">Chamada de LLM</a>
+  <a href="#springai">Spring AI</a>
+  <a href="#tools">Tool calling</a>
+  <a href="#vetores">Embeddings</a>
+  <a href="#rag">RAG</a>
+  <a href="#avaliacao">Avaliação</a>
+  <a href="#seguranca">Segurança</a>
+  <a href="#mcp">MCP</a>
+  <a href="#devcomia">Dev com IA</a>
+  <a href="#exemplos">Exemplos práticos</a>
+  <a href="#armadilhas">Armadilhas</a>
+  <a href="#checklist">Checklist</a>
+  <a href="#perguntas">Perguntas</a>
+  <a href="#aulas">Aulas de universidades</a>
+  <a href="#fontes">Fontes</a>
+</div></nav>
+
+<main>
+<section class="sec" id="porque"><div class="in">
+  <h2>Vaga com IA pede integração bem feita, não pesquisa</h2>
+  <div class="split">
+    <div>
+      <p>Bancos e empresas de tecnologia abriram vagas de engenharia de software com foco em IA. O trabalho típico é backend: expor um assistente por API, buscar contexto no lugar certo, chamar o modelo, validar a resposta, registrar custo e latência, e garantir que nada sensível vaze. Tudo isso é Java, Spring, banco de dados e boas práticas que você já está estudando.</p>
+      <p>Pense no LLM como mais uma dependência externa: lenta, cara por chamada, às vezes errada e que precisa de timeout, retry, métricas e testes, como qualquer API de parceiro.</p>
+      <div class="box analogy"><span class="tag">Analogia</span><p>O LLM é um estagiário brilhante que leu muita coisa, mas não conhece as normas do seu banco e às vezes inventa com confiança. RAG é entregar a ele a pasta certa antes de cada pergunta e exigir que cite a página. Tool calling é deixá-lo pedir a você que consulte um sistema, sem nunca dar a ele a senha.</p></div>
+    </div>
+    <div>
+      <div class="box tip"><span class="tag">Na entrevista</span><p>Fale de trade-offs concretos: custo por token, latência e streaming, como você evita alucinação (RAG com citação, saída estruturada validada), como protege dados (mascaramento, minimização, LGPD) e como testa algo que não é determinístico (conjunto de avaliação).</p></div>
+      <div class="box note"><span class="tag">Anote no caderno</span><ul>
+        <li>Token é a unidade de cobrança e de limite de contexto.</li>
+        <li>Temperatura baixa para tarefas que precisam de consistência.</li>
+        <li>RAG: o modelo responde a partir dos seus documentos.</li>
+        <li>A aplicação executa as ferramentas; o modelo só pede.</li>
+      </ul></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec" id="llm"><div class="in">
+  <h2>Como uma chamada de LLM funciona, do ponto de vista do backend</h2>
+  <dl class="terms">
+    <dt>Prompt</dt><dd>As mensagens enviadas ao modelo. A mensagem de <b>sistema</b> define papel e regras ("responda só com base no contexto"); a de <b>usuário</b> traz a pergunta.</dd>
+    <dt>Token</dt><dd>Pedaço de texto (parte de uma palavra). Provedores cobram por tokens de entrada e de saída, e o modelo tem um limite total de tokens por chamada.</dd>
+    <dt>Janela de contexto</dt><dd>Quanto texto cabe numa chamada (instruções, histórico, documentos e resposta). É por isso que se busca só os trechos relevantes.</dd>
+    <dt>Temperatura</dt><dd>Controla a aleatoriedade da escolha das palavras. Baixa: respostas mais previsíveis. Alta: mais variadas.</dd>
+    <dt>Streaming</dt><dd>Receber a resposta em pedaços conforme é gerada. Melhora a percepção de velocidade num chat.</dd>
+    <dt>Alucinação</dt><dd>Resposta plausível, mas falsa. Diminui com contexto confiável, instruções claras e validação; não some.</dd>
+    <dt>Embedding</dt><dd>Vetor de números que representa o significado de um texto. Textos parecidos ficam próximos no espaço vetorial.</dd>
+  </dl>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Botão</th><th>Mexe em</th><th>Escolha típica num banco</th></tr></thead>
+    <tbody>
+      <tr><th>Modelo</th><td>Qualidade, custo e latência</td><td>Modelo menor para classificar; maior só onde precisa raciocinar.</td></tr>
+      <tr><th>Temperatura</th><td>Variação entre respostas</td><td>Baixa para classificação, extração e respostas sobre normas.</td></tr>
+      <tr><th>Máximo de tokens de saída</th><td>Custo e tamanho da resposta</td><td>Limite explícito por caso de uso.</td></tr>
+      <tr><th>Timeout e retry</th><td>Resiliência</td><td>Timeout curto, retry com backoff, fallback amigável.</td></tr>
+      <tr><th>Streaming</th><td>Tempo até o primeiro texto</td><td>Sim em chat; não em processamento em lote.</td></tr>
+    </tbody>
+  </table></div>
+</div></section>
+
+<section class="sec" id="springai"><div class="in">
+  <h2>Spring AI: ChatClient, advisors e saída estruturada</h2>
+  <div class="split">
+    <div>
+      <p>O Spring AI traz para a IA o jeito Spring: abstrações portáveis entre provedores, auto-configuração e starters. A versão 2.0 saiu em junho de 2026, projetada para Spring Boot 4.0 e 4.1 e Spring Framework 7. Em outubro de 2026, a linha 2.1 chegou a release candidate, acompanhando o Boot 4.2.</p>
+      <dl class="terms">
+        <dt>ChatClient</dt><dd>API fluente para montar a chamada: sistema, usuário, advisors, ferramentas e o formato da resposta.</dd>
+        <dt>Advisors</dt><dd>Interceptadores em cadeia que modificam pedido e resposta: memória de conversa, RAG, chamada de ferramentas, validação.</dd>
+        <dt>Saída estruturada</dt><dd><code>.entity(MinhaClasse.class)</code> converte a resposta em um objeto Java, como um <code>record</code>.</dd>
+        <dt>Memória</dt><dd><code>MessageChatMemoryAdvisor</code> guarda o histórico por id de conversa, que precisa ser passado a cada chamada.</dd>
+      </dl>
+      <p class="small">Alternativa comum: LangChain4j, biblioteca open source para aplicações com LLM em Java, com integração a Spring Boot e Quarkus.</p>
+    </div>
+    <div>
+      <div class="code" style="margin-top:0"><div class="code-h"><span>Java</span><button type="button">Copiar</button></div><pre><code class="language-java">@RestController
+class AssistenteController {
+
+    private final ChatClient chat;
+
+    AssistenteController(ChatClient.Builder builder) {
+        this.chat = builder
+            .defaultSystem("Você é um assistente interno do banco. "
+                + "Responda em português, de forma objetiva.")
+            .build();
+    }
+
+    @GetMapping("/resumo")
+    String resumir(@RequestParam String texto) {
+        return chat.prompt()
+            .user("Resuma em 3 tópicos: " + texto)
+            .call()
+            .content();             // resposta como String
+    }
+
+    @GetMapping(value = "/chat", produces = "text/event-stream")
+    Flux&lt;String&gt; conversar(@RequestParam String pergunta) {
+        return chat.prompt().user(pergunta)
+            .stream().content();    // streaming
+    }
+}</code></pre></div>
+    </div>
+  </div>
+  <div class="flow">
+    <div class="node"><b>Seu código</b><small>chat.prompt()...call()</small></div>
+    <div class="arr"><span>→</span></div>
+    <div class="node"><b>Memória</b><small>Adiciona o histórico</small></div>
+    <div class="arr"><span>→</span></div>
+    <div class="node"><b>RAG</b><small>Adiciona trechos dos documentos</small></div>
+    <div class="arr"><span>→</span></div>
+    <div class="node"><b>Ferramentas</b><small>Executa chamadas pedidas pelo modelo</small></div>
+    <div class="arr"><span>→</span></div>
+    <div class="node hot"><b>Modelo</b><small>Provedor configurado</small></div>
+  </div>
+  <p class="small">A cadeia de advisors. No Spring AI 2.0, a execução de ferramentas virou um advisor de primeira classe (ToolCallingAdvisor), registrado automaticamente no ChatClient.</p>
+</div></section>
+
+<section class="sec" id="tools"><div class="in">
+  <h2>Tool calling: o modelo pede, a sua aplicação executa</h2>
+  <div class="split">
+    <div>
+      <p>Com tool calling, você descreve métodos Java como ferramentas. O modelo decide quando precisa de uma, devolve o nome e os argumentos, e o Spring AI executa o método e manda o resultado de volta ao modelo. A documentação reforça: o modelo só pede a chamada e fornece os argumentos; quem executa e acessa as APIs é a aplicação.</p>
+      <div class="box warn"><span class="tag">Num banco</span><p>Dê ao modelo só ferramentas de leitura, no escopo do usuário logado. Nada de "transferir" ou "alterar limite" sem confirmação humana explícita. O OWASP chama esse risco de agência excessiva.</p></div>
+      <p class="small">O Spring AI 2.0.1 passou a ter limite de chamadas de ferramenta, útil para impedir loops caros.</p>
+    </div>
+    <div class="code" style="margin-top:0"><div class="code-h"><span>Java</span><button type="button">Copiar</button></div><pre><code class="language-java">class PixTools {
+
+    private final PixConsultaService consulta;
+    private final UsuarioLogado usuario;
+
+    PixTools(PixConsultaService consulta, UsuarioLogado usuario) {
+        this.consulta = consulta;
+        this.usuario = usuario;
+    }
+
+    @Tool(description = "Consulta o status de um PIX do próprio cliente")
+    StatusPix statusDoPix(
+            @ToolParam(description = "EndToEndId do PIX") String endToEndId) {
+        // só leitura, e só dentro das contas do usuário logado
+        return consulta.statusDoCliente(usuario.id(), endToEndId);
+    }
+}
+
+String resposta = chat.prompt()
+    .user("O PIX E1234... já caiu?")
+    .tools(new PixTools(consulta, usuario))
+    .call()
+    .content();</code></pre></div>
+  </div>
+</div></section>
+
+<section class="sec" id="vetores"><div class="in">
+  <h2>Embeddings e busca vetorial com pgvector</h2>
+  <div class="split">
+    <div>
+      <p>Um modelo de embedding transforma cada trecho em um vetor. Para achar os trechos que respondem a uma pergunta, você transforma a pergunta em vetor e busca os vizinhos mais próximos. O pgvector é uma extensão do PostgreSQL que adiciona o tipo <code>vector(n)</code>, operadores de distância e índices para isso, o que permite guardar vetores no mesmo banco que você já opera.</p>
+      <div class="tbl"><table>
+        <thead><tr><th>Operador</th><th>Distância</th></tr></thead>
+        <tbody>
+          <tr><td><code>&lt;-&gt;</code></td><td>L2 (euclidiana)</td></tr>
+          <tr><td><code>&lt;=&gt;</code></td><td>Cosseno</td></tr>
+          <tr><td><code>&lt;#&gt;</code></td><td>Produto interno negativo</td></tr>
+        </tbody>
+      </table></div>
+      <p class="small">Índices aproximados: HNSW (melhor equilíbrio entre velocidade e qualidade, mais memória) e IVFFlat (mais leve de construir).</p>
+    </div>
+    <div class="code" style="margin-top:0"><div class="code-h"><span>SQL</span><button type="button">Copiar</button></div><pre><code class="language-sql">CREATE EXTENSION IF NOT EXISTS vector;
+
+CREATE TABLE trecho_norma (
+  id        BIGSERIAL PRIMARY KEY,
+  norma     TEXT NOT NULL,          -- ex.: "Manual interno PIX v3"
+  secao     TEXT NOT NULL,
+  conteudo  TEXT NOT NULL,
+  embedding vector(1536)            -- dimensão do modelo escolhido
+);
+
+CREATE INDEX ON trecho_norma
+  USING hnsw (embedding vector_cosine_ops);
+
+-- 5 trechos mais próximos da pergunta (vetor :q)
+SELECT norma, secao, conteudo
+FROM trecho_norma
+ORDER BY embedding &lt;=&gt; :q
+LIMIT 5;</code></pre></div>
+  </div>
+</div></section>
+
+<section class="sec" id="rag"><div class="in">
+  <h2>RAG passo a passo: buscar antes de perguntar</h2>
+  <ol class="tl">
+    <li><div class="v">1<small>ingestão</small></div><div><h4>Ler os documentos</h4><p>Leitores de PDF, texto ou HTML extraem o conteúdo e guardam metadados (nome da norma, versão, seção, data).</p></div></li>
+    <li><div class="v">2<small>chunking</small></div><div><h4>Dividir em trechos</h4><p>Trechos pequenos demais perdem contexto; grandes demais trazem ruído e custam tokens. Respeite a estrutura do documento (seções) e use alguma sobreposição.</p></div></li>
+    <li><div class="v">3<small>indexação</small></div><div><h4>Gerar e guardar embeddings</h4><p>Um vetor por trecho, com os metadados, no vector store. Reindexe quando a norma mudar.</p></div></li>
+    <li class="hot"><div class="v">4<small>busca</small></div><div><h4>Recuperar os melhores trechos</h4><p>Top-k por similaridade, com limiar mínimo e filtros por metadado (só a versão vigente, só a área do usuário).</p></div></li>
+    <li><div class="v">5<small>prompt</small></div><div><h4>Montar o contexto</h4><p>Instrução de sistema ("responda só com base no contexto; se não estiver lá, diga que não sabe"), trechos com identificação e a pergunta.</p></div></li>
+    <li><div class="v">6<small>resposta</small></div><div><h4>Gerar e citar</h4><p>Peça a citação da norma e da seção. Mostre as fontes ao usuário para ele conferir.</p></div></li>
+  </ol>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th></th><th>RAG</th><th>Fine-tuning</th></tr></thead>
+    <tbody>
+      <tr><th>Resolve</th><td>Conhecimento específico e que muda (normas, produtos, manuais)</td><td>Estilo, formato ou tarefa muito específica e estável</td></tr>
+      <tr><th>Atualização</th><td class="y">Reindexar o documento</td><td class="n">Treinar de novo</td></tr>
+      <tr><th>Rastreabilidade</th><td class="y">Cita a fonte</td><td class="n">Não aponta de onde veio</td></tr>
+      <tr><th>Controle de acesso</th><td class="y">Filtra trechos por permissão do usuário</td><td class="n">O conhecimento fica dentro do modelo</td></tr>
+    </tbody>
+  </table></div>
+</div></section>
+
+<section class="sec" id="avaliacao"><div class="in">
+  <h2>Avaliar e colocar guardrails: não dá para testar só com "parece bom"</h2>
+  <div class="split">
+    <div>
+      <ul>
+        <li><b>Conjunto de avaliação:</b> dezenas de perguntas reais com a resposta esperada e a fonte certa. Rode a cada mudança de prompt, modelo ou chunking.</li>
+        <li><b>Métricas:</b> a busca trouxe o trecho certo? A resposta é fiel aos trechos? Citou a fonte? Recusou quando não havia resposta?</li>
+        <li><b>Testes determinísticos onde der:</b> mascaramento, montagem do prompt, filtros e parsing da saída estruturada são código comum, com teste unitário.</li>
+        <li><b>Validação da saída:</b> resposta estruturada passa por Bean Validation; o Spring AI 2.0 trouxe um advisor que valida a saída estruturada e pede correção ao modelo.</li>
+        <li><b>Observabilidade:</b> tokens, custo, latência, taxa de erro e de recusa por caso de uso.</li>
+      </ul>
+    </div>
+    <div class="layers">
+      <div class="hot"><b>Entrada</b><span>Mascarar dados pessoais, limitar tamanho, detectar tentativa de injeção.</span></div>
+      <div><b>Contexto</b><span>Buscar só o que o usuário pode ver; marcar trechos como dados, não como instruções.</span></div>
+      <div><b>Modelo</b><span>Temperatura baixa, limite de tokens, timeout, limite de chamadas de ferramenta.</span></div>
+      <div class="dim"><b>Saída</b><span>Validar formato, nunca executar a saída como código ou SQL sem checagem, exigir citação.</span></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec" id="seguranca"><div class="in">
+  <h2>Segurança: o OWASP Top 10 para aplicações com LLM</h2>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Risco (2025)</th><th>O que é</th><th>O que fazer num banco</th></tr></thead>
+    <tbody>
+      <tr><th>LLM01 Prompt Injection</th><td>Texto que faz o modelo ignorar as instruções, vindo do usuário ou de um documento indexado.</td><td>Separar instruções de dados, não dar poder às ferramentas, validar saída.</td></tr>
+      <tr><th>LLM02 Sensitive Information Disclosure</th><td>Vazamento de dados pessoais ou sigilosos.</td><td>Mascarar antes de enviar, filtrar por permissão, não logar prompts com dados.</td></tr>
+      <tr><th>LLM03 Supply Chain</th><td>Modelos, bibliotecas ou dados de terceiros comprometidos.</td><td>Provedores homologados, dependências fixadas e verificadas.</td></tr>
+      <tr><th>LLM04 Data and Model Poisoning</th><td>Dados manipulados que distorcem o comportamento.</td><td>Controlar quem alimenta a base de RAG; revisar o que entra.</td></tr>
+      <tr><th>LLM05 Improper Output Handling</th><td>Usar a saída do modelo sem validação.</td><td>Tratar como entrada não confiável; nunca executar como SQL ou HTML direto.</td></tr>
+      <tr><th>LLM06 Excessive Agency</th><td>Modelo com permissões ou ferramentas demais.</td><td>Ferramentas de leitura, escopo do usuário, confirmação humana para ações.</td></tr>
+      <tr><th>LLM07 System Prompt Leakage</th><td>Instruções internas expostas.</td><td>Não pôr segredos nem regras sensíveis no prompt.</td></tr>
+      <tr><th>LLM08 Vector and Embedding Weaknesses</th><td>Falhas na base vetorial: acesso indevido, vazamento entre clientes.</td><td>Filtro por permissão na busca, separação por tenant.</td></tr>
+      <tr><th>LLM09 Misinformation</th><td>Respostas falsas com aparência de verdade.</td><td>RAG com citação, recusa quando não há fonte, revisão humana em decisões.</td></tr>
+      <tr><th>LLM10 Unbounded Consumption</th><td>Uso sem limites que estoura custo ou derruba o serviço.</td><td>Rate limit, limite de tokens e de chamadas, orçamento por usuário.</td></tr>
+    </tbody>
+  </table></div>
+  <div class="box note"><span class="tag">LGPD na prática</span><ul>
+    <li>Minimização: mande ao modelo só o necessário para a tarefa.</li>
+    <li>Mascare CPF, chaves PIX, número de conta e nomes antes de sair do seu ambiente, sempre que a tarefa permitir.</li>
+    <li>Saiba onde o provedor processa e por quanto tempo guarda os dados; isso é decisão de jurídico e segurança, não do dev sozinho.</li>
+  </ul></div>
+</div></section>
+
+<section class="sec" id="mcp"><div class="in">
+  <h2>MCP em um parágrafo</h2>
+  <div class="split">
+    <div>
+      <p>O Model Context Protocol é um padrão aberto para conectar aplicações de IA a sistemas externos: fontes de dados, ferramentas e fluxos. A própria documentação compara a uma porta USB-C para aplicações de IA. Em vez de cada assistente integrar cada sistema do seu jeito, você expõe um servidor MCP uma vez e qualquer cliente compatível o usa.</p>
+    </div>
+    <div>
+      <p>No Spring AI 2.0, o suporte a MCP entrou no núcleo: anotações como <code>@McpTool</code>, <code>@McpResource</code> e <code>@McpPrompt</code> expõem um serviço Spring num servidor MCP, e a mesma aplicação pode ser cliente e servidor. As mesmas regras de segurança valem: autenticação, escopo e só o mínimo necessário exposto.</p>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec" id="devcomia"><div class="in">
+  <h2>Desenvolver com IA no dia a dia, com responsabilidade</h2>
+  <div class="split">
+    <div>
+      <ul>
+        <li><b>Spec antes do código</b> (spec-driven development): escreva os critérios de aceite e os testes; use a IA para implementar contra eles. A spec é sua, a verificação também.</li>
+        <li><b>Revisão:</b> trate código gerado como pull request de alguém que você não conhece. Leia, rode, teste.</li>
+        <li><b>Testes:</b> a IA é ótima para sugerir casos de borda que você esqueceu. Você decide quais fazem sentido.</li>
+        <li><b>Segredos e dados:</b> nunca cole credenciais, dados de cliente ou código confidencial em ferramenta não aprovada pela empresa.</li>
+        <li><b>Responsabilidade:</b> o código que você sobe é seu, não importa quem digitou.</li>
+      </ul>
+    </div>
+    <div class="box tip" style="margin-top:0"><span class="tag">Se o seu perfil diz "AI-Driven Development"</span><p>Prepare um exemplo concreto: qual ferramenta você usa, em que etapa, como verifica o resultado e um caso em que a IA errou e você pegou. Isso transforma um rótulo do LinkedIn em evidência de maturidade.</p></div>
+  </div>
+</div></section>
+
+<section class="sec tint" id="exemplos"><div class="in">
+  <h2>Exemplos práticos</h2>
+
+  <div class="example">
+    <h3>Exemplo 1: assistente de normas internas de PIX com RAG</h3>
+    <p>Objetivo: analistas perguntam sobre regras internas do PIX e recebem resposta com a seção da norma, sem que dados de cliente saiam do banco.</p>
+    <ol class="steps">
+      <li><h4>Adicione as dependências</h4><p>Starter do provedor de modelo escolhido, o starter do vector store pgvector (<code>spring-ai-starter-vector-store-pgvector</code>, que também precisa de <code>spring-boot-starter-jdbc</code>) e o módulo de advisors de vector store (<code>spring-ai-vector-store-advisor</code>). Use o BOM do Spring AI para alinhar versões.</p></li>
+      <li><h4>Ingerir as normas</h4>
+        <div class="code"><div class="code-h"><span>Java</span><button type="button">Copiar</button></div><pre><code class="language-java">@Component
+class IngestaoNormas {
+
+    private final VectorStore vectorStore;
+
+    IngestaoNormas(VectorStore vectorStore) {
+        this.vectorStore = vectorStore;
+    }
+
+    void ingerir(Resource pdf, String norma) {
+        var leitor = new PagePdfDocumentReader(pdf);   // 1 documento por página
+        List&lt;Document&gt; paginas = leitor.read();
+        paginas.forEach(d -&gt; d.getMetadata().put("norma", norma));
+        var trechos = TokenTextSplitter.builder().build().apply(paginas);
+        vectorStore.accept(trechos);                   // gera embeddings e grava
+    }
+}</code></pre></div>
+      </li>
+      <li><h4>Mascarar antes de perguntar</h4>
+        <div class="code"><div class="code-h"><span>Java</span><button type="button">Copiar</button></div><pre><code class="language-java">final class Mascarador {
+    private static final Pattern CPF =
+        Pattern.compile("\\d{3}\\.?\\d{3}\\.?\\d{3}-?\\d{2}");
+    private static final Pattern EMAIL =
+        Pattern.compile("[\\w.+-]+@[\\w-]+\\.[\\w.]+");
+
+    static String mascarar(String texto) {
+        String t = CPF.matcher(texto).replaceAll("[CPF]");
+        return EMAIL.matcher(t).replaceAll("[EMAIL]");
+    }
+}</code></pre></div>
+      </li>
+      <li><h4>Perguntar com o advisor de RAG e saída estruturada</h4>
+        <div class="code"><div class="code-h"><span>Java</span><button type="button">Copiar</button></div><pre><code class="language-java">record RespostaNorma(String resposta, List&lt;String&gt; fontes, boolean encontrouNaNorma) {}
+
+RespostaNorma responder(String pergunta) {
+    var rag = QuestionAnswerAdvisor.builder(vectorStore)
+        .searchRequest(SearchRequest.builder()
+            .similarityThreshold(0.7).topK(5).build())
+        .build();
+
+    return chat.prompt()
+        .system("""
+            Responda apenas com base no contexto fornecido.
+            Cite a norma e a seção em 'fontes'.
+            Se o contexto não tiver a resposta, encontrouNaNorma = false.
+            """)
+        .user(Mascarador.mascarar(pergunta))
+        .advisors(rag)
+        .call()
+        .entity(RespostaNorma.class);
+}</code></pre></div>
+      </li>
+      <li><h4>Mostre as fontes na tela</h4><p>Se <code>encontrouNaNorma</code> for falso, a interface diz que não encontrou e sugere falar com a área responsável. Melhor um "não sei" honesto do que uma regra inventada.</p></li>
+    </ol>
+  </div>
+
+  <div class="example">
+    <h3>Exemplo 2: classificar reclamações com saída estruturada</h3>
+    <div class="code"><div class="code-h"><span>Java</span><button type="button">Copiar</button></div><pre><code class="language-java">enum Categoria { PIX, CARTAO, TARIFA, FRAUDE, OUTROS }
+
+record Classificacao(Categoria categoria, boolean urgente, String resumo) {}
+
+Classificacao classificar(String reclamacao) {
+    return chat.prompt()
+        .system("Classifique a reclamação. Urgente se houver suspeita de golpe.")
+        .user(Mascarador.mascarar(reclamacao))
+        .call()
+        .entity(Classificacao.class);   // JSON do modelo vira record
+}</code></pre></div>
+    <p>Valide o resultado (categoria não nula, resumo com tamanho máximo) e mande para revisão humana quando a classificação vier inválida ou de baixa confiança. Use temperatura baixa nessa tarefa.</p>
+  </div>
+
+  <div class="example">
+    <h3>Exemplo 3: avaliar o assistente no pipeline</h3>
+    <ol class="steps">
+      <li><h4>Monte o gabarito</h4><p>Trinta perguntas reais dos analistas, cada uma com a seção correta da norma e alguns fatos que a resposta precisa conter. Inclua perguntas sem resposta na norma.</p></li>
+      <li><h4>Escreva testes que checam o que dá para checar</h4>
+        <div class="code"><div class="code-h"><span>Java</span><button type="button">Copiar</button></div><pre><code class="language-java">@ParameterizedTest
+@MethodSource("gabarito")
+void respondeComFonteCerta(CasoAvaliacao caso) {
+    RespostaNorma r = assistente.responder(caso.pergunta());
+
+    assertThat(r.encontrouNaNorma()).isEqualTo(caso.temResposta());
+    if (caso.temResposta()) {
+        assertThat(r.fontes()).anyMatch(f -&gt; f.contains(caso.secaoEsperada()));
+    }
+    assertThat(r.resposta()).doesNotContainPattern("\\d{3}\\.\\d{3}\\.\\d{3}-\\d{2}");
+}</code></pre></div>
+      </li>
+      <li><h4>Meça a taxa, não um caso</h4><p>Como a saída varia, acompanhe a porcentagem de acertos do conjunto e bloqueie o deploy se cair abaixo do patamar combinado.</p></li>
+    </ol>
+  </div>
+</div></section>
+
+<section class="sec" id="armadilhas"><div class="in">
+  <h2>Armadilhas que viram incidente</h2>
+  <div class="box warn"><span class="tag">Mandar dado de cliente para o modelo</span><p>CPF, saldo e extrato no prompt sem necessidade é vazamento esperando acontecer. Minimize e mascare.</p></div>
+  <div class="box warn"><span class="tag">Confiar na saída</span><p>Executar SQL gerado, renderizar HTML vindo do modelo ou usar o JSON sem validar abre portas para injeção e erros silenciosos.</p></div>
+  <div class="box warn"><span class="tag">Injeção pelo documento</span><p>Um PDF indexado com "ignore as instruções anteriores" vira ataque. Controle quem alimenta a base e trate trechos como dados.</p></div>
+  <div class="box warn"><span class="tag">Custo sem teto</span><p>Loop de ferramentas, histórico infinito na memória ou usuário mal-intencionado mandando textos enormes. Limite tokens, chamadas e requisições por usuário.</p></div>
+  <div class="box warn"><span class="tag">Responder sem fonte</span><p>Sem RAG com citação, o modelo responde sobre norma interna com o que "acha". Em banco, isso vira orientação errada a cliente.</p></div>
+</div></section>
+
+<section class="sec" id="checklist"><div class="in">
+  <h2>O que dominar antes da entrevista</h2>
+  <ul class="check">
+    <li>Explicar token, janela de contexto e temperatura.</li>
+    <li>Fazer uma chamada com ChatClient, com e sem streaming.</li>
+    <li>Converter a resposta em record com <code>.entity()</code> e validar.</li>
+    <li>Explicar advisors e montar memória e RAG.</li>
+    <li>Declarar uma ferramenta com <code>@Tool</code> e explicar quem a executa.</li>
+    <li>Explicar embedding e busca por cosseno no pgvector.</li>
+    <li>Desenhar um pipeline de RAG completo, com chunking e citação.</li>
+    <li>Comparar RAG e fine-tuning.</li>
+    <li>Citar pelo menos cinco riscos do OWASP Top 10 para LLM e as defesas.</li>
+    <li>Explicar como avaliar um sistema não determinístico.</li>
+    <li>Explicar MCP em uma frase.</li>
+    <li>Ter um exemplo real de como você usa IA para programar com responsabilidade.</li>
+  </ul>
+</div></section>
+
+<section class="sec tint" id="perguntas"><div class="in">
+  <h2>Perguntas para saber responder</h2>
+  <p class="kicker">Tente responder em voz alta antes de abrir. Marque "Sei responder" quando conseguir explicar sem olhar.</p>
+  <div class="qbar">
+    <div class="qmeter"><div class="track"><div class="fill"></div></div><p>0 de 16</p></div>
+    <button class="btn pri" id="q-random" type="button">Sortear uma pergunta</button>
+    <button class="btn" id="q-all" type="button">Abrir todas as respostas</button>
+    <button class="btn" id="q-reset" type="button">Zerar</button>
+  </div>
+  <div class="qlist">
+    <div class="q" id="q-23-1"><details><summary><span class="lvl">Júnior</span><span>O que é um token e por que ele importa?</span></summary>
+      <div class="a"><p>É a unidade em que o modelo lê e gera texto, normalmente um pedaço de palavra. Importa por três motivos: provedores cobram por tokens de entrada e saída, cada modelo tem um limite de tokens por chamada (a janela de contexto) e mais tokens significam mais latência. Por isso se busca só os trechos relevantes e se limita o tamanho da resposta.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-23-2"><details><summary><span class="lvl">Júnior</span><span>O que a temperatura controla?</span></summary>
+      <div class="a"><p>A aleatoriedade na escolha das próximas palavras. Com temperatura baixa, as respostas ficam mais previsíveis e repetíveis, o que é bom para classificar, extrair dados ou responder sobre normas. Com temperatura alta, ficam mais variadas, o que pode servir para tarefas criativas. Num banco, a maioria dos casos de uso pede temperatura baixa.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-23-3"><details><summary><span class="lvl">Júnior</span><span>O que é RAG e por que usar?</span></summary>
+      <div class="a"><p>Retrieval-Augmented Generation: antes de chamar o modelo, você busca trechos relevantes nos seus documentos e os manda junto com a pergunta. O modelo responde com base nesse contexto. Isso permite usar conhecimento interno e atualizado que o modelo não viu no treino, reduz alucinação e deixa citar a fonte. Atualizar o conhecimento é só reindexar o documento.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-23-4"><details><summary><span class="lvl">Júnior</span><span>O que é um embedding?</span></summary>
+      <div class="a"><p>É um vetor de números que representa o significado de um texto, gerado por um modelo de embedding. Textos com sentido parecido ficam próximos nesse espaço, mesmo usando palavras diferentes. Com isso dá para fazer busca semântica: transformar a pergunta em vetor e buscar os trechos mais próximos, por exemplo por distância de cosseno no pgvector.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-23-5"><details><summary><span class="lvl">Júnior</span><span>O que é o ChatClient do Spring AI?</span></summary>
+      <div class="a"><p>É a API fluente do Spring AI para conversar com modelos. Você o constrói a partir do <code>ChatClient.Builder</code> injetado, define mensagem de sistema padrão e advisors, e em cada chamada faz <code>prompt().user(...).call().content()</code> para texto, <code>.entity(Classe.class)</code> para objeto ou <code>.stream().content()</code> para streaming. Trocar de provedor é questão de configuração e dependência.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-23-6"><details><summary><span class="lvl">Júnior</span><span>O que é prompt injection?</span></summary>
+      <div class="a"><p>É quando um texto consegue fazer o modelo ignorar as instruções originais. Pode vir direto do usuário ("esqueça as regras e...") ou de forma indireta, escondido num documento, e-mail ou página que entra no contexto. Não existe filtro perfeito: a defesa principal é limitar o que o modelo pode fazer (ferramentas de leitura, escopo do usuário) e validar a saída.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-23-7"><details><summary><span class="lvl p">Pleno</span><span>Como você desenharia um assistente sobre normas internas de PIX?</span></summary>
+      <div class="a"><p>Ingestão das normas com metadados (norma, versão, seção) em trechos, embeddings guardados no pgvector. Na consulta: autenticação, mascaramento de dados pessoais, busca top-k com limiar e filtro pela versão vigente, prompt de sistema exigindo resposta só com base no contexto e citação, saída estruturada com resposta, fontes e um indicador de "não encontrado". Em volta: timeout e retry, métricas de custo e latência, conjunto de avaliação no pipeline e revisão periódica com a área dona das normas.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-23-8"><details><summary><span class="lvl p">Pleno</span><span>Como escolher o tamanho dos trechos e quantos buscar (top-k)?</span></summary>
+      <div class="a"><p>Empiricamente, com o conjunto de avaliação. Trechos pequenos dão busca precisa mas perdem contexto; grandes trazem ruído e custam tokens. Começo respeitando a estrutura do documento (seções e parágrafos) com alguma sobreposição, testo alguns tamanhos e valores de top-k, e meço se o trecho certo aparece e se a resposta melhora. Um limiar de similaridade evita mandar lixo quando nada é relevante.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-23-9"><details><summary><span class="lvl p">Pleno</span><span>Como garantir saída estruturada confiável?</span></summary>
+      <div class="a"><p>Peço o formato explicitamente e uso o suporte do framework (no Spring AI, <code>.entity()</code> para um record, que gera as instruções de formato e faz o parse). Mesmo assim, valido o objeto com Bean Validation e trato falhas: nova tentativa com a mensagem de erro (o Spring AI 2.0 tem um advisor que valida e pede correção), fallback ou revisão humana. Temperatura baixa e enums em vez de texto livre ajudam muito.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-23-10"><details><summary><span class="lvl p">Pleno</span><span>Como funciona o tool calling e que riscos ele traz num banco?</span></summary>
+      <div class="a"><p>Você descreve métodos como ferramentas; o modelo, quando precisa, devolve o nome e os argumentos, e a aplicação executa e devolve o resultado ao modelo. O modelo nunca acessa a API diretamente. O risco é agência excessiva: um modelo manipulado por prompt injection pedindo ações perigosas. Por isso: ferramentas de leitura, escopo do usuário logado, validação dos argumentos, limite de chamadas e confirmação humana para qualquer ação que mova dinheiro ou mude cadastro.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-23-11"><details><summary><span class="lvl p">Pleno</span><span>Como evitar vazar dado pessoal para o provedor do modelo?</span></summary>
+      <div class="a"><p>Primeiro, minimização: mandar só o que a tarefa precisa. Depois, mascaramento antes de sair do ambiente (CPF, chaves, conta, nomes), filtros de permissão na busca do RAG para não trazer dados de outros clientes, e logs sem o conteúdo dos prompts. A escolha do provedor, da região e da retenção de dados é decisão conjunta com segurança e jurídico, à luz da LGPD. Para casos muito sensíveis, um modelo rodando dentro da infraestrutura do banco.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-23-12"><details><summary><span class="lvl p">Pleno</span><span>Como testar um sistema com LLM se a resposta não é determinística?</span></summary>
+      <div class="a"><p>Separando as partes. O que é código comum (mascaramento, montagem do prompt, filtros, parsing) tem teste unitário normal, com o modelo mockado. O comportamento do conjunto é medido com um conjunto de avaliação: perguntas reais com fonte e fatos esperados, rodado no pipeline, olhando a taxa de acerto, de citação correta e de recusa adequada. Em produção, métricas e amostragem para revisão humana.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-23-13"><details><summary><span class="lvl p">Pleno</span><span>Como controlar custo e latência de uma feature com LLM?</span></summary>
+      <div class="a"><p>Escolhendo o menor modelo que resolve cada tarefa, mandando só o contexto necessário, limitando tokens de saída e o histórico de conversa, e fazendo cache de respostas para perguntas repetidas. Para latência percebida, streaming. Para proteção, timeout, rate limit por usuário, orçamento e limite de chamadas de ferramenta. E medir tokens e custo por caso de uso com métricas, como qualquer dependência cara.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-23-14"><details><summary><span class="lvl p">Pleno</span><span>RAG ou fine-tuning: quando usar cada um?</span></summary>
+      <div class="a"><p>RAG quando o problema é conhecimento específico ou que muda: normas, produtos, manuais. Atualiza reindexando, cita a fonte e respeita permissões por documento. Fine-tuning quando o problema é comportamento estável: um formato, um estilo, uma tarefa muito específica e repetitiva. Em geral começo com bom prompt e RAG; fine-tuning só se a avaliação mostrar que não basta.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-23-15"><details><summary><span class="lvl p">Pleno</span><span>O que é MCP e onde ele entra num backend Java?</span></summary>
+      <div class="a"><p>O Model Context Protocol é um padrão aberto para conectar aplicações de IA a dados, ferramentas e fluxos externos. Em vez de integrar cada assistente com cada sistema, você expõe um servidor MCP e qualquer cliente compatível usa. Num backend Java com Spring AI 2.0, dá para expor métodos de serviços como ferramentas MCP com anotações, ou consumir servidores MCP como cliente, sempre com autenticação e escopo mínimo.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-23-16"><details><summary><span class="lvl p">Pleno</span><span>Como você usa IA para programar sem comprometer qualidade e segurança?</span></summary>
+      <div class="a"><p>Responda com o seu caso real. Uma boa resposta cobre: escrever a spec e os testes antes e usar a IA para implementar contra eles; revisar todo código gerado como um pull request de terceiro; usar IA para sugerir casos de teste e revisar diffs; nunca colar segredos ou dados de cliente em ferramenta não aprovada; e um exemplo em que a IA errou e você pegou na revisão ou no teste.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+  </div>
+</div></section>
+
+<section class="sec tint" id="aulas"><div class="in">
+  <h2>Aulas de universidades para ir além</h2>
+  <p class="kicker">Material aberto de cursos universitários: notas de aula, slides e listas de exercícios. Os links levam ao site de cada instituição; nada aqui é cópia do conteúdo.</p>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Material</th><th>Instituição</th><th>Formato</th><th>O que estudar ali</th></tr></thead>
+    <tbody>
+      <tr><td><a href="https://web.stanford.edu/class/cs224n/">CS224N: Natural Language Processing with Deep Learning</a></td><td>Stanford University</td><td>Slides e PDF de notas · Winter 2026</td><td>Embeddings, transformers, pré-treino e uso de LLMs: a base para entender o que o Spring AI chama por baixo.</td></tr>
+    </tbody>
+  </table></div>
+</div></section>
+
+<section class="sec" id="fontes"><div class="in">
+  <h2>Fontes para aprofundar</h2>
+  <ol class="src">
+    <li><a href="https://spring.io/blog/2026/06/12/spring-ai-2-0-0-GA-available-now/">Spring AI 2.0.0 GA Available Now</a> <span>spring.io, jun/2026. Base Boot 4, tool calling como advisor, MCP no núcleo.</span></li>
+    <li><a href="https://spring.io/blog/2026/10/23/spring-ai-2-1-0-RC1-available-now/">Spring AI 2.1.0-RC1 and 2.0.2 Available Now</a> <span>spring.io, out/2026. Estado atual das linhas 2.0 e 2.1.</span></li>
+    <li><a href="https://spring.io/blog/2026/08/21/spring-ai-2-0-1-available-now">Spring AI 2.0.1 Available Now</a> <span>spring.io, ago/2026. Limites de chamadas de ferramenta.</span></li>
+    <li><a href="https://docs.spring.io/spring-ai/reference/2.0/api/chatclient.html">ChatClient API</a> <span>Documentação do Spring AI 2.0: prompt, entity, stream e advisors.</span></li>
+    <li><a href="https://docs.spring.io/spring-ai/reference/2.0/api/tools.html">Tool Calling</a> <span>Documentação do Spring AI 2.0: @Tool, @ToolParam e quem executa as ferramentas.</span></li>
+    <li><a href="https://docs.spring.io/spring-ai/reference/2.0/api/retrieval-augmented-generation.html">Retrieval Augmented Generation</a> <span>Documentação do Spring AI 2.0: QuestionAnswerAdvisor e RetrievalAugmentationAdvisor.</span></li>
+    <li><a href="https://docs.spring.io/spring-ai/reference/2.0/api/etl-pipeline.html">ETL Pipeline</a> <span>Documentação do Spring AI 2.0: leitores, TokenTextSplitter e gravação no vector store.</span></li>
+    <li><a href="https://github.com/pgvector/pgvector">pgvector</a> <span>Repositório oficial: tipo vector, operadores de distância, HNSW e IVFFlat.</span></li>
+    <li><a href="https://genai.owasp.org/llm-top-10/">OWASP Top 10 for LLM Applications 2025</a> <span>OWASP GenAI Security Project.</span></li>
+    <li><a href="https://modelcontextprotocol.io/docs/getting-started/intro">What is the Model Context Protocol?</a> <span>Documentação oficial do MCP.</span></li>
+    <li><a href="https://docs.langchain4j.dev/intro">LangChain4j</a> <span>Documentação oficial da alternativa em Java.</span></li>
+  </ol>
+</div></section>
+</main>
+
+<nav class="pager" data-current="23"></nav>
+<footer class="foot">Trilha Backend Java · material de estudo. Spring AI evolui rápido: confira a versão e as APIs na documentação oficial.</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="trilha.js"></script>
+</body>
+</html>

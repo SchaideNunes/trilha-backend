@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Java 17 a 25</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="trilha.css">
+</head>
+<body data-mod="01">
+
+<header class="hero">
+  <nav class="line" data-current="01"><a href="index.html">← Trilha</a></nav>
+  <div class="in">
+    <h1>Java 17 a 25: a linguagem que segura o banco de pé</h1>
+    <p class="lede">Core bancário, PIX, antifraude e crédito rodam em JVM. A vaga pede Java moderno: você precisa explicar como a JVM gerencia memória e threads, por que dinheiro não cabe em <code>double</code> e o que cada versão LTS mudou no código do dia a dia.</p>
+    <div class="facts">
+      <div><b>~12 h</b><span>de estudo estimado</span></div>
+      <div><b>16</b><span>perguntas de entrevista</span></div>
+      <div><b>17 · 21 · 25</b><span>versões LTS cobertas</span></div>
+      <div><b>Júnior → Pleno</b><span>nível coberto</span></div>
+    </div>
+    <figure class="pic">
+      <div class="diagram"><div class="scroll">
+        <svg viewBox="0 0 960 300" role="img" aria-label="Linha do tempo das versões do Java de 17 a 29, com as LTS 17, 21 e 25 destacadas e os principais recursos de cada uma">
+          <path d="M48 96H768" class="s-gline" style="stroke-width:5"/>
+          <path d="M768 96H912" class="s-line s-dash" style="stroke-width:3"/>
+          <!-- LTS -->
+          <g>
+            <circle cx="48" cy="96" r="15" class="s-hot"/><circle cx="48" cy="96" r="6" class="s-box" style="stroke:none"/>
+            <circle cx="336" cy="96" r="15" class="s-hot"/><circle cx="336" cy="96" r="6" class="s-box" style="stroke:none"/>
+            <circle cx="624" cy="96" r="15" class="s-hot"/><circle cx="624" cy="96" r="6" class="s-box" style="stroke:none"/>
+            <circle cx="912" cy="96" r="15" class="s-box s-dash"/>
+          </g>
+          <g class="s-tb" style="font-size:32px">
+            <text x="48" y="62" text-anchor="middle" class="s-tb" style="font-size:32px">17</text>
+            <text x="336" y="62" text-anchor="middle" class="s-tb" style="font-size:32px">21</text>
+            <text x="624" y="62" text-anchor="middle" class="s-tb" style="font-size:32px">25</text>
+            <text x="912" y="62" text-anchor="middle" class="s-tm" style="font-size:24px;font-weight:700">29</text>
+          </g>
+          <!-- não-LTS -->
+          <g>
+            <circle cx="120" cy="96" r="6" class="s-box"/><circle cx="192" cy="96" r="6" class="s-box"/><circle cx="264" cy="96" r="6" class="s-box"/>
+            <circle cx="408" cy="96" r="6" class="s-box"/><circle cx="480" cy="96" r="6" class="s-box"/><circle cx="552" cy="96" r="6" class="s-box"/>
+            <circle cx="696" cy="96" r="6" class="s-box"/><circle cx="768" cy="96" r="6" class="s-box"/><circle cx="840" cy="96" r="6" class="s-box s-dash"/>
+          </g>
+          <g>
+            <text x="120" y="76" text-anchor="middle" class="s-tm">18</text><text x="192" y="76" text-anchor="middle" class="s-tm">19</text><text x="264" y="76" text-anchor="middle" class="s-tm">20</text>
+            <text x="408" y="76" text-anchor="middle" class="s-tm">22</text><text x="480" y="76" text-anchor="middle" class="s-tm">23</text><text x="552" y="76" text-anchor="middle" class="s-tm">24</text>
+            <text x="696" y="76" text-anchor="middle" class="s-tm">26</text><text x="768" y="76" text-anchor="middle" class="s-tm">27</text><text x="840" y="76" text-anchor="middle" class="s-tm">28</text>
+          </g>
+          <g>
+            <text x="48" y="132" text-anchor="middle" class="s-tm">set 2021</text>
+            <text x="336" y="132" text-anchor="middle" class="s-tm">set 2023</text>
+            <text x="624" y="132" text-anchor="middle" class="s-tm">set 2025</text>
+            <text x="912" y="132" text-anchor="middle" class="s-tm">set 2027</text>
+          </g>
+          <!-- recursos -->
+          <g>
+            <text x="34" y="172" class="s-tb">Já está no 17</text>
+            <text x="34" y="198" class="s-t">records e text blocks</text>
+            <text x="34" y="222" class="s-t">switch como expressão</text>
+            <text x="34" y="246" class="s-t">instanceof com padrão</text>
+            <text x="34" y="270" class="s-t">sealed classes</text>
+          </g>
+          <g>
+            <text x="322" y="172" class="s-tb">Chega no 21</text>
+            <text x="322" y="198" class="s-t">virtual threads</text>
+            <text x="322" y="222" class="s-t">pattern matching no switch</text>
+            <text x="322" y="246" class="s-t">record patterns</text>
+            <text x="322" y="270" class="s-t">sequenced collections</text>
+          </g>
+          <g>
+            <text x="610" y="172" class="s-tb">Chega no 25</text>
+            <text x="610" y="198" class="s-t">scoped values</text>
+            <text x="610" y="222" class="s-t">código antes do super()</text>
+            <text x="610" y="246" class="s-t">void main() sem classe</text>
+            <text x="610" y="270" class="s-t">import module</text>
+          </g>
+        </svg>
+      </div></div>
+      <figcaption>As estações verdes são LTS (suporte longo), as que bancos usam em produção. Entre elas saem versões de seis meses: a 26 (mar/2026) trouxe HTTP/3 no HttpClient; a 27 (set/2026) tornou o G1 o coletor padrão em qualquer ambiente. A próxima LTS planejada é a 29, em set/2027.</figcaption>
+    </figure>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Seções"><div class="in scroll">
+  <a href="#porque">Por que importa</a>
+  <a href="#conceitos">Conceitos</a>
+  <a href="#concorrencia">Concorrência</a>
+  <a href="#versoes">17 → 21 → 25</a>
+  <a href="#exemplos">Exemplos práticos</a>
+  <a href="#armadilhas">Armadilhas</a>
+  <a href="#checklist">Checklist</a>
+  <a href="#perguntas">Perguntas</a>
+  <a href="#aulas">Aulas de universidades</a>
+  <a href="#fontes">Fontes</a>
+</div></nav>
+
+<main>
+<section class="sec" id="porque"><div class="in">
+  <h2>Banco não troca de Java todo semestre: troca de LTS em LTS</h2>
+  <div class="split">
+    <div>
+      <p>Desde 2017 o Java sai a cada seis meses, mas só algumas versões recebem <b>suporte de longo prazo (LTS)</b>: 8, 11, 17, 21 e 25. Bancos homologam uma LTS, rodam anos nela e migram em bloco. Por isso vagas falam em "Java 17~25": muito sistema ainda está no 17, a maioria nova nasce no 21, e o 25 é o destino das migrações agora.</p>
+      <p>Há também pressão de licença e suporte. Segundo o roadmap da Oracle, o suporte Premier do Oracle JDK 17 vai até set/2026, e updates do Oracle JDK 21 publicados depois de set/2026 passam para a licença OTN. Quem quer seguir com licença permissiva da Oracle vai para o 25. Muitos bancos usam distribuições OpenJDK (Temurin, Corretto, etc.), mas a migração para 21/25 está na pauta de quase todos.</p>
+      <div class="box analogy"><span class="tag">Analogia</span><p>Pense nas LTS como o "modelo do ano" homologado pela frota de uma transportadora. Sai versão nova do caminhão todo semestre, mas a frota só troca quando o modelo tem peça e assistência garantidas por anos. As versões intermediárias são os protótipos: dá para testar, não para rodar a operação.</p></div>
+    </div>
+    <div>
+      <div class="box tip"><span class="tag">Na entrevista</span><p>Ninguém vai pedir número de JEP. O entrevistador quer ouvir que você <b>sabe usar</b> records, sealed, pattern matching e virtual threads, entende <b>heap, stack e GC</b> o bastante para investigar um OutOfMemoryError, e trata dinheiro com <code>BigDecimal</code> sem pensar duas vezes.</p></div>
+      <div class="box note"><span class="tag">Anote no caderno</span><ul>
+        <li>LTS: 8, 11, 17 (2021), 21 (2023), 25 (2025). Próxima: 29 (set/2027).</li>
+        <li>Spring Boot 3 e 4 exigem no mínimo Java 17.</li>
+        <li>Recurso em <b>preview</b> precisa de <code>--enable-preview</code> e pode mudar: não vai para produção.</li>
+      </ul></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec" id="conceitos"><div class="in">
+  <h2>Os fundamentos que toda entrevista de backend cobra</h2>
+  <p class="kicker">Antes do Java moderno, a base: como o código roda, onde os objetos moram e quem limpa a memória.</p>
+
+  <h3>JDK, JRE e JVM: quem compila e quem executa</h3>
+  <div class="flow">
+    <div class="node"><b>Transferencia.java</b><small>Código-fonte que você escreve</small></div>
+    <div class="arr"><span>→</span><small>javac</small></div>
+    <div class="node"><b>Transferencia.class</b><small>Bytecode, igual em qualquer SO</small></div>
+    <div class="arr"><span>→</span><small>java</small></div>
+    <div class="node hot"><b>JVM</b><small>Class loader carrega, interpretador executa, JIT compila o código quente</small></div>
+    <div class="arr"><span>→</span></div>
+    <div class="node"><b>Código de máquina</b><small>x86 ou ARM, otimizado em tempo de execução</small></div>
+  </div>
+  <dl class="terms">
+    <dt>JVM</dt><dd>A máquina virtual que executa bytecode. Gerencia memória (heap), threads e o garbage collector. É por causa dela que o mesmo <code>.jar</code> roda em Linux, Windows ou num container ARM na AWS.</dd>
+    <dt>JRE</dt><dd>JVM + bibliotecas padrão: o necessário para <i>rodar</i>. Desde o Java 11 não existe mais download separado de JRE; você usa o JDK ou gera uma imagem enxuta com <code>jlink</code>.</dd>
+    <dt>JDK</dt><dd>JRE + ferramentas de desenvolvimento: <code>javac</code>, <code>jshell</code>, <code>jcmd</code>, <code>jfr</code>, <code>jlink</code>. É o que você instala.</dd>
+    <dt>JIT</dt><dd>Compilador Just-In-Time (C1 e C2 no HotSpot). Observa quais métodos são chamados muito e os compila para código nativo otimizado. Por isso a aplicação Java "aquece": as primeiras requisições são mais lentas.</dd>
+    <dt>Bytecode</dt><dd>Instruções intermediárias da JVM, geradas pelo <code>javac</code>. Kotlin e Scala também compilam para bytecode, por isso convivem na mesma JVM.</dd>
+  </dl>
+
+  <h3>Stack e heap: onde cada coisa mora</h3>
+  <div class="split">
+    <div>
+      <p>Cada thread tem a sua <b>stack</b>: uma pilha de frames, um por método em execução, com variáveis locais e referências. Ela é rápida, pequena e se limpa sozinha quando o método retorna. Estourou (recursão infinita)? <code>StackOverflowError</code>.</p>
+      <p>Os <b>objetos</b> moram no <b>heap</b>, compartilhado por todas as threads. A variável local guarda só a referência. O heap é dividido em gerações: objetos novos nascem na <i>young generation</i> (Eden); os que sobrevivem a algumas coletas são promovidos para a <i>old generation</i>. Encheu e o GC não consegue liberar? <code>OutOfMemoryError: Java heap space</code>.</p>
+      <div class="box analogy"><span class="tag">Analogia</span><p>A stack é o bloco de anotações do caixa: cada atendimento usa uma folha e ela vai para o lixo no fim. O heap é o arquivo central da agência: todos os caixas consultam as mesmas pastas, e alguém (o GC) passa recolhendo as que ninguém mais referencia.</p></div>
+    </div>
+    <figure class="diagram" style="margin-top:0"><div class="scroll">
+      <svg viewBox="0 0 900 290" role="img" aria-label="Stack da thread com frames transferir e main apontando para objetos Conta e BigDecimal no heap, dividido em young e old">
+        <defs><marker id="a01-1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="s-garrow"/></marker></defs>
+        <text x="30" y="26" class="s-tb">Stack da thread</text>
+        <rect x="30" y="40" width="280" height="232" rx="14" class="s-mist"/>
+        <rect x="50" y="60" width="240" height="132" rx="10" class="s-box"/>
+        <text x="66" y="88" class="s-tb">transferir(origem, valor)</text>
+        <text x="66" y="118" class="s-t">origem → referência</text>
+        <text x="66" y="144" class="s-t">valor → referência</text>
+        <text x="66" y="170" class="s-t">tentativas = 3 (int)</text>
+        <rect x="50" y="204" width="240" height="50" rx="10" class="s-box"/>
+        <text x="66" y="235" class="s-t">main(args)</text>
+        <text x="380" y="26" class="s-tb">Heap, compartilhado entre threads</text>
+        <rect x="380" y="40" width="490" height="232" rx="14" class="s-mist"/>
+        <rect x="400" y="60" width="210" height="192" rx="10" class="s-box"/>
+        <text x="414" y="86" class="s-tm">Young: Eden + Survivor</text>
+        <rect x="420" y="168" width="172" height="58" rx="10" class="s-hot"/>
+        <text x="506" y="202" text-anchor="middle" class="s-tb s-ton">BigDecimal 200.00</text>
+        <rect x="630" y="60" width="220" height="192" rx="10" class="s-box"/>
+        <text x="644" y="86" class="s-tm">Old: sobreviventes</text>
+        <rect x="650" y="112" width="180" height="58" rx="10" class="s-hot"/>
+        <text x="740" y="146" text-anchor="middle" class="s-tb s-ton">Conta 101</text>
+        <path d="M222 113C420 104 540 120 646 138" class="s-gline" marker-end="url(#a01-1)"/>
+        <path d="M206 139C300 150 340 194 416 196" class="s-gline" marker-end="url(#a01-1)"/>
+      </svg>
+    </div><figcaption>A stack guarda referências; os objetos vivem no heap. O objeto <code>Conta</code> existe há tempo e foi promovido para a old generation.</figcaption></figure>
+  </div>
+
+  <h3>Garbage collector: quem limpa o heap e quanto isso custa</h3>
+  <p>O GC encontra objetos que nenhuma referência alcança (a partir das "raízes": stacks, campos estáticos) e libera a memória. A maior parte dos objetos morre jovem, então coletar a young generation com frequência é barato. O custo aparece nas <b>pausas</b>: momentos em que a aplicação para, o que num PIX com SLA de segundos importa.</p>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Coletor</th><th>Para que serve</th><th>Situação atual</th></tr></thead>
+    <tbody>
+      <tr><th>G1</th><td>Equilíbrio entre vazão e pausa; divide o heap em regiões e coleta as mais "sujas" primeiro.</td><td>Padrão. Desde o JDK 27 é o padrão em qualquer ambiente, inclusive máquinas pequenas.</td></tr>
+      <tr><th>ZGC</th><td>Pausas de submilissegundo mesmo com heaps enormes; bom para APIs sensíveis a latência.</td><td>Geracional por padrão desde o JDK 23; o modo não geracional saiu no 24. Ative com <code>-XX:+UseZGC</code>.</td></tr>
+      <tr><th>Shenandoah</th><td>Baixa pausa, faz compactação concorrente.</td><td>Modo geracional virou recurso final no JDK 25.</td></tr>
+      <tr><th>Parallel</th><td>Máxima vazão em jobs batch, aceita pausas maiores.</td><td>Disponível, escolha explícita.</td></tr>
+      <tr><th>Serial</th><td>Uma thread só; containers minúsculos e ferramentas.</td><td>Disponível, escolha explícita.</td></tr>
+    </tbody>
+  </table></div>
+  <div class="box note"><span class="tag">Anote no caderno</span><ul>
+    <li>Memory leak em Java = objeto que <b>ainda é referenciado</b> sem precisar (cache estático sem limite, listener nunca removido, <code>ThreadLocal</code> esquecido).</li>
+    <li>Para investigar: <code>jcmd &lt;pid&gt; GC.heap_info</code>, heap dump (<code>jcmd &lt;pid&gt; GC.heap_dump</code>) e gravação com JFR.</li>
+    <li>Em container, a JVM respeita o limite de memória do cgroup; ajuste o heap com <code>-XX:MaxRAMPercentage</code>.</li>
+  </ul></div>
+
+  <h3>String, imutabilidade, equals e hashCode</h3>
+  <dl class="terms">
+    <dt>String imutável</dt><dd>Toda "alteração" cria um novo objeto. Isso permite cachear o hash, compartilhar strings no <i>string pool</i> e passá-las entre threads sem medo. Para montar texto em loop, use <code>StringBuilder</code>.</dd>
+    <dt>== versus equals</dt><dd><code>==</code> compara referências (é o mesmo objeto?); <code>equals</code> compara conteúdo. <code>Integer</code> entre -128 e 127 vem de cache, então <code>==</code> "funciona" por acaso em teste e falha com valores maiores em produção.</dd>
+    <dt>Contrato equals/hashCode</dt><dd>Se <code>a.equals(b)</code>, então <code>a.hashCode() == b.hashCode()</code>. Sobrescreveu um, sobrescreva o outro. Quebrar isso faz o objeto "sumir" dentro de um <code>HashSet</code> ou <code>HashMap</code>.</dd>
+    <dt>Classe imutável</dt><dd>Campos <code>final</code>, sem setters, cópia defensiva de coleções recebidas (<code>List.copyOf</code>). Records já dão quase tudo isso de graça. Objeto imutável é seguro em concorrência por definição.</dd>
+  </dl>
+
+  <h3>Collections: escolher a estrutura certa é escolher a complexidade</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Estrutura</th><th>Busca</th><th>Inserção</th><th>Uso típico no banco</th></tr></thead>
+    <tbody>
+      <tr><th>ArrayList</th><td>O(1) por índice</td><td>O(1) no fim, O(n) no meio</td><td>Lista de lançamentos de um extrato</td></tr>
+      <tr><th>LinkedList</th><td>O(n)</td><td>O(1) nas pontas</td><td>Raramente; prefira ArrayDeque</td></tr>
+      <tr><th>ArrayDeque</th><td>O(1) nas pontas</td><td>O(1) nas pontas</td><td>Fila ou pilha em memória</td></tr>
+      <tr><th>HashMap</th><td>O(1) médio</td><td>O(1) médio</td><td>Conta por id, cache local</td></tr>
+      <tr><th>LinkedHashMap</th><td>O(1) médio</td><td>O(1) médio</td><td>Mapa que mantém a ordem de inserção; cache LRU</td></tr>
+      <tr><th>TreeMap</th><td>O(log n)</td><td>O(log n)</td><td>Lançamentos ordenados por data, faixas de valor</td></tr>
+      <tr><th>HashSet</th><td>O(1) médio</td><td>O(1) médio</td><td>Ids de transações já processadas (idempotência)</td></tr>
+      <tr><th>ConcurrentHashMap</th><td>O(1) médio</td><td>O(1) médio</td><td>Mapa compartilhado entre threads</td></tr>
+    </tbody>
+  </table></div>
+  <p>O <b>HashMap</b> é a pergunta favorita: um array de buckets; o índice vem do <code>hashCode()</code> espalhado e mascarado pelo tamanho do array. Colisões viram lista encadeada no bucket, e uma lista com 8 ou mais nós (com tabela de pelo menos 64 posições) vira árvore rubro-negra. Quando o número de entradas passa de capacidade × 0,75 (load factor), o array dobra e tudo é redistribuído.</p>
+  <p>Desde o Java 21, <code>List</code>, <code>Deque</code>, <code>LinkedHashSet</code> e <code>LinkedHashMap</code> implementam as <b>sequenced collections</b>: <code>getFirst()</code>, <code>getLast()</code>, <code>reversed()</code>, sem a ginástica de <code>list.get(list.size() - 1)</code>.</p>
+
+  <h3>Generics, Optional e Streams</h3>
+  <dl class="terms">
+    <dt>Generics</dt><dd>Tipagem em tempo de compilação: <code>List&lt;Conta&gt;</code> não aceita <code>String</code>. Na execução os tipos são apagados (<i>type erasure</i>), por isso não existe <code>new T()</code> nem <code>instanceof List&lt;Conta&gt;</code>.</dd>
+    <dt>Wildcards</dt><dd><code>? extends Conta</code> para ler (produtor), <code>? super Conta</code> para escrever (consumidor). A regra PECS: <i>Producer Extends, Consumer Super</i>.</dd>
+    <dt>Optional</dt><dd>Use como <b>retorno</b> que pode não ter valor (<code>findByChavePix</code>). Não use em campo de entidade, parâmetro ou coleção. Evite <code>get()</code> sem checar; prefira <code>orElseThrow</code>, <code>map</code>, <code>ifPresent</code>.</dd>
+    <dt>Stream</dt><dd>Pipeline preguiçoso: operações intermediárias (<code>filter</code>, <code>map</code>, <code>sorted</code>) só rodam quando chega uma terminal (<code>toList</code>, <code>collect</code>, <code>sum</code>). Não guarda dados e só pode ser consumido uma vez.</dd>
+    <dt>Gatherers</dt><dd>Java 24 (final): operações intermediárias customizadas via <code>stream.gather(...)</code>. Ex.: <code>Gatherers.windowFixed(500)</code> agrupa em lotes de 500, útil para gravar em batch.</dd>
+  </dl>
+
+  <h3>Exceções: checked, unchecked e o que fazer com elas</h3>
+  <div class="layers">
+    <div class="dim"><b>Throwable</b><span>Raiz de tudo que pode ser lançado.</span></div>
+    <div><b>Error</b><span>Problema da JVM, não da regra de negócio: <code>OutOfMemoryError</code>, <code>StackOverflowError</code>. Não capture.</span></div>
+    <div><b>Exception (checked)</b><span>O compilador obriga a tratar ou declarar com <code>throws</code>: <code>IOException</code>, <code>SQLException</code>. Situações recuperáveis e esperadas.</span></div>
+    <div class="hot"><b>RuntimeException (unchecked)</b><span>Erros de programação ou regra violada: <code>IllegalArgumentException</code>, <code>NullPointerException</code>. Padrão em Spring: <code>@Transactional</code> faz rollback automático nelas.</span></div>
+  </div>
+  <div class="box analogy"><span class="tag">Analogia</span><p>Checked é o aviso do caixa eletrônico "sem cédulas de R$ 50": esperado, você planeja a alternativa. Unchecked é o caixa entregar dinheiro para a conta errada: bug, tem que parar e corrigir. Error é a agência pegar fogo: não é você que resolve no código.</p></div>
+  <p>Boas práticas: use <code>try-with-resources</code> para fechar conexões e streams; crie exceções de domínio (<code>SaldoInsuficienteException extends RuntimeException</code>); nunca engula exceção com <code>catch (Exception e) {}</code>; ao relançar, preserve a causa (<code>new MinhaException("msg", e)</code>).</p>
+
+  <h3>Dinheiro: BigDecimal, sempre</h3>
+  <p><code>double</code> é ponto flutuante binário e não representa 0,1 exatamente. Some 0,1 + 0,2 e você tem 0,30000000000000004. Em um milhão de transações, os centavos somem ou aparecem. <code>BigDecimal</code> guarda o valor em decimal com escala (casas) definida e exige que você escolha o arredondamento.</p>
+  <div class="box note"><span class="tag">Anote no caderno</span><ul>
+    <li>Crie com <code>new BigDecimal("10.50")</code> ou <code>BigDecimal.valueOf(10.5)</code>, nunca <code>new BigDecimal(10.5)</code>.</li>
+    <li>Compare valores com <code>compareTo</code>: <code>2.0</code> e <code>2.00</code> são <code>equals</code> falso, <code>compareTo</code> igual a 0.</li>
+    <li>Divisão precisa de escala e <code>RoundingMode</code>, senão 100/3 lança <code>ArithmeticException</code>.</li>
+    <li><code>HALF_EVEN</code> (arredondamento bancário) reduz viés em somas grandes.</li>
+  </ul></div>
+</div></section>
+
+<section class="sec" id="concorrencia"><div class="in">
+  <h2>Concorrência: o saldo é compartilhado, as threads não são educadas</h2>
+  <p class="kicker">Duas transferências simultâneas da mesma conta são o exemplo clássico de entrevista. Entenda o problema antes das ferramentas.</p>
+  <div class="split">
+    <div>
+      <h3 style="margin-top:0">Race condition</h3>
+      <p>A operação <code>saldo = saldo - valor</code> são três passos: ler, calcular, escrever. Se duas threads leem o saldo 100 ao mesmo tempo e cada uma debita 80, as duas escrevem 20, e R$ 80 foram sacados sem lastro. Isso é <b>condição de corrida</b>.</p>
+      <dl class="terms">
+        <dt>synchronized</dt><dd>Só uma thread por vez entra no bloco, usando o monitor do objeto. Simples; desde o Java 24 não "prende" mais a virtual thread na carrier.</dd>
+        <dt>ReentrantLock</dt><dd>Lock explícito com <code>tryLock</code> (com timeout) e justiça opcional. Sempre libere no <code>finally</code>.</dd>
+        <dt>Atomic*</dt><dd><code>AtomicLong</code>, <code>LongAdder</code>: operações atômicas sem lock (CAS). Ótimas para contadores e métricas.</dd>
+        <dt>Coleções concorrentes</dt><dd><code>ConcurrentHashMap</code>, <code>CopyOnWriteArrayList</code>, <code>BlockingQueue</code>.</dd>
+        <dt>volatile</dt><dd>Garante visibilidade entre threads, não atomicidade. Serve para flags, não para <code>saldo -= valor</code>.</dd>
+      </dl>
+      <div class="box warn"><span class="tag">No mundo real</span><p>Um lock em memória só protege <b>uma</b> instância da aplicação. Com 10 pods, o saldo é protegido no banco de dados: transação com <code>SELECT ... FOR UPDATE</code> ou lock otimista com coluna de versão. Veja o módulo de SQL.</p></div>
+    </div>
+    <div>
+      <h3 style="margin-top:0">Executores, CompletableFuture e virtual threads</h3>
+      <p><b>ExecutorService</b> separa "o que fazer" (tarefa) de "quem faz" (pool de threads). <b>CompletableFuture</b> encadeia tarefas assíncronas (<code>thenApply</code>, <code>thenCombine</code>, <code>exceptionally</code>), útil mas verboso e difícil de depurar.</p>
+      <p><b>Virtual threads</b> (Java 21) mudam o jogo para I/O: são threads gerenciadas pela JVM, baratas o suficiente para criar uma por tarefa. Quando bloqueiam esperando banco ou HTTP, desmontam da <i>carrier thread</i> e liberam-na para outra. Você escreve código bloqueante simples e escala como código reativo.</p>
+      <div class="box note"><span class="tag">Anote no caderno</span><ul>
+        <li>Virtual threads dão <b>escala</b>, não velocidade. Não ajudam em CPU pesada.</li>
+        <li>Não faça pool de virtual threads: uma por tarefa. Para limitar concorrência, use <code>Semaphore</code>.</li>
+        <li>No Spring Boot: <code>spring.threads.virtual.enabled=true</code>.</li>
+        <li>Ainda "prendem" a carrier: código <code>native</code> e chamadas via FFM.</li>
+      </ul></div>
+    </div>
+  </div>
+  <figure class="diagram"><div class="scroll">
+    <svg viewBox="0 0 900 280" role="img" aria-label="Comparação: quatro threads de plataforma bloqueadas esperando I/O versus muitas virtual threads, poucas montadas em três carrier threads">
+      <text x="30" y="28" class="s-tb">Threads de plataforma: 1 por requisição</text>
+      <rect x="30" y="50" width="380" height="38" rx="9" class="s-box"/><text x="46" y="74" class="s-t">Thread do SO 1 · esperando o banco</text><rect x="326" y="57" width="76" height="24" rx="6" class="s-warn"/><text x="364" y="74" text-anchor="middle" class="s-tc">parada</text>
+      <rect x="30" y="100" width="380" height="38" rx="9" class="s-box"/><text x="46" y="124" class="s-t">Thread do SO 2 · esperando antifraude</text><rect x="326" y="107" width="76" height="24" rx="6" class="s-warn"/><text x="364" y="124" text-anchor="middle" class="s-tc">parada</text>
+      <rect x="30" y="150" width="380" height="38" rx="9" class="s-box"/><text x="46" y="174" class="s-t">Thread do SO 3 · calculando tarifa</text>
+      <rect x="30" y="200" width="380" height="38" rx="9" class="s-box"/><text x="46" y="224" class="s-t">Thread do SO 4 · esperando o banco</text><rect x="326" y="207" width="76" height="24" rx="6" class="s-warn"/><text x="364" y="224" text-anchor="middle" class="s-tc">parada</text>
+      <text x="30" y="266" class="s-tm">Cada thread custa memória de stack do SO; o pool esgota.</text>
+
+      <text x="470" y="28" class="s-tb">Virtual threads sobre poucas carriers</text>
+      <g>
+        <rect x="480" y="50" width="40" height="24" rx="6" class="s-hot"/><rect x="544" y="50" width="40" height="24" rx="6" class="s-mist"/><rect x="608" y="50" width="40" height="24" rx="6" class="s-mist"/><rect x="672" y="50" width="40" height="24" rx="6" class="s-mist"/><rect x="736" y="50" width="40" height="24" rx="6" class="s-mist"/><rect x="800" y="50" width="40" height="24" rx="6" class="s-mist"/>
+        <rect x="480" y="82" width="40" height="24" rx="6" class="s-mist"/><rect x="544" y="82" width="40" height="24" rx="6" class="s-mist"/><rect x="608" y="82" width="40" height="24" rx="6" class="s-mist"/><rect x="672" y="82" width="40" height="24" rx="6" class="s-hot"/><rect x="736" y="82" width="40" height="24" rx="6" class="s-mist"/><rect x="800" y="82" width="40" height="24" rx="6" class="s-mist"/>
+        <rect x="480" y="114" width="40" height="24" rx="6" class="s-mist"/><rect x="544" y="114" width="40" height="24" rx="6" class="s-mist"/><rect x="608" y="114" width="40" height="24" rx="6" class="s-mist"/><rect x="672" y="114" width="40" height="24" rx="6" class="s-mist"/><rect x="736" y="114" width="40" height="24" rx="6" class="s-mist"/><rect x="800" y="114" width="40" height="24" rx="6" class="s-hot"/>
+      </g>
+      <path d="M500 74L535 190" class="s-gline"/><path d="M692 106L665 190" class="s-gline"/><path d="M820 138L795 190" class="s-gline"/>
+      <rect x="480" y="190" width="110" height="40" rx="9" class="s-box"/><text x="535" y="215" text-anchor="middle" class="s-t">carrier 1</text>
+      <rect x="610" y="190" width="110" height="40" rx="9" class="s-box"/><text x="665" y="215" text-anchor="middle" class="s-t">carrier 2</text>
+      <rect x="740" y="190" width="110" height="40" rx="9" class="s-box"/><text x="795" y="215" text-anchor="middle" class="s-t">carrier 3</text>
+      <rect x="480" y="252" width="14" height="14" rx="3" class="s-hot"/><text x="500" y="264" class="s-tm">executando</text>
+      <rect x="600" y="252" width="14" height="14" rx="3" class="s-mist"/><text x="620" y="264" class="s-tm">estacionada no heap, esperando I/O</text>
+    </svg>
+  </div><figcaption>À esquerda, threads do SO paradas ocupam recurso enquanto esperam. À direita, só as virtual threads que têm trabalho ocupam uma carrier; as que esperam ficam estacionadas no heap.</figcaption></figure>
+  <dl class="terms">
+    <dt>Scoped values</dt><dd>Final no Java 25. Compartilham um dado imutável (ex.: id de correlação, usuário autenticado) com tudo que um trecho de código chama, inclusive threads filhas, sem passar parâmetro. Substituto moderno de <code>ThreadLocal</code>: não tem <code>set</code> e vale só dentro do escopo.</dd>
+    <dt>Structured concurrency</dt><dd>Trata um grupo de subtarefas como uma unidade: se uma falha, as outras são canceladas. Ainda em <b>preview</b> (5ª no 25, 7ª no 27). Saiba explicar a ideia; não use em produção.</dd>
+  </dl>
+</div></section>
+
+<section class="sec" id="versoes"><div class="in">
+  <h2>O que cada LTS mudou no código que você escreve</h2>
+  <p class="kicker">Só recursos finais entram na coluna principal. Previews estão marcados.</p>
+  <ol class="tl">
+    <li><div class="v">17<small>set 2021 · LTS</small></div><div>
+      <h4>O Java "moderno" básico</h4>
+      <p><b>Sealed classes</b> (JEP 409) chegam finais. Já vêm das versões anteriores e são finais no 17: <b>records</b> (16), <b>pattern matching para instanceof</b> (16), <b>text blocks</b> (15), <b>switch expressions</b> (14) e <code>var</code> (10). Também: encapsulamento forte dos internos do JDK (JEP 403) e filtros de desserialização por contexto (JEP 415), relevante em segurança. Pattern matching no switch era só preview.</p>
+    </div></li>
+    <li><div class="v">18–20<small>2022–2023</small></div><div>
+      <h4>Versões curtas, laboratório</h4>
+      <p>Previews de virtual threads, record patterns e pattern matching no switch amadurecendo. Ninguém roda banco nelas.</p>
+    </div></li>
+    <li class="hot"><div class="v">21<small>set 2023 · LTS</small></div><div>
+      <h4>Virtual threads e pattern matching completo</h4>
+      <p>Finais: <b>virtual threads</b> (JEP 444), <b>record patterns</b> (440), <b>pattern matching no switch</b> (441), <b>sequenced collections</b> (431), <b>ZGC geracional</b> (439). Em preview: string templates (depois retiradas), unnamed variables, scoped values, structured concurrency.</p>
+    </div></li>
+    <li><div class="v">22–24<small>2024–2025</small></div><div>
+      <h4>O que amadureceu entre as LTS</h4>
+      <p>22: <b>unnamed variables e patterns</b> com <code>_</code> (JEP 456) e <b>Foreign Function &amp; Memory API</b> (454) finais. 23: ZGC geracional vira o modo padrão (474), comentários de doc em Markdown (467). 24: <b>stream gatherers</b> (485), virtual threads deixam de ficar presas em <code>synchronized</code> (491), Security Manager desativado de vez (486), algoritmos pós-quânticos ML-KEM e ML-DSA.</p>
+    </div></li>
+    <li class="hot"><div class="v">25<small>set 2025 · LTS</small></div><div>
+      <h4>Menos cerimônia, mais desempenho</h4>
+      <p>Finais: <b>scoped values</b> (506), <b>flexible constructor bodies</b> (513, validar argumentos antes do <code>super(...)</code>), <b>compact source files e instance main</b> (512, <code>void main()</code> sem classe declarada), <b>module import</b> (511, <code>import module java.base;</code>), <b>compact object headers</b> (519, opcional via <code>-XX:+UseCompactObjectHeaders</code>), Shenandoah geracional (521), API de derivação de chaves (510), ergonomia e profiling de AOT do projeto Leyden (514, 515). Preview: structured concurrency, stable values, primitive types em patterns.</p>
+    </div></li>
+    <li><div class="v">26–27<small>2026 · curtas</small></div><div>
+      <h4>Para acompanhar, não para migrar</h4>
+      <p>26: HTTP/3 no <code>HttpClient</code> (517), remoção da Applet API (504), cache de objetos AOT com qualquer GC (516), preparação para "final significar final" (500). 27: G1 padrão em todos os ambientes (523) e troca de chaves híbrida pós-quântica no TLS 1.3 (527). Próxima LTS: <b>29, set/2027</b>.</p>
+    </div></li>
+  </ol>
+</div></section>
+
+<section class="sec tint" id="exemplos"><div class="in">
+  <h2>Exemplos práticos com cenário de banco</h2>
+  <p class="kicker">Valores de tarifa e taxa nos exemplos são ilustrativos.</p>
+
+  <div class="example">
+    <h3>Exemplo 1: modelar meios de pagamento com sealed, records e switch</h3>
+    <p>Objetivo: o compilador garantir que toda regra de tarifa trata todos os meios de pagamento. Requer Java 21.</p>
+    <ol class="steps">
+      <li><h4>Feche a hierarquia</h4><p><code>sealed</code> lista quem pode implementar. Records dão construtor, getters, <code>equals</code>, <code>hashCode</code> e <code>toString</code> prontos e imutáveis.</p>
+        <div class="code"><div class="code-h"><span>Java 21+</span><button type="button">Copiar</button></div><pre><code class="language-java">// Só estes três tipos podem ser um Pagamento
+sealed interface Pagamento permits Pix, Ted, Boleto {}
+
+record Pix(String chave, BigDecimal valor) implements Pagamento {}
+record Ted(String banco, String agencia, String conta, BigDecimal valor) implements Pagamento {}
+record Boleto(String linhaDigitavel, BigDecimal valor, LocalDate vencimento) implements Pagamento {}</code></pre></div>
+      </li>
+      <li><h4>Valide no construtor compacto</h4><p>Um record inválido não deve nem existir. O construtor compacto roda antes de atribuir os campos.</p>
+        <div class="code"><div class="code-h"><span>Java</span><button type="button">Copiar</button></div><pre><code class="language-java">record Pix(String chave, BigDecimal valor) implements Pagamento {
+    Pix {
+        Objects.requireNonNull(chave, "chave PIX obrigatória");
+        if (valor == null || valor.signum() &lt;= 0) {
+            throw new IllegalArgumentException("valor deve ser positivo");
+        }
+        valor = valor.setScale(2, RoundingMode.HALF_EVEN); // sempre 2 casas
+    }
+}</code></pre></div>
+      </li>
+      <li><h4>Use switch com padrões, sem default</h4><p>Sem <code>default</code>, se alguém criar <code>record Cripto(...) implements Pagamento</code>, este método para de compilar até tratar o caso novo. Isso é <b>exaustividade</b>.</p>
+        <div class="code"><div class="code-h"><span>Java 21+</span><button type="button">Copiar</button></div><pre><code class="language-java">BigDecimal tarifa(Pagamento p) {
+    return switch (p) {
+        case Pix pix -&gt; BigDecimal.ZERO;
+        // record pattern + guarda: desestrutura e testa
+        case Ted(var banco, var ag, var conta, var valor)
+                when valor.compareTo(new BigDecimal("5000.00")) &gt;= 0 -&gt; BigDecimal.ZERO;
+        case Ted ted -&gt; new BigDecimal("10.90");
+        case Boleto b -&gt; new BigDecimal("2.50");
+    };
+}</code></pre></div>
+        <p>No Java 22+ dá para ignorar componentes que você não usa: <code>case Ted(_, _, _, var valor) when ...</code>.</p>
+      </li>
+    </ol>
+  </div>
+
+  <div class="example">
+    <h3>Exemplo 2: juros e divisão com BigDecimal sem perder centavo</h3>
+    <ol class="steps">
+      <li><h4>Veja o problema do double</h4>
+        <div class="code"><div class="code-h"><span>JShell</span><button type="button">Copiar</button></div><pre><code class="language-java">0.1 + 0.2                  // 0.30000000000000004
+new BigDecimal(0.1)        // 0.1000000000000000055511151231257827...
+new BigDecimal("0.1")      // 0.1   (correto: crie a partir de String)</code></pre></div>
+      </li>
+      <li><h4>Calcule juros com escala e arredondamento explícitos</h4>
+        <div class="code"><div class="code-h"><span>Java</span><button type="button">Copiar</button></div><pre><code class="language-java">BigDecimal saldoDevedor = new BigDecimal("1500.00");
+BigDecimal taxaMensal   = new BigDecimal("0.0199");      // 1,99% ao mês
+
+BigDecimal juros = saldoDevedor.multiply(taxaMensal)
+        .setScale(2, RoundingMode.HALF_EVEN);              // 29.85</code></pre></div>
+      </li>
+      <li><h4>Divida informando escala e compare com compareTo</h4>
+        <div class="code"><div class="code-h"><span>Java</span><button type="button">Copiar</button></div><pre><code class="language-java">BigDecimal parcela = new BigDecimal("100.00")
+        .divide(BigDecimal.valueOf(3), 2, RoundingMode.HALF_EVEN); // 33.33
+// sem escala: ArithmeticException (dízima não termina)
+
+new BigDecimal("2.0").equals(new BigDecimal("2.00"));      // false (escalas diferentes)
+new BigDecimal("2.0").compareTo(new BigDecimal("2.00"));   // 0 (mesmo valor)</code></pre></div>
+        <p>Três parcelas de 33,33 somam 99,99. Na vida real, o centavo que sobra vai para a primeira ou última parcela: regra de negócio, não detalhe técnico.</p>
+      </li>
+    </ol>
+  </div>
+
+  <div class="example">
+    <h3>Exemplo 3: consultar saldo, limite e antifraude em paralelo com virtual threads</h3>
+    <p>Três chamadas de rede independentes de ~200 ms cada. Em sequência: ~600 ms. Em paralelo: ~200 ms.</p>
+    <ol class="steps">
+      <li><h4>Crie um executor de virtual threads por tarefa</h4>
+        <div class="code"><div class="code-h"><span>Java 21+</span><button type="button">Copiar</button></div><pre><code class="language-java">record Analise(BigDecimal saldo, BigDecimal limite, boolean suspeito) {}
+
+Analise analisar(String contaId) throws Exception {
+    try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
+        Future&lt;BigDecimal&gt; saldo  = executor.submit(() -&gt; contas.saldo(contaId));
+        Future&lt;BigDecimal&gt; limite = executor.submit(() -&gt; credito.limite(contaId));
+        Future&lt;Boolean&gt;    fraude = executor.submit(() -&gt; antifraude.suspeito(contaId));
+        return new Analise(saldo.get(), limite.get(), fraude.get());
+    } // close() espera todas as tarefas terminarem
+}</code></pre></div>
+      </li>
+      <li><h4>Em Spring Boot, ligue para todo o servidor</h4><p>Com a propriedade abaixo, o Tomcat atende cada requisição numa virtual thread.</p>
+        <div class="code"><div class="code-h"><span>application.properties</span><button type="button">Copiar</button></div><pre><code class="language-ini">spring.threads.virtual.enabled=true</code></pre></div>
+      </li>
+      <li><h4>Saiba onde está o limite</h4><p>Se uma das chamadas falhar, as outras continuam rodando até o fim: é exatamente o problema que <b>structured concurrency</b> resolve (cancelar as irmãs). Como ainda é preview, em produção use timeouts por chamada (<code>future.get(2, TimeUnit.SECONDS)</code>) e trate a exceção.</p></li>
+    </ol>
+  </div>
+
+  <div class="example">
+    <h3>Exemplo 4: resumir um extrato com Streams</h3>
+    <ol class="steps">
+      <li><h4>Agrupe débitos por categoria somando BigDecimal</h4>
+        <div class="code"><div class="code-h"><span>Java</span><button type="button">Copiar</button></div><pre><code class="language-java">record Lancamento(LocalDate data, String categoria, BigDecimal valor) {}
+
+Map&lt;String, BigDecimal&gt; gastos = extrato.stream()
+    .filter(l -&gt; l.valor().signum() &lt; 0)                 // só débitos
+    .collect(Collectors.groupingBy(
+        Lancamento::categoria,
+        TreeMap::new,                                      // ordenado por nome
+        Collectors.reducing(BigDecimal.ZERO, Lancamento::valor, BigDecimal::add)));</code></pre></div>
+      </li>
+      <li><h4>Pegue os três maiores gastos</h4>
+        <div class="code"><div class="code-h"><span>Java</span><button type="button">Copiar</button></div><pre><code class="language-java">List&lt;Lancamento&gt; top3 = extrato.stream()
+    .filter(l -&gt; l.valor().signum() &lt; 0)
+    .sorted(Comparator.comparing(Lancamento::valor))     // mais negativo primeiro
+    .limit(3)
+    .toList();                                           // lista imutável (Java 16+)</code></pre></div>
+      </li>
+      <li><h4>Grave em lotes com um gatherer</h4>
+        <div class="code"><div class="code-h"><span>Java 24+</span><button type="button">Copiar</button></div><pre><code class="language-java">extrato.stream()
+    .gather(Gatherers.windowFixed(500))   // List&lt;Lancamento&gt; de até 500 itens
+    .forEach(lote -&gt; repositorio.salvarEmLote(lote));</code></pre></div>
+      </li>
+    </ol>
+  </div>
+</div></section>
+
+<section class="sec" id="armadilhas"><div class="in">
+  <h2>Armadilhas que derrubam produção</h2>
+  <div class="split">
+    <div>
+      <div class="box warn"><span class="tag">double para dinheiro</span><p>Erros de centavo que só aparecem em escala e em conciliação contábil. Use <code>BigDecimal</code> (ou centavos em <code>long</code> quando o domínio permite) e defina o arredondamento.</p></div>
+      <div class="box warn"><span class="tag">equals sem hashCode</span><p>A entidade entra no <code>HashSet</code> e nunca mais é encontrada. Em entidades JPA, baseie <code>equals</code>/<code>hashCode</code> no id de negócio, não em campos mutáveis.</p></div>
+      <div class="box warn"><span class="tag">Comparar Integer ou String com ==</span><p>Passa no teste com valores pequenos (cache de -128 a 127) e quebra com valores reais.</p></div>
+    </div>
+    <div>
+      <div class="box warn"><span class="tag">Pool de virtual threads e ThreadLocal pesado</span><p>Colocar virtual threads num pool fixo anula a vantagem. E um <code>ThreadLocal</code> com objeto grande multiplicado por 100 mil threads vira problema de memória; prefira scoped values.</p></div>
+      <div class="box warn"><span class="tag">Engolir exceção</span><p><code>catch (Exception e) { log.info("erro") }</code> sem stack trace e sem relançar: a transferência "funcionou" pela metade e ninguém sabe por quê.</p></div>
+      <div class="box warn"><span class="tag">Modificar a lista enquanto itera</span><p><code>ConcurrentModificationException</code>. Use <code>removeIf</code>, um iterator explícito ou gere uma nova lista com stream.</p></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec" id="checklist"><div class="in">
+  <h2>O que dominar antes da entrevista</h2>
+  <ul class="check">
+    <li>Explicar JDK, JRE, JVM e o papel do JIT.</li>
+    <li>Desenhar stack e heap e dizer o que causa StackOverflowError e OutOfMemoryError.</li>
+    <li>Citar G1 e ZGC e quando escolher cada um.</li>
+    <li>Explicar o contrato equals/hashCode e como o HashMap funciona por dentro.</li>
+    <li>Escolher a coleção certa e dizer a complexidade.</li>
+    <li>Fazer cálculos de dinheiro com BigDecimal, escala e RoundingMode.</li>
+    <li>Diferenciar checked, unchecked e Error, e criar exceção de domínio.</li>
+    <li>Usar records, sealed e switch com padrões num exemplo real.</li>
+    <li>Explicar race condition e três formas de evitá-la.</li>
+    <li>Explicar virtual threads: o que resolvem, o que não resolvem, como ligar no Spring.</li>
+    <li>Dizer as LTS e dois recursos marcantes do 17, do 21 e do 25.</li>
+    <li>Escrever um stream com groupingBy e um Comparator.</li>
+  </ul>
+</div></section>
+
+<section class="sec tint" id="perguntas"><div class="in">
+  <h2>Perguntas para saber responder</h2>
+  <p class="kicker">Tente responder em voz alta antes de abrir. Marque "Sei responder" quando conseguir explicar sem olhar.</p>
+  <div class="qbar">
+    <div class="qmeter"><div class="track"><div class="fill"></div></div><p>0 de 16</p></div>
+    <button class="btn pri" id="q-random" type="button">Sortear uma pergunta</button>
+    <button class="btn" id="q-all" type="button">Abrir todas as respostas</button>
+    <button class="btn" id="q-reset" type="button">Zerar</button>
+  </div>
+  <div class="qlist">
+    <div class="q" id="q-01-1">
+      <details><summary><span class="lvl">Júnior</span><span>Qual a diferença entre JDK, JRE e JVM?</span></summary>
+        <div class="a"><p>A JVM executa bytecode e cuida de memória, threads e GC. O JRE é a JVM mais as bibliotecas padrão, o necessário para rodar. O JDK é o JRE mais as ferramentas de desenvolvimento como <code>javac</code>, <code>jshell</code>, <code>jcmd</code> e <code>jlink</code>. Desde o Java 11 não há JRE separado para baixar; em container usamos o JDK ou uma imagem enxuta gerada com <code>jlink</code>.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-01-2">
+      <details><summary><span class="lvl">Júnior</span><span>O que fica na stack e o que fica no heap?</span></summary>
+        <div class="a"><p>Cada thread tem sua stack, com um frame por método em execução, guardando variáveis locais primitivas e referências. Objetos ficam no heap, compartilhado entre threads e limpo pelo GC. A stack se esvazia sozinha quando o método retorna; o heap depende do GC encontrar objetos inalcançáveis. Recursão infinita estoura a stack (<code>StackOverflowError</code>); objetos referenciados demais enchem o heap (<code>OutOfMemoryError</code>).</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-01-3">
+      <details><summary><span class="lvl">Júnior</span><span>Por que não usar double para valores monetários?</span></summary>
+        <div class="a"><p><code>double</code> é ponto flutuante binário e não representa frações decimais como 0,1 de forma exata, então 0,1 + 0,2 dá 0,30000000000000004. Em milhões de operações isso vira diferença contábil. Uso <code>BigDecimal</code> criado a partir de String, com escala e <code>RoundingMode</code> explícitos (geralmente <code>HALF_EVEN</code>), e comparo com <code>compareTo</code>. Em alguns domínios dá para usar centavos em <code>long</code>.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-01-4">
+      <details><summary><span class="lvl">Júnior</span><span>Qual o contrato entre equals e hashCode, e o que acontece se eu quebrá-lo?</span></summary>
+        <div class="a"><p>Objetos iguais por <code>equals</code> precisam ter o mesmo <code>hashCode</code>; o contrário não é obrigatório. Coleções hash usam o <code>hashCode</code> para achar o bucket e o <code>equals</code> para achar o objeto dentro dele. Se sobrescrevo só o <code>equals</code>, dois objetos "iguais" caem em buckets diferentes: o <code>HashSet</code> aceita duplicata e o <code>contains</code> retorna falso. Records geram os dois corretamente.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-01-5">
+      <details><summary><span class="lvl">Júnior</span><span>Exceção checked ou unchecked: qual a diferença e quando usar cada uma?</span></summary>
+        <div class="a"><p>Checked herda de <code>Exception</code> e o compilador obriga a tratar ou declarar; serve para falhas esperadas e recuperáveis, como I/O. Unchecked herda de <code>RuntimeException</code> e indica bug ou regra violada. Em aplicações Spring, uso exceções de domínio unchecked (<code>SaldoInsuficienteException</code>), tratadas num handler global, porque <code>@Transactional</code> faz rollback por padrão só em unchecked. <code>Error</code> é problema da JVM e não se captura.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-01-6">
+      <details><summary><span class="lvl">Júnior</span><span>ArrayList ou LinkedList? E quando usar HashMap ou TreeMap?</span></summary>
+        <div class="a"><p>ArrayList tem acesso por índice O(1) e é mais amigável ao cache da CPU; é a escolha padrão. LinkedList só ganha em inserção nas pontas, e mesmo aí <code>ArrayDeque</code> costuma ser melhor. HashMap dá busca O(1) média sem ordem; TreeMap mantém as chaves ordenadas com O(log n), útil para faixas (lançamentos entre duas datas). Se preciso da ordem de inserção, LinkedHashMap.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-01-7">
+      <details><summary><span class="lvl p">Pleno</span><span>Como o HashMap funciona por dentro?</span></summary>
+        <div class="a"><p>É um array de buckets. O índice vem do <code>hashCode()</code> da chave, com os bits altos espalhados e mascarado pelo tamanho do array (potência de 2). Colisões ficam numa lista no bucket; com 8 ou mais nós e tabela de pelo menos 64 posições, a lista vira árvore rubro-negra, mantendo O(log n) no pior caso. Quando o tamanho passa de capacidade × 0,75, o array dobra e as entradas são redistribuídas. Não é thread-safe: para concorrência, <code>ConcurrentHashMap</code>.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-01-8">
+      <details><summary><span class="lvl p">Pleno</span><span>O que são records e quando não usar?</span></summary>
+        <div class="a"><p>Records são classes de dados imutáveis: o compilador gera construtor, acessores, <code>equals</code>, <code>hashCode</code> e <code>toString</code>. São ótimos para DTOs, eventos, value objects e respostas de API. Não servem como entidade JPA, porque o Hibernate precisa de construtor sem argumentos, campos mutáveis e proxies. Também não dá para herdar de um record. Validação vai no construtor compacto.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-01-9">
+      <details><summary><span class="lvl p">Pleno</span><span>Que problema sealed classes com pattern matching resolvem?</span></summary>
+        <div class="a"><p>Sealed fecha a hierarquia: só os tipos listados em <code>permits</code> podem estender. Com isso, um <code>switch</code> sobre o tipo pode ser exaustivo sem <code>default</code>, e quando alguém adiciona um tipo novo o compilador aponta todos os lugares que precisam tratá-lo. É modelagem de domínio segura: meios de pagamento, resultados de operação (sucesso, recusa, erro) e estados de uma transação, sem cair em <code>instanceof</code> espalhado ou no padrão visitor.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-01-10">
+      <details><summary><span class="lvl p">Pleno</span><span>O que são virtual threads, quando ajudam e quando não?</span></summary>
+        <div class="a"><p>São threads implementadas pela JVM (final no Java 21), tão baratas que dá para criar uma por tarefa. Quando bloqueiam em I/O, desmontam da carrier thread e a liberam. Ajudam em serviços com muita espera de rede ou banco, permitindo código bloqueante simples com alta concorrência. Não deixam CPU pesada mais rápida. Cuidados: não fazer pool delas, limitar acesso a recursos com <code>Semaphore</code>, evitar <code>ThreadLocal</code> pesado e lembrar que o pool de conexões do banco continua sendo o gargalo.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-01-11">
+      <details><summary><span class="lvl p">Pleno</span><span>Duas transferências da mesma conta chegam ao mesmo tempo. Como evitar saldo negativo?</span></summary>
+        <div class="a"><p>Em uma única JVM, eu poderia serializar o acesso com <code>synchronized</code> ou <code>ReentrantLock</code> por conta. Mas a aplicação roda em várias instâncias, então a proteção tem de estar no banco: transação com <code>SELECT ... FOR UPDATE</code> (lock pessimista) ou lock otimista com coluna de versão e retry. Também dá para fazer um <code>UPDATE ... SET saldo = saldo - :v WHERE id = :id AND saldo &gt;= :v</code> e checar as linhas afetadas. Somo a isso idempotência para não processar a mesma requisição duas vezes.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-01-12">
+      <details><summary><span class="lvl p">Pleno</span><span>CompletableFuture ou virtual threads?</span></summary>
+        <div class="a"><p>CompletableFuture modela fluxos assíncronos com callbacks (<code>thenCompose</code>, <code>thenCombine</code>) sobre um pool de threads; é poderoso, mas o código fica fragmentado e os stack traces são ruins. Com virtual threads escrevo código sequencial e bloqueante e ainda escalo, então para "chamar três serviços em paralelo" um executor de virtual threads fica mais legível. CompletableFuture continua útil para composição explícita de pipelines e em bases que já o usam.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-01-13">
+      <details><summary><span class="lvl p">Pleno</span><span>Como funciona o garbage collector e quando você trocaria G1 por ZGC?</span></summary>
+        <div class="a"><p>O GC marca objetos alcançáveis a partir das raízes (stacks, estáticos) e libera o resto. A hipótese geracional diz que a maioria morre jovem, então a young generation é coletada com frequência e barato. G1 é o padrão e equilibra vazão e pausa. ZGC (geracional desde o 21, padrão do modo desde o 23) mantém pausas de submilissegundo mesmo com heap grande: eu trocaria numa API com SLA rígido de latência em p99 depois de medir com JFR e logs de GC.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-01-14">
+      <details><summary><span class="lvl p">Pleno</span><span>Por que imutabilidade importa e como você cria uma classe imutável?</span></summary>
+        <div class="a"><p>Objeto imutável não muda depois de criado, então pode ser compartilhado entre threads sem lock, usado como chave de mapa com segurança e raciocinado com facilidade. Para criar: campos <code>private final</code>, nenhum setter, classe <code>final</code> (ou record), cópia defensiva de coleções e objetos mutáveis recebidos (<code>List.copyOf</code>), e retornar cópias ou views imutáveis. Para "alterar", retorno uma nova instância, como <code>BigDecimal.add</code> faz.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-01-15">
+      <details><summary><span class="lvl p">Pleno</span><span>Streams são lazy. O que isso significa e quando usar parallelStream?</span></summary>
+        <div class="a"><p>Operações intermediárias só montam o pipeline; nada executa até uma operação terminal, e o processamento é elemento a elemento, permitindo curto-circuito (<code>findFirst</code>, <code>limit</code>). <code>parallelStream</code> usa o ForkJoinPool comum e só compensa com muitos dados, operações de CPU, sem estado compartilhado e com fonte fácil de dividir (ArrayList, arrays). Em código de servidor com I/O, quase nunca uso, porque disputa o pool comum com o resto da aplicação.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-01-16">
+      <details><summary><span class="lvl p">Pleno</span><span>O que mudou do 17 para o 21 e para o 25 que você usa no dia a dia?</span></summary>
+        <div class="a"><p>No 17 já tenho records, sealed, text blocks, switch expressions e instanceof com padrão. O 21 trouxe virtual threads, pattern matching no switch com record patterns e sequenced collections (<code>getFirst</code>, <code>getLast</code>). Entre 22 e 24 vieram <code>_</code> para variáveis não usadas e stream gatherers. No 25: scoped values, validação antes do <code>super()</code>, <code>import module</code> e compact object headers como opção para reduzir memória. Numa migração 17 → 25, eu ganharia principalmente virtual threads e um modelo de domínio mais seguro com sealed + switch.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec tint" id="aulas"><div class="in">
+  <h2>Aulas de universidades para ir além</h2>
+  <p class="kicker">Material aberto de cursos universitários: notas de aula, slides e listas de exercícios. Os links levam ao site de cada instituição; nada aqui é cópia do conteúdo.</p>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Material</th><th>Instituição</th><th>Formato</th><th>O que estudar ali</th></tr></thead>
+    <tbody>
+      <tr><td><a href="https://ocw.mit.edu/courses/6-005-software-construction-spring-2016/">6.005 Software Construction</a></td><td>MIT OpenCourseWare</td><td>Curso com leituras, exercícios e provas · 2016</td><td>Leituras sobre especificações, tipos abstratos de dados, imutabilidade, testes e concorrência em Java: a base de orientação a objetos que as entrevistas cobram.</td></tr>
+      <tr><td><a href="https://java-programming.mooc.fi/">Java Programming I e II</a></td><td>University of Helsinki (MOOC.fi)</td><td>Curso com material e exercícios</td><td>Curso gratuito e completo de Java com exercícios corrigidos automaticamente; bom para fixar coleções, orientação a objetos e streams. O material não é mais atualizado, então confira recursos novos no módulo.</td></tr>
+    </tbody>
+  </table></div>
+</div></section>
+
+<section class="sec" id="fontes"><div class="in">
+  <h2>Fontes para aprofundar</h2>
+  <ol class="src">
+    <li><a href="https://openjdk.org/projects/jdk/25/">JDK 25</a> <span>OpenJDK: data de lançamento e lista de JEPs</span></li>
+    <li><a href="https://openjdk.org/projects/jdk/21/">JDK 21</a> <span>OpenJDK: JEPs finais e previews do 21</span></li>
+    <li><a href="https://openjdk.org/projects/jdk/17/">JDK 17</a> <span>OpenJDK: JEPs do 17</span></li>
+    <li><a href="https://www.infoq.com/news/2025/09/java25-released/">Java 25 released</a> <span>InfoQ: quais JEPs do 25 são finais, preview ou incubator</span></li>
+    <li><a href="https://openjdk.org/jeps/506">JEP 506: Scoped Values</a> <span>OpenJDK</span></li>
+    <li><a href="https://openjdk.org/jeps/519">JEP 519: Compact Object Headers</a> <span>OpenJDK: status e flag de ativação</span></li>
+    <li><a href="https://openjdk.org/jeps/485">JEP 485: Stream Gatherers</a> <span>OpenJDK</span></li>
+    <li><a href="https://docs.oracle.com/en/java/javase/25/core/virtual-threads.html">Virtual Threads</a> <span>Oracle, guia do Java SE 25: quando usar, não fazer pool, pinning</span></li>
+    <li><a href="https://www.oracle.com/java/technologies/java-se-support-roadmap.html">Oracle Java SE Support Roadmap</a> <span>Oracle: LTS, prazos de suporte e próxima LTS</span></li>
+    <li><a href="https://www.infoq.com/news/2026/09/java27-released/">Java 27 released</a> <span>InfoQ: JEPs do 27</span></li>
+    <li><a href="https://dev.java/learn/">Learn Java</a> <span>dev.java: tutoriais oficiais de linguagem, coleções, streams e JVM</span></li>
+  </ol>
+</div></section>
+</main>
+
+<nav class="pager" data-current="01"></nav>
+<footer class="foot">Trilha Backend Java · material de estudo. Confira versões e detalhes nas fontes oficiais.</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="trilha.js"></script>
+</body>
+</html>

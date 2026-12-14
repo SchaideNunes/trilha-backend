@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>System design: estudos de caso</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="trilha.css">
+</head>
+<body data-mod="29">
+
+<header class="hero">
+  <nav class="line" data-current="29"><a href="index.html">← Trilha</a></nav>
+  <div class="in">
+    <h1>System design: quatro casos que juntam tudo</h1>
+    <p class="lede">A entrevista de system design não pergunta "o que é idempotência". Ela pede "projete o saldo de um banco" e observa se você lembra da idempotência sozinho, na hora certa. Aqui os 20 conceitos da lista aparecem dentro de quatro problemas reais de banco, resolvidos com o roteiro do <a href="10-system-design.html" style="color:inherit">módulo 10</a>.</p>
+    <div class="facts">
+      <div><b>4</b><span>casos completos</span></div>
+      <div><b>20</b><span>conceitos da lista aplicados</span></div>
+      <div><b>16</b><span>perguntas no formato "projete X"</span></div>
+    </div>
+    <figure class="pic">
+      <div class="diagram"><div class="scroll">
+        <svg viewBox="0 0 900 300" role="img" aria-label="Roteiro de entrevista em seis paradas e os quatro casos resolvidos com ele">
+          <defs><marker id="a29-1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="s-garrow"/></marker></defs>
+          <path d="M60 70H840" class="s-gline" stroke-width="6"/>
+          <g text-anchor="middle">
+            <circle cx="60" cy="70" r="13" class="s-box" stroke-width="3"/><text x="60" y="36" class="s-tb">Requisitos</text><text x="60" y="106" class="s-tm">o que e quanto</text>
+            <circle cx="216" cy="70" r="13" class="s-box" stroke-width="3"/><text x="216" y="36" class="s-tb">Números</text><text x="216" y="106" class="s-tm">req/s, dados</text>
+            <circle cx="372" cy="70" r="13" class="s-box" stroke-width="3"/><text x="372" y="36" class="s-tb">API</text><text x="372" y="106" class="s-tm">contratos</text>
+            <circle cx="528" cy="70" r="13" class="s-box" stroke-width="3"/><text x="528" y="36" class="s-tb">Dados</text><text x="528" y="106" class="s-tm">modelo, chaves</text>
+            <circle cx="684" cy="70" r="13" class="s-box" stroke-width="3"/><text x="684" y="36" class="s-tb">Desenho</text><text x="684" y="106" class="s-tm">caixas e setas</text>
+            <circle cx="840" cy="70" r="16" class="s-hot"/><text x="840" y="36" class="s-tb">Gargalos</text><text x="840" y="106" class="s-tm">e trade-offs</text>
+          </g>
+          <g text-anchor="middle">
+            <rect x="20" y="150" width="200" height="120" rx="14" class="s-box"/>
+            <text x="120" y="182" class="s-tb">1. Rate limiter</text><text x="120" y="206" class="s-t">API do banco e</text><text x="120" y="224" class="s-t">parceiros Open Finance</text><text x="120" y="252" class="s-tm">6 conceitos</text>
+            <rect x="240" y="150" width="200" height="120" rx="14" class="s-box"/>
+            <text x="340" y="182" class="s-tb">2. Notificações</text><text x="340" y="206" class="s-t">campanha para</text><text x="340" y="224" class="s-t">50 milhões</text><text x="340" y="252" class="s-tm">9 conceitos</text>
+            <rect x="460" y="150" width="200" height="120" rx="14" class="s-hot"/>
+            <text x="560" y="182" class="s-tb s-ton">3. Saldo e extrato</text><text x="560" y="206" class="s-t s-ton">livro-razão com</text><text x="560" y="224" class="s-t s-ton">réplicas de leitura</text><text x="560" y="252" class="s-t s-ton">10 conceitos</text>
+            <rect x="680" y="150" width="200" height="120" rx="14" class="s-box"/>
+            <text x="780" y="182" class="s-tb">4. Migrar cartões</text><text x="780" y="206" class="s-t">legado para</text><text x="780" y="224" class="s-t">microsserviços</text><text x="780" y="252" class="s-tm">9 conceitos</text>
+          </g>
+          <path d="M450 86V140" class="s-gline s-dash" marker-end="url(#a29-1)"/>
+        </svg>
+      </div></div>
+      <figcaption>O mesmo roteiro de seis paradas serve para os quatro casos. Os números de cada caso são estimativas hipotéticas, feitas para treinar o raciocínio.</figcaption>
+    </figure>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Seções"><div class="in scroll">
+  <a href="#porque">Como usar</a>
+  <a href="#caso1">Caso 1: rate limiter</a>
+  <a href="#caso2">Caso 2: notificações</a>
+  <a href="#caso3">Caso 3: saldo e extrato</a>
+  <a href="#caso4">Caso 4: migrar cartões</a>
+  <a href="#mapa">Mapa dos 20 conceitos</a>
+  <a href="#armadilhas">Armadilhas</a>
+  <a href="#checklist">Checklist</a>
+  <a href="#perguntas">Perguntas</a>
+  <a href="#fontes">Fontes</a>
+</div></nav>
+
+<main>
+<section class="sec" id="porque"><div class="in">
+  <h2>Como usar estes casos: tente antes de ler</h2>
+  <div class="split">
+    <div>
+      <p>Para cada caso, leia só os requisitos, pegue papel e caneta e dê 35 minutos a você mesmo: números, API, dados, desenho e gargalos. Depois compare com a solução. O que importa não é acertar a "resposta certa", que não existe, mas justificar cada escolha e dizer o que você abre mão.</p>
+      <div class="box analogy"><span class="tag">Analogia</span><p>System design é como planejar uma agência bancária antes de construir: quantos clientes por hora, quantos caixas, onde fica o cofre, o que acontece se a energia cair. O entrevistador quer ver o arquiteto pensando, não a planta decorada.</p></div>
+    </div>
+    <div>
+      <div class="box tip"><span class="tag">O que o entrevistador observa</span><ul>
+        <li>Você perguntou antes de desenhar? Requisitos e números primeiro.</li>
+        <li>Falou de falha sem ser perguntado: retry, idempotência, o que cai e o que continua.</li>
+        <li>Disse o trade-off de cada escolha, não só a escolha.</li>
+        <li>Começou simples e escalou só onde o número mandou.</li>
+      </ul></div>
+      <div class="box note"><span class="tag">Anote no caderno</span><p>Números redondos bastam: um dia tem cerca de 86 mil segundos (use 100 mil para contas rápidas). 1 milhão por dia ≈ 12 por segundo em média. O pico costuma ser várias vezes a média.</p></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec" id="caso1"><div class="in">
+  <h2>Caso 1: limitador de requisições distribuído para a API do banco</h2>
+  <p class="kicker">Enunciado: "Nossa API pública atende o app e os parceiros do Open Finance. Um parceiro com bug derrubou a API na semana passada. Projete o rate limiting."</p>
+  <div class="split">
+    <div>
+      <h3 style="margin-top:0">Requisitos</h3>
+      <ul>
+        <li><strong>Funcionais:</strong> limite por cliente ou parceiro e por endpoint (ex.: consulta de saldo mais folgada que iniciar pagamento); resposta 429 com <code>Retry-After</code>; limites configuráveis sem deploy.</li>
+        <li><strong>Não funcionais:</strong> limite global, valendo para todas as instâncias da API; pouca latência extra; se o limitador falhar, a API continua (fail open), exceto em endpoints sensíveis.</li>
+      </ul>
+      <h3>Números (hipotéticos)</h3>
+      <div class="tbl"><table>
+        <tbody>
+          <tr><th>Pico de requisições</th><td>50 mil/s</td></tr>
+          <tr><th>Chaves ativas</th><td>5 milhões (cliente × endpoint)</td></tr>
+          <tr><th>Memória por chave</th><td>~100 bytes → ~500 MB no total</td></tr>
+          <tr><th>Latência extra aceitável</th><td>poucos milissegundos no p99</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+    <div>
+      <h3 style="margin-top:0">Algoritmo: token bucket</h3>
+      <p>Cada chave tem um balde com capacidade C que reenche a uma taxa R por segundo. Cada requisição gasta uma ficha; balde vazio, 429. Permite rajadas curtas até C e limita a média em R. A Stripe usa token bucket implementado no Redis.</p>
+      <div class="code"><div class="code-h"><span>Lua · script atômico no Redis</span><button type="button">Copiar</button></div><pre><code class="language-lua">-- KEYS[1] = chave; ARGV = capacidade, taxa/s, agora (ms)
+local b = redis.call('HMGET', KEYS[1], 'tokens', 'ts')
+local cap, taxa, agora = tonumber(ARGV[1]), tonumber(ARGV[2]), tonumber(ARGV[3])
+local tokens = tonumber(b[1]) or cap
+local ts = tonumber(b[2]) or agora
+tokens = math.min(cap, tokens + (agora - ts) / 1000 * taxa)
+local ok = tokens &gt;= 1
+if ok then tokens = tokens - 1 end
+redis.call('HSET', KEYS[1], 'tokens', tokens, 'ts', agora)
+redis.call('PEXPIRE', KEYS[1], math.ceil(cap / taxa * 1000))
+return ok and 1 or 0</code></pre></div>
+      <p class="small">O script roda inteiro no Redis, então duas instâncias não leem o mesmo saldo de fichas ao mesmo tempo. O horário pode vir do próprio Redis para evitar relógios diferentes entre servidores.</p>
+    </div>
+  </div>
+  <figure class="diagram"><div class="scroll">
+    <svg viewBox="0 0 900 250" role="img" aria-label="Arquitetura do rate limiter: gateway, instâncias da API com cache local, cluster Redis particionado por chave e serviço de configuração">
+      <defs><marker id="a29-2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="s-arrow"/></marker></defs>
+      <g text-anchor="middle">
+        <rect x="10" y="90" width="130" height="70" rx="12" class="s-box"/><text x="75" y="120" class="s-tb">App e</text><text x="75" y="140" class="s-tb">parceiros</text>
+        <rect x="190" y="90" width="150" height="70" rx="12" class="s-box"/><text x="265" y="120" class="s-tb">API Gateway</text><text x="265" y="140" class="s-tm">identifica a chave</text>
+        <rect x="390" y="60" width="190" height="130" rx="12" class="s-hot"/><text x="485" y="94" class="s-tb s-ton">Instâncias da API</text><text x="485" y="118" class="s-t s-ton">filtro de limite</text><text x="485" y="140" class="s-t s-ton">cache local para</text><text x="485" y="158" class="s-t s-ton">chaves quentes</text>
+        <rect x="640" y="40" width="240" height="80" rx="12" class="s-box"/><text x="760" y="72" class="s-tb">Redis em cluster</text><text x="760" y="94" class="s-tm">particionado pela chave</text>
+        <rect x="640" y="150" width="240" height="70" rx="12" class="s-mist"/><text x="760" y="180" class="s-tb">Configuração</text><text x="760" y="200" class="s-tm">limites por plano, sem deploy</text>
+      </g>
+      <path d="M140 125H186" class="s-line" marker-end="url(#a29-2)"/>
+      <path d="M340 125H386" class="s-line" marker-end="url(#a29-2)"/>
+      <path d="M580 100H636" class="s-line" marker-end="url(#a29-2)"/>
+      <path d="M580 160H636" class="s-line s-dash" marker-end="url(#a29-2)"/>
+      <text x="608" y="140" text-anchor="middle" class="s-tm">lê</text>
+      <text x="265" y="210" text-anchor="middle" class="s-tc">429 + Retry-After</text>
+      <path d="M390 180C330 205 300 205 280 196" class="s-rline" marker-end="url(#a29-2)"/>
+    </svg>
+  </div><figcaption>A decisão fica nas instâncias da API (ou no gateway), o estado compartilhado fica no Redis e os limites vêm de configuração.</figcaption></figure>
+  <h3>Gargalos e trade-offs</h3>
+  <dl class="terms">
+    <dt>Redis fora do ar</dt><dd>Circuit breaker em volta da chamada: se o Redis falha, abre o circuito e passa a decidir com o limite local aproximado (fail open), para a API não cair junto. A Stripe recomenda fail open no limitador.</dd>
+    <dt>Chave quente</dt><dd>Um parceiro enorme concentra todas as chamadas numa chave, num único shard do Redis (hot shard). Mitigação: cache local com pequenas cotas por instância e sincronização periódica, aceitando um limite aproximado.</dd>
+    <dt>Exatidão x custo</dt><dd>Limite exato exige uma ida ao Redis por requisição. Contadores locais sincronizados de tempos em tempos são mais baratos e eventualmente consistentes: o limite pode estourar um pouco. Para pagamento, prefira exato; para consulta, aproximado serve.</dd>
+    <dt>Cold start</dt><dd>Instância nova sobe com cache local vazio e vai toda ao Redis; escalar de uma vez dezenas de pods pode gerar um pico no Redis.</dd>
+    <dt>Além do limite por cliente</dt><dd>A Stripe descreve quatro camadas: limite de taxa por usuário, limite de requisições simultâneas, e dois "load shedders" que descartam primeiro o tráfego menos crítico quando a frota está sobrecarregada. Isso é back pressure no nível da API.</dd>
+    <dt>Lançar com segurança</dt><dd>Rode o limitador primeiro em modo observação (dark launch): registra quem seria bloqueado, sem bloquear.</dd>
+  </dl>
+  <p><strong>Conceitos da lista neste caso:</strong> rate limiting, hot shards, circuit breaker, back pressure, consistência eventual, cold start.</p>
+</div></section>
+
+<section class="sec tint" id="caso2"><div class="in">
+  <h2>Caso 2: notificações para 50 milhões de clientes sem derrubar nada</h2>
+  <p class="kicker">Enunciado: "Marketing quer avisar todos os clientes de uma promoção de cashback por push e e-mail. Ao mesmo tempo, as notificações de PIX recebido não podem atrasar."</p>
+  <div class="split">
+    <div>
+      <h3 style="margin-top:0">Requisitos</h3>
+      <ul>
+        <li><strong>Funcionais:</strong> enviar a campanha por push e e-mail respeitando opt-out e horário; notificação transacional (PIX recebido) em segundos; cada cliente recebe uma vez só.</li>
+        <li><strong>Não funcionais:</strong> a campanha nunca atrasa as transacionais; respeitar os limites dos provedores de push e e-mail; aguentar a reação, quando milhões abrem o app quase juntos.</li>
+      </ul>
+      <h3>Números (hipotéticos)</h3>
+      <div class="tbl"><table><tbody>
+        <tr><th>Destinatários</th><td>50 milhões</td></tr>
+        <tr><th>Janela da campanha</th><td>2 horas → ~7 mil envios/s</td></tr>
+        <tr><th>Transacionais</th><td>pico de 5 mil/s, entrega em segundos</td></tr>
+        <tr><th>Abertura do app após o push</th><td>se 5% abrirem no mesmo minuto: ~40 mil logins/s</td></tr>
+      </tbody></table></div>
+    </div>
+    <div>
+      <h3 style="margin-top:0">Fan-out em dois estágios</h3>
+      <p>Uma tarefa única que percorre 50 milhões de destinatários estoura o tempo. O Patreon descreveu esse problema e a solução: dividir a lista em lotes, gerar as notificações em tarefas pequenas e paralelas e, num segundo estágio, distribuir por canal, com filas separadas para o que é urgente.</p>
+      <div class="code"><div class="code-h"><span>Modelo de dados</span><button type="button">Copiar</button></div><pre><code class="language-sql">CREATE TABLE envio (
+  campanha_id  BIGINT,
+  cliente_id   BIGINT,
+  canal        VARCHAR(10),      -- push | email
+  status       VARCHAR(12),      -- pendente | enviado | falhou
+  enviado_em   TIMESTAMP,
+  PRIMARY KEY (campanha_id, cliente_id, canal) -- impede envio duplo
+);</code></pre></div>
+    </div>
+  </div>
+  <figure class="diagram"><div class="scroll">
+    <svg viewBox="0 0 900 300" role="img" aria-label="Pipeline de notificações: segmentação em lotes, tópico Kafka particionado por cliente, workers por canal, provedores com rate limit e circuit breaker; fila transacional separada">
+      <defs><marker id="a29-3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="s-arrow"/></marker></defs>
+      <g text-anchor="middle">
+        <rect x="10" y="40" width="150" height="80" rx="12" class="s-box"/><text x="85" y="72" class="s-tb">Segmentação</text><text x="85" y="94" class="s-tm">lê da réplica,</text><text x="85" y="110" class="s-tm">lotes de 1.000</text>
+        <rect x="200" y="40" width="170" height="80" rx="12" class="s-box"/><text x="285" y="72" class="s-tb">Tópico campanha</text><text x="285" y="94" class="s-tm">chave = cliente_id</text>
+        <rect x="410" y="40" width="160" height="80" rx="12" class="s-box"/><text x="490" y="72" class="s-tb">Workers</text><text x="490" y="94" class="s-tm">dedup + opt-out</text><text x="490" y="110" class="s-tm">vazão controlada</text>
+        <rect x="200" y="170" width="170" height="80" rx="12" class="s-hot"/><text x="285" y="202" class="s-tb s-ton">Tópico transacional</text><text x="285" y="224" class="s-t s-ton">workers próprios</text>
+        <rect x="610" y="40" width="130" height="60" rx="12" class="s-box"/><text x="675" y="76" class="s-tb">Push</text>
+        <rect x="610" y="120" width="130" height="60" rx="12" class="s-box"/><text x="675" y="156" class="s-tb">E-mail</text>
+        <rect x="770" y="60" width="120" height="100" rx="12" class="s-mist"/><text x="830" y="96" class="s-tb">Provedores</text><text x="830" y="118" class="s-tm">limite e</text><text x="830" y="134" class="s-tm">circuit breaker</text>
+      </g>
+      <path d="M160 80H196" class="s-line" marker-end="url(#a29-3)"/>
+      <path d="M370 80H406" class="s-line" marker-end="url(#a29-3)"/>
+      <path d="M570 70H606" class="s-line" marker-end="url(#a29-3)"/>
+      <path d="M570 100C590 100 590 150 606 150" class="s-line" marker-end="url(#a29-3)"/>
+      <path d="M740 70H766" class="s-line" marker-end="url(#a29-3)"/>
+      <path d="M740 150H766" class="s-line" marker-end="url(#a29-3)"/>
+      <path d="M370 210H675V184" class="s-gline" marker-end="url(#a29-3)"/>
+      <text x="520" y="232" text-anchor="middle" class="s-t">PIX recebido nunca espera a campanha</text>
+      <path d="M770 150C720 270 520 280 470 124" class="s-rline s-dash" marker-end="url(#a29-3)"/>
+      <text x="700" y="282" text-anchor="middle" class="s-tc">429 do provedor: workers diminuem o ritmo</text>
+    </svg>
+  </div><figcaption>Lotes pequenos em paralelo, fila exclusiva para o transacional e o provedor ditando o ritmo.</figcaption></figure>
+  <h3>Gargalos e trade-offs</h3>
+  <dl class="terms">
+    <dt>Problema da celebridade</dt><dd>Um evento vira 50 milhões de unidades de trabalho. Se o tópico fosse particionado por <code>campanha_id</code>, tudo cairia numa partição só (hot shard). Particionar por <code>cliente_id</code> espalha a carga.</dd>
+    <dt>Back pressure</dt><dd>Os provedores de push e e-mail têm limite. Quando respondem 429 ou ficam lentos, os workers reduzem a vazão e a fila acumula, em vez de insistir e ser bloqueado. Circuit breaker por provedor evita ficar batendo num provedor fora do ar.</dd>
+    <dt>Envio duplicado</dt><dd>Entrega no Kafka é pelo menos uma vez. Exactly once ponta a ponta não existe com um provedor externo; o que se faz é consumidor idempotente: a chave primária de <code>envio</code> e o status impedem o segundo envio.</dd>
+    <dt>Thundering herd</dt><dd>Se o push chega para todos no mesmo minuto, milhões abrem o app juntos: picos de login, cache frio para a tela da promoção. Espalhe os envios ao longo da janela com jitter e aqueça o cache da tela antes.</dd>
+    <dt>Workers e cold start</dt><dd>O autoscaling sobe workers novos no início da campanha; se forem funções serverless, o cold start atrasa os primeiros envios. Suba capacidade antes do horário marcado.</dd>
+    <dt>Leitura da segmentação</dt><dd>Buscar 50 milhões de clientes no banco principal disputa recursos com o PIX. Leia da réplica: um atraso de segundos não importa para uma campanha.</dd>
+  </dl>
+  <p><strong>Conceitos da lista neste caso:</strong> celebrity problem e hot shards, back pressure, circuit breaker, idempotência, exactly once, thundering herd, cold start, read replicas, rate limiting.</p>
+</div></section>
+
+<section class="sec" id="caso3"><div class="in">
+  <h2>Caso 3: livro-razão de saldo com extrato rápido</h2>
+  <p class="kicker">Enunciado: "Projete o serviço que registra transferências e responde saldo e extrato. Nenhum centavo pode sumir nem aparecer duas vezes."</p>
+  <div class="split">
+    <div>
+      <h3 style="margin-top:0">Requisitos</h3>
+      <ul>
+        <li><strong>Funcionais:</strong> transferir entre contas; consultar saldo; extrato paginado.</li>
+        <li><strong>Não funcionais:</strong> o saldo usado para autorizar um débito é forte e exato; o extrato pode atrasar alguns segundos; repetir a mesma requisição nunca debita duas vezes; trilha de auditoria imutável.</li>
+      </ul>
+      <h3>Números (hipotéticos)</h3>
+      <div class="tbl"><table><tbody>
+        <tr><th>Contas</th><td>20 milhões</td></tr>
+        <tr><th>Transferências</th><td>média de 300/s, pico de 2 mil/s</td></tr>
+        <tr><th>Lançamentos</th><td>2 por transferência → pico de 4 mil inserts/s</td></tr>
+        <tr><th>Volume anual</th><td>~9 bilhões de transferências, ~19 bilhões de lançamentos</td></tr>
+        <tr><th>Leituras de extrato</th><td>pico de 20 mil/s, 10 vezes as escritas</td></tr>
+      </tbody></table></div>
+    </div>
+    <div>
+      <h3 style="margin-top:0">API e modelo</h3>
+      <div class="code"><div class="code-h"><span>HTTP</span><button type="button">Copiar</button></div><pre><code class="language-http">POST /transferencias
+Idempotency-Key: 7f3c9e2a-4b1d-4e8a-9c55-0d2f6b1a8e44
+{ "origem": 101, "destino": 202, "valor": "200.00" }
+
+GET /contas/101/saldo
+GET /contas/101/extrato?depois=2026-12-01T10:00:00Z&amp;limite=50</code></pre></div>
+      <div class="code"><div class="code-h"><span>Modelo</span><button type="button">Copiar</button></div><pre><code class="language-sql">transacao  (id, idempotency_key UNIQUE, criada_em)
+lancamento (id, transacao_id, conta_id, valor, criado_em)
+           -- imutável; soma dos lançamentos de uma transação = 0
+saldo      (conta_id PK, valor, versao)
+           -- saldo materializado, atualizado na mesma transação</code></pre></div>
+    </div>
+  </div>
+  <figure class="diagram"><div class="scroll">
+    <svg viewBox="0 0 900 290" role="img" aria-label="Livro-razão: API com chave de idempotência, serviço de lançamentos no banco primário, outbox, réplicas de leitura e cache para o extrato">
+      <defs><marker id="a29-4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="s-arrow"/></marker></defs>
+      <g text-anchor="middle">
+        <rect x="10" y="40" width="140" height="70" rx="12" class="s-box"/><text x="80" y="70" class="s-tb">App</text><text x="80" y="92" class="s-tm">Idempotency-Key</text>
+        <rect x="190" y="40" width="170" height="70" rx="12" class="s-box"/><text x="275" y="70" class="s-tb">Serviço de razão</text><text x="275" y="92" class="s-tm">valida e trava contas</text>
+        <rect x="410" y="20" width="200" height="110" rx="12" class="s-hot"/><text x="510" y="52" class="s-tb s-ton">Banco primário</text><text x="510" y="76" class="s-t s-ton">transação ACID:</text><text x="510" y="94" class="s-t s-ton">2 lançamentos + saldo</text><text x="510" y="112" class="s-t s-ton">+ outbox</text>
+        <rect x="660" y="20" width="230" height="60" rx="12" class="s-box"/><text x="775" y="56" class="s-tb">Outbox → Kafka</text>
+        <rect x="410" y="180" width="200" height="80" rx="12" class="s-box"/><text x="510" y="212" class="s-tb">Réplicas de leitura</text><text x="510" y="234" class="s-tm">extrato, alguns segundos</text>
+        <rect x="660" y="180" width="230" height="80" rx="12" class="s-mist"/><text x="775" y="212" class="s-tb">Cache do extrato</text><text x="775" y="234" class="s-tm">invalidado por evento</text>
+      </g>
+      <path d="M150 75H186" class="s-line" marker-end="url(#a29-4)"/>
+      <path d="M360 75H406" class="s-line" marker-end="url(#a29-4)"/>
+      <path d="M610 50H656" class="s-line" marker-end="url(#a29-4)"/>
+      <path d="M510 130V176" class="s-line s-dash" marker-end="url(#a29-4)"/>
+      <text x="560" y="160" class="s-tm">replicação</text>
+      <path d="M775 80V176" class="s-line s-dash" marker-end="url(#a29-4)"/>
+      <text x="785" y="132" class="s-tm">evento invalida</text>
+      <path d="M80 110V220H406" class="s-line" marker-end="url(#a29-4)"/>
+      <text x="230" y="212" text-anchor="middle" class="s-t">GET extrato</text>
+    </svg>
+  </div><figcaption>Escrita forte no primário; leitura do extrato em réplicas e cache. O saldo para autorizar débito sempre vem do primário.</figcaption></figure>
+  <h3>Gargalos e trade-offs</h3>
+  <dl class="terms">
+    <dt>Idempotência</dt><dd>A chave única em <code>transacao.idempotency_key</code> faz a segunda tentativa falhar na inserção, e a API devolve o resultado da primeira. É o mesmo princípio das chaves de idempotência da Stripe, que guarda o resultado da primeira requisição e o devolve nas repetições.</dd>
+    <dt>Concorrência no débito</dt><dd>Travar as duas contas com <code>SELECT ... FOR UPDATE</code>, sempre na ordem do id para não haver deadlock, checar saldo e gravar tudo na mesma transação. Alternativa: lock otimista com a coluna <code>versao</code>.</dd>
+    <dt>Read replicas e read-your-writes</dt><dd>O cliente faz um PIX e abre o extrato: a réplica ainda não tem o lançamento. Soluções: logo após uma escrita, ler o extrato daquele cliente no primário por alguns segundos, ou a API devolver o lançamento novo junto da resposta da transferência.</dd>
+    <dt>Cache invalidation</dt><dd>O evento da outbox invalida a página 1 do extrato daquela conta. TTL curto como segunda proteção, caso um evento se perca.</dd>
+    <dt>Conta quente</dt><dd>A conta de liquidação do banco ou de um grande varejista recebe milhares de lançamentos por segundo e vira gargalo de lock (hot shard). Mitigação: subcontas que somam no fechamento, ou acumular em lote a cada poucos segundos.</dd>
+    <dt>Entre bancos</dt><dd>Uma transferência para outro banco não cabe numa transação ACID só. Vira uma saga: reserva o valor, envia ao SPI, confirma ou estorna com um lançamento compensatório. Ver <a href="24-consistencia.html">módulo 24</a>.</dd>
+    <dt>CAP na prática</dt><dd>Se o primário fica isolado, o débito para (consistência acima de disponibilidade), mas o extrato pode continuar saindo das réplicas com aviso de atualização (disponibilidade com consistência eventual).</dd>
+    <dt>Exactly once</dt><dd>Kafka entrega pelo menos uma vez para os consumidores da outbox (antifraude, notificação). Cada consumidor usa o id do lançamento para descartar repetidos.</dd>
+  </dl>
+  <p><strong>Conceitos da lista neste caso:</strong> idempotência, transações distribuídas, consistência eventual, read replicas, CAP, exactly once, cache invalidation, hot shards, dual writes (evitado pela outbox), schema evolution dos eventos.</p>
+</div></section>
+
+<section class="sec tint" id="caso4"><div class="in">
+  <h2>Caso 4: migrar o sistema de cartões legado para microsserviços sem parar</h2>
+  <p class="kicker">Enunciado: "O processamento de cartões roda num sistema legado de 20 anos. Precisamos mover para microsserviços em Java, sem janela de manutenção, porque compra no cartão acontece a qualquer hora."</p>
+  <div class="split">
+    <div>
+      <h3 style="margin-top:0">Requisitos</h3>
+      <ul>
+        <li><strong>Funcionais:</strong> manter autorização, fatura e limite funcionando durante toda a migração.</li>
+        <li><strong>Não funcionais:</strong> sem downtime; voltar ao legado em minutos se algo der errado; nenhum limite ou fatura divergente.</li>
+      </ul>
+      <h3>Números (hipotéticos)</h3>
+      <div class="tbl"><table><tbody>
+        <tr><th>Cartões</th><td>30 milhões</td></tr>
+        <tr><th>Autorizações</th><td>pico de 3 mil/s, resposta em menos de 200 ms</td></tr>
+        <tr><th>Histórico</th><td>5 anos de transações a migrar</td></tr>
+      </tbody></table></div>
+    </div>
+    <div>
+      <h3 style="margin-top:0">Estratégia: strangler fig</h3>
+      <p>Em vez de reescrever tudo e trocar num dia, o sistema novo cresce em volta do antigo, uma fatia por vez, até o legado não ter mais o que fazer. Martin Fowler destaca a "arquitetura de transição": peças temporárias, como uma fachada de roteamento e a sincronização de dados, que existem só para o antigo e o novo conviverem e são removidas no fim.</p>
+    </div>
+  </div>
+  <figure class="diagram"><div class="scroll">
+    <svg viewBox="0 0 900 280" role="img" aria-label="Strangler fig: fachada de roteamento com feature flag por porcentagem de cartões, serviço novo e legado, sincronização por CDC e leitura comparada">
+      <defs><marker id="a29-5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="s-arrow"/></marker></defs>
+      <g text-anchor="middle">
+        <rect x="10" y="100" width="150" height="80" rx="12" class="s-box"/><text x="85" y="132" class="s-tb">Bandeira e</text><text x="85" y="152" class="s-tb">canais</text>
+        <rect x="200" y="90" width="190" height="100" rx="12" class="s-hot"/><text x="295" y="124" class="s-tb s-ton">Fachada</text><text x="295" y="146" class="s-t s-ton">flag: 5% dos cartões</text><text x="295" y="166" class="s-t s-ton">vão para o novo</text>
+        <rect x="450" y="30" width="200" height="80" rx="12" class="s-box"/><text x="550" y="62" class="s-tb">Serviço novo</text><text x="550" y="84" class="s-tm">Java, banco próprio</text>
+        <rect x="450" y="170" width="200" height="80" rx="12" class="s-mist"/><text x="550" y="202" class="s-tb">Legado</text><text x="550" y="224" class="s-tm">ainda a fonte oficial</text>
+        <rect x="700" y="100" width="190" height="80" rx="12" class="s-box"/><text x="795" y="132" class="s-tb">Comparador</text><text x="795" y="152" class="s-tm">leitura sombra</text>
+      </g>
+      <path d="M160 140H196" class="s-line" marker-end="url(#a29-5)"/>
+      <path d="M390 120C420 120 420 70 446 70" class="s-line" marker-end="url(#a29-5)"/>
+      <path d="M390 160C420 160 420 210 446 210" class="s-line" marker-end="url(#a29-5)"/>
+      <path d="M550 170V114" class="s-gline s-dash" marker-end="url(#a29-5)"/>
+      <text x="625" y="146" class="s-tm">CDC + backfill</text>
+      <path d="M650 70C680 70 680 120 696 120" class="s-line s-dash" marker-end="url(#a29-5)"/>
+      <path d="M650 210C680 210 680 160 696 160" class="s-line s-dash" marker-end="url(#a29-5)"/>
+    </svg>
+  </div><figcaption>A fachada decide, por flag, quem atende cada cartão. A sincronização de dados e o comparador são arquitetura de transição: saem quando o legado for desligado.</figcaption></figure>
+  <ol class="steps">
+    <li><h4>Fachada primeiro</h4><p>Todo tráfego passa por uma fachada que, no começo, só repassa ao legado. Nada muda para o cliente, mas agora existe o ponto de troca.</p></li>
+    <li><h4>Dados: backfill e sincronização</h4><p>Backfill dos 30 milhões de cartões e do histórico em lotes, e CDC lendo o log do banco legado para manter o banco novo em dia. Evite escrita dupla feita pela aplicação em dois bancos: a primeira falha entre as duas escritas gera divergência silenciosa.</p></li>
+    <li><h4>Leitura sombra</h4><p>Consultas de limite e fatura vão aos dois; o cliente recebe a do legado, e o comparador registra as diferenças até ficarem em zero.</p></li>
+    <li><h4>Tráfego sombra só onde é seguro</h4><p>Autorizações podem ser espelhadas para o novo calcular a decisão e comparar, mas sem efetivar nada: nada de reservar limite ou cobrar duas vezes.</p></li>
+    <li><h4>Virar por fatias, com flag</h4><p>Uma fatia de cartões (internos, depois 1%, 5%, 25%...) passa a ter o novo como fonte oficial; o sentido da sincronização se inverte para essa fatia, para o legado continuar consistente e o rollback ser desligar a flag.</p></li>
+    <li><h4>Contrair</h4><p>Com 100% migrado e estável, desligar a sincronização, o comparador e o legado. Antes disso, o schema dos eventos novos já foi publicado no Schema Registry para os consumidores (fatura, antifraude, contabilidade).</p></li>
+  </ol>
+  <h3>Gargalos e trade-offs</h3>
+  <dl class="terms">
+    <dt>Latência da fachada</dt><dd>Mais um salto no caminho crítico de 200 ms. A fachada precisa ser simples, sem lógica de negócio, e ter circuit breaker para o caminho novo, que cai de volta ao legado se ficar lento.</dd>
+    <dt>Fonte da verdade</dt><dd>Cada cartão tem, em cada momento, exatamente um dono oficial. Ter "dois sistemas oficiais" é a receita para limite divergente.</dd>
+    <dt>Cold start</dt><dd>O serviço novo recebe a primeira fatia com caches vazios e JVM fria. Aqueça antes de aumentar a porcentagem, para não confundir lentidão de partida com problema do código.</dd>
+    <dt>Custo de transição</dt><dd>Fachada, CDC e comparador são código descartável e custam caro. Vale porque cada passo é pequeno, reversível e entrega valor cedo.</dd>
+  </dl>
+  <p><strong>Conceitos da lista neste caso:</strong> feature flags, dual writes, backfill, shadow tables e leitura sombra, schema evolution, circuit breaker, consistência eventual, cold start, idempotência.</p>
+</div></section>
+
+<section class="sec" id="mapa"><div class="in">
+  <h2>Mapa dos 20 conceitos: onde cada um apareceu</h2>
+  <p class="kicker">Use a tabela para revisar: escolha um conceito e explique em voz alta como ele resolveu um problema em cada caso marcado.</p>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Conceito</th><th>Onde apareceu</th><th>Módulo para aprofundar</th></tr></thead>
+    <tbody>
+      <tr><th>1. Idempotência</th><td>Casos 2, 3 e 4: envio único por cliente, Idempotency-Key na transferência</td><td><a href="25-idempotencia.html">25</a></td></tr>
+      <tr><th>2. Transações distribuídas</th><td>Caso 3: transferência entre bancos como saga</td><td><a href="24-consistencia.html">24</a></td></tr>
+      <tr><th>3. Consistência eventual</th><td>Casos 1, 3 e 4: limite aproximado, extrato nas réplicas, sincronização do legado</td><td><a href="24-consistencia.html">24</a></td></tr>
+      <tr><th>4. Read replicas</th><td>Casos 2 e 3: segmentação e extrato lidos da réplica; read-your-writes</td><td><a href="24-consistencia.html">24</a></td></tr>
+      <tr><th>5. Teorema CAP</th><td>Caso 3: débito para na partição, extrato continua</td><td><a href="24-consistencia.html">24</a></td></tr>
+      <tr><th>6. Exactly once</th><td>Casos 2 e 3: pelo menos uma vez + consumidor idempotente</td><td><a href="25-idempotencia.html">25</a></td></tr>
+      <tr><th>7. Back pressure</th><td>Casos 1 e 2: load shedding na API, provedores ditando o ritmo</td><td><a href="27-carga.html">27</a></td></tr>
+      <tr><th>8. Thundering herd</th><td>Caso 2: milhões abrindo o app depois do push</td><td><a href="26-cache.html">26</a></td></tr>
+      <tr><th>9. Cache invalidation</th><td>Caso 3: evento da outbox invalida o extrato</td><td><a href="26-cache.html">26</a></td></tr>
+      <tr><th>10. Celebrity problem / hot shards</th><td>Casos 1, 2 e 3: parceiro gigante, partição por campanha, conta de liquidação</td><td><a href="26-cache.html">26</a></td></tr>
+      <tr><th>11. Circuit breaker</th><td>Casos 1, 2 e 4: Redis, provedores, caminho novo</td><td><a href="27-carga.html">27</a>, <a href="14-microsservicos.html">14</a></td></tr>
+      <tr><th>12. Feature flags</th><td>Caso 4: porcentagem de cartões no serviço novo</td><td><a href="28-mudancas.html">28</a></td></tr>
+      <tr><th>13. Schema evolution</th><td>Casos 3 e 4: eventos da outbox e do serviço novo</td><td><a href="28-mudancas.html">28</a>, <a href="06-filas.html">6</a></td></tr>
+      <tr><th>14. Backfill</th><td>Caso 4: cartões e histórico do legado</td><td><a href="28-mudancas.html">28</a></td></tr>
+      <tr><th>15. Dual writes</th><td>Casos 3 e 4: evitado com outbox e CDC</td><td><a href="25-idempotencia.html">25</a></td></tr>
+      <tr><th>16. Shadow tables / leitura sombra</th><td>Caso 4: comparador e tráfego sombra</td><td><a href="28-mudancas.html">28</a></td></tr>
+      <tr><th>17. Rate limiting</th><td>Casos 1 e 2: a API inteira, limites dos provedores</td><td><a href="27-carga.html">27</a></td></tr>
+      <tr><th>18. Cache invalidation (reforço)</th><td>Casos 2 e 3: aquecer a tela da promoção; TTL como rede de segurança</td><td><a href="26-cache.html">26</a></td></tr>
+      <tr><th>19. Cold start</th><td>Casos 1, 2 e 4: pods novos, workers serverless, JVM fria</td><td><a href="27-carga.html">27</a></td></tr>
+      <tr><th>20. System design</th><td>Os quatro casos, com o mesmo roteiro</td><td><a href="10-system-design.html">10</a></td></tr>
+    </tbody>
+  </table></div>
+</div></section>
+
+<section class="sec" id="armadilhas"><div class="in">
+  <h2>Armadilhas de quem desenha sistema na entrevista</h2>
+  <div class="box warn"><span class="tag">Desenhar antes de perguntar</span><p>Sair desenhando Kafka e Kubernetes sem saber quantas requisições por segundo existem. Os números decidem o desenho, não o contrário.</p></div>
+  <div class="box warn"><span class="tag">Esquecer a falha</span><p>Um desenho que só funciona quando nada quebra. Para cada caixa, diga o que acontece se ela cair ou ficar lenta.</p></div>
+  <div class="box warn"><span class="tag">Consistência igual para tudo</span><p>Tratar saldo e extrato do mesmo jeito. O sênior separa: forte onde há dinheiro em jogo, eventual onde um atraso de segundos não muda nada.</p></div>
+  <div class="box warn"><span class="tag">Prometer exactly once</span><p>Dizer que o Kafka garante que a notificação chega uma vez só. Entre sistemas diferentes, o que existe é pelo menos uma vez com idempotência.</p></div>
+  <div class="box warn"><span class="tag">Escalar o que não precisa</span><p>Sharding e microsserviços para 300 transações por segundo. Um bom banco relacional com réplicas aguenta muito; comece simples e mostre quando mudaria.</p></div>
+</div></section>
+
+<section class="sec" id="checklist"><div class="in">
+  <h2>O que dominar antes da entrevista</h2>
+  <ul class="check">
+    <li>Seguir o roteiro de seis paradas sem pular requisitos e números.</li>
+    <li>Fazer conta de capacidade com números redondos.</li>
+    <li>Explicar token bucket e onde guardar o estado do limitador.</li>
+    <li>Desenhar fan-out em dois estágios com fila separada para o urgente.</li>
+    <li>Explicar por que particionar por cliente e não por campanha.</li>
+    <li>Desenhar um livro-razão com idempotência, lock e outbox.</li>
+    <li>Resolver read-your-writes com réplicas de leitura.</li>
+    <li>Descrever o strangler fig com fachada, CDC, leitura sombra e flag.</li>
+    <li>Dizer o trade-off de cada escolha.</li>
+    <li>Ligar cada um dos 20 conceitos a pelo menos um caso.</li>
+  </ul>
+</div></section>
+
+<section class="sec tint" id="perguntas"><div class="in">
+  <h2>Perguntas para saber responder</h2>
+  <p class="kicker">Responda em voz alta, como numa entrevista, em 2 a 5 minutos. A resposta modelo é um resumo do que não pode faltar.</p>
+  <div class="qbar">
+    <div class="qmeter"><div class="track"><div class="fill"></div></div><p>0 de 16</p></div>
+    <button class="btn pri" id="q-random" type="button">Sortear uma pergunta</button>
+    <button class="btn" id="q-all" type="button">Abrir todas as respostas</button>
+    <button class="btn" id="q-reset" type="button">Zerar</button>
+  </div>
+  <div class="qlist">
+    <div class="q" id="q-29-1"><details><summary><span class="lvl">Júnior</span><span>Quais são as etapas de uma entrevista de system design?</span></summary>
+      <div class="a"><p>Requisitos funcionais e não funcionais; estimativas de capacidade; API; modelo de dados; desenho de alto nível; aprofundar gargalos e trade-offs. Perguntar antes de desenhar e começar simples, escalando só onde os números exigem.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-29-2"><details><summary><span class="lvl">Júnior</span><span>Como funciona o algoritmo token bucket?</span></summary>
+      <div class="a"><p>Cada chave tem um balde com capacidade máxima que reenche a uma taxa fixa. Cada requisição consome uma ficha; sem ficha, responde 429. Permite rajadas curtas até a capacidade e limita a média à taxa de reposição. Num sistema distribuído, o estado fica num lugar compartilhado, como o Redis, atualizado de forma atômica.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-29-3"><details><summary><span class="lvl">Júnior</span><span>O que é read-your-writes e por que importa num banco?</span></summary>
+      <div class="a"><p>É a garantia de que, depois de escrever, o próprio usuário vê a escrita. Com réplicas de leitura, o cliente faz um PIX e o extrato, lido da réplica atrasada, ainda não mostra. Soluções: ler do primário por alguns segundos depois de uma escrita daquele cliente, ou devolver o lançamento novo na resposta da operação.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-29-4"><details><summary><span class="lvl">Júnior</span><span>O que é o padrão strangler fig?</span></summary>
+      <div class="a"><p>Modernizar um sistema legado aos poucos: o novo cresce em volta do antigo, fatia por fatia, com uma fachada que decide quem atende cada parte, até o legado não ter mais função e ser desligado. Usa arquitetura de transição temporária, mas cada passo é pequeno, reversível e entrega valor cedo.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-29-5"><details><summary><span class="lvl">Júnior</span><span>Por que o código 429 e o cabeçalho Retry-After?</span></summary>
+      <div class="a"><p>O 429 Too Many Requests, definido na RFC 6585, diz que o cliente mandou requisições demais num período. O cabeçalho Retry-After, opcional, informa quanto esperar. Com isso o cliente bem-comportado recua em vez de insistir, o que reduz a carga.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-29-6"><details><summary><span class="lvl p">Pleno</span><span>Projete um rate limiter distribuído para a API do banco.</span></summary>
+      <div class="a"><p>Limite por cliente e endpoint com token bucket; estado no Redis em cluster, particionado pela chave, atualizado por script atômico; limites em configuração; 429 com Retry-After. Circuit breaker no Redis com fail open para endpoints de consulta. Chaves quentes com cotas locais. Lançar em modo observação antes de bloquear, e completar com load shedding que descarta primeiro o tráfego menos crítico.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-29-7"><details><summary><span class="lvl p">Pleno</span><span>Projete o envio de uma campanha para 50 milhões de clientes.</span></summary>
+      <div class="a"><p>Segmentação lendo da réplica, em lotes; tópico particionado por cliente; workers por canal com dedup e opt-out; tabela de envios com chave única para não duplicar; vazão controlada pelos limites dos provedores, com circuit breaker; fila separada para transacionais. Espalhar o envio na janela para evitar o thundering herd quando todos abrem o app, e aquecer capacidade antes.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-29-8"><details><summary><span class="lvl p">Pleno</span><span>Por que particionar o tópico por cliente e não por campanha?</span></summary>
+      <div class="a"><p>Particionar por campanha manda os 50 milhões de mensagens de uma campanha para uma única partição, que vira gargalo: um consumidor só processa tudo, enquanto as outras partições ficam ociosas. É o problema da celebridade em forma de hot shard. Por cliente, a carga se espalha e ainda mantém a ordem das mensagens de cada cliente.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-29-9"><details><summary><span class="lvl p">Pleno</span><span>Projete o serviço de saldo e extrato de um banco.</span></summary>
+      <div class="a"><p>Lançamentos imutáveis em partidas dobradas e saldo materializado, atualizados na mesma transação ACID no primário; Idempotency-Key com índice único; lock nas contas em ordem fixa; outbox para publicar eventos; extrato em réplicas e cache invalidado por evento; read-your-writes logo após a operação. Saldo para autorizar débito sempre do primário. Transferência entre bancos como saga com compensação.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-29-10"><details><summary><span class="lvl p">Pleno</span><span>Uma conta recebe milhares de lançamentos por segundo e vira gargalo. O que você faz?</span></summary>
+      <div class="a"><p>É uma conta quente: todas as transações disputam o lock da mesma linha. Opções: dividir em subcontas que recebem em paralelo e somar no fechamento; acumular lançamentos em lote a cada poucos segundos e aplicar de uma vez; ou tirar o saldo dessa conta do caminho crítico quando ela só recebe. Cada opção troca exatidão instantânea por vazão, então explico qual o negócio aceita.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-29-11"><details><summary><span class="lvl p">Pleno</span><span>Como migrar um sistema legado de cartões sem downtime?</span></summary>
+      <div class="a"><p>Strangler fig: fachada na frente repassando tudo ao legado; backfill do histórico e CDC para manter o banco novo em dia; leitura sombra comparando respostas; tráfego sombra só sem efeito colateral; virar fatias de cartões com feature flag, um dono oficial por cartão e sincronização de volta para permitir rollback; no fim, desligar a arquitetura de transição e o legado.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-29-12"><details><summary><span class="lvl p">Pleno</span><span>Onde você escolheria consistência forte e onde eventual num banco?</span></summary>
+      <div class="a"><p>Forte onde uma leitura antiga causa prejuízo: saldo para autorizar débito, limite de cartão, unicidade da chave de idempotência. Eventual onde alguns segundos de atraso não mudam decisão: extrato, notificações, painéis, campanhas, busca. Num particionamento de rede, prefiro recusar o débito a aceitar com saldo duvidoso, e deixar o extrato continuar com aviso.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-29-13"><details><summary><span class="lvl p">Pleno</span><span>O que fazer quando o Redis do rate limiter cai?</span></summary>
+      <div class="a"><p>Não derrubar a API junto. Circuit breaker em volta do Redis; com o circuito aberto, aplicar um limite local aproximado por instância, ou liberar (fail open) os endpoints de consulta. Para endpoints sensíveis, como iniciar pagamento, pode-se preferir fail closed. Alertar o time e voltar ao Redis quando o circuito fechar.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-29-14"><details><summary><span class="lvl p">Pleno</span><span>Como garantir que o cliente não receba a mesma notificação duas vezes?</span></summary>
+      <div class="a"><p>Aceitar que a fila entrega pelo menos uma vez e tornar o envio idempotente: registro único por campanha, cliente e canal; o worker só envia se conseguir mudar o status de pendente para enviando; se o provedor aceitar chave de deduplicação, mandar também. Exactly once ponta a ponta com um provedor externo não existe; o que existe é efeito único.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-29-15"><details><summary><span class="lvl p">Pleno</span><span>Faça a conta: 2 mil transferências por segundo no pico. Quanto de dado por ano?</span></summary>
+      <div class="a"><p>Use a média, não o pico, para volume: por exemplo 300 por segundo × ~86 mil segundos × 365 dias ≈ 9,5 bilhões de transferências por ano, com dois lançamentos cada ≈ 19 bilhões de linhas. A ~150 bytes por linha, cerca de 3 TB por ano, sem contar índices. Conclusão: particionar a tabela por data e arquivar o histórico antigo. O pico dimensiona CPU e locks; a média dimensiona o disco.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-29-16"><details><summary><span class="lvl p">Pleno</span><span>Como evitar que um retry em massa derrube um serviço que acabou de voltar?</span></summary>
+      <div class="a"><p>Retries multiplicam a carga justamente quando o serviço está fraco. Limito o número de tentativas, uso backoff exponencial com jitter para espalhar no tempo, limito retries no total com um orçamento (um token bucket para retries), e uso circuit breaker para parar de chamar enquanto o serviço se recupera. É a mesma família do thundering herd. A Amazon Builders' Library trata isso em timeouts, retries e backoff com jitter.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+  </div>
+</div></section>
+
+<section class="sec" id="fontes"><div class="in">
+  <h2>Fontes para aprofundar</h2>
+  <ol class="src">
+    <li><a href="https://stripe.com/blog/rate-limiters">Scaling your API with rate limiters</a> <span>Stripe Engineering: quatro tipos de limitador, token bucket no Redis, fail open e lançamento em modo observação</span></li>
+    <li><a href="https://www.rfc-editor.org/rfc/rfc6585.html">RFC 6585</a> <span>IETF: definição do 429 Too Many Requests e do Retry-After</span></li>
+    <li><a href="https://patreon.com/engineering/posts/how-we-scaled-162544709">How We Scaled Notifications with Fanout</a> <span>Patreon Engineering: fan-out em lotes, dois estágios e filas separadas para o urgente</span></li>
+    <li><a href="https://docs.stripe.com/api/idempotent_requests">Idempotent requests</a> <span>Stripe API: Idempotency-Key, retenção das chaves e comparação de parâmetros</span></li>
+    <li><a href="https://stripe.com/blog/online-migrations">Online migrations at scale</a> <span>Stripe Engineering: escrita dupla, backfill e leitura comparada numa migração real</span></li>
+    <li><a href="https://martinfowler.com/bliki/StranglerFigApplication.html">Strangler Fig Application</a> <span>Martin Fowler: modernização gradual e arquitetura de transição</span></li>
+    <li><a href="https://builder.aws.com/content/3EumjoZascWd1oZiEgL8ORlv3qE/timeouts-retries-and-backoff-with-jitter">Timeouts, retries and backoff with jitter</a> <span>Amazon Builders' Library: por que retries amplificam a carga e como limitá-los</span></li>
+    <li><a href="https://martinfowler.com/articles/feature-toggles.html">Feature Toggles</a> <span>Pete Hodgson, em martinfowler.com: flags de release e de operação na migração</span></li>
+    <li><a href="https://dataintensive.net/">Designing Data-Intensive Applications</a> <span>Martin Kleppmann (livro): replicação, particionamento, transações e consistência, a base teórica dos quatro casos</span></li>
+    <li><a href="https://sre.google/sre-book/table-of-contents/">Site Reliability Engineering</a> <span>Google (livro aberto): sobrecarga, falhas em cascata e SLOs</span></li>
+  </ol>
+</div></section>
+</main>
+
+<nav class="pager" data-current="29"></nav>
+<footer class="foot">Trilha Backend Java · material de estudo. Os números dos casos são hipotéticos, feitos para treinar o raciocínio. Confira detalhes nas fontes oficiais.</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="trilha.js"></script>
+</body>
+</html>

@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Git e code review</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="trilha.css">
+</head>
+<body data-mod="18">
+
+<header class="hero">
+  <nav class="line" data-current="18"><a href="index.html">← Trilha</a></nav>
+  <div class="in">
+    <h1>Git, branches e code review: trabalhar em time sem pisar no código dos outros</h1>
+    <p class="lede">Num banco, dezenas de devs mexem no mesmo repositório, e o histórico do Git é trilha de auditoria: quem mudou o cálculo da tarifa, quando e por quê. Vaga pede "Git e Git Flow" porque um push errado pode travar o deploy de um time inteiro.</p>
+    <div class="facts">
+      <div><b>~6 h</b><span>de estudo estimado</span></div>
+      <div><b>15</b><span>perguntas de entrevista</span></div>
+      <div><b>Git Flow · trunk</b><span>os fluxos que caem na entrevista</span></div>
+    </div>
+    <figure class="pic">
+      <div class="diagram"><div class="scroll">
+        <svg viewBox="0 0 900 280" role="img" aria-label="Histórico Git com a branch main, uma branch de feature integrada por pull request e um hotfix com tags de versão">
+          <path d="M40 165H870" class="s-gline" stroke-width="5"/>
+          <path d="M170 165C210 165 215 80 255 80H425C465 80 475 165 515 165" class="s-line" stroke-width="2.2"/>
+          <path d="M520 165C560 165 565 230 605 230H650C690 230 700 165 740 165" class="s-rline" stroke-width="2.2"/>
+          <text x="40" y="150" class="s-tb">main</text>
+          <text x="255" y="52" class="s-tb">feature/pix-agendado</text>
+          <text x="628" y="264" text-anchor="middle" class="s-tc">hotfix/limite-noturno</text>
+          <circle cx="70" cy="165" r="11" class="s-box" stroke-width="3"/>
+          <circle cx="170" cy="165" r="11" class="s-box" stroke-width="3"/>
+          <circle cx="260" cy="80" r="10" class="s-box" stroke-width="3"/>
+          <circle cx="340" cy="80" r="10" class="s-box" stroke-width="3"/>
+          <circle cx="420" cy="80" r="10" class="s-box" stroke-width="3"/>
+          <text x="340" y="112" text-anchor="middle" class="s-tm">3 commits pequenos</text>
+          <text x="560" y="108" class="s-t" style="font-weight:700">PR #142 aprovado</text>
+          <text x="560" y="128" class="s-tm">2 revisões + CI verde</text>
+          <circle cx="520" cy="165" r="14" class="s-hot"/>
+          <text x="520" y="204" text-anchor="middle" class="s-tb">v1.4.0</text>
+          <circle cx="628" cy="230" r="10" class="s-warn" stroke-width="3"/>
+          <circle cx="740" cy="165" r="14" class="s-hot"/>
+          <text x="740" y="204" text-anchor="middle" class="s-tb">v1.4.1</text>
+          <rect x="780" y="58" width="100" height="34" rx="8" class="s-ink"/>
+          <text x="830" y="80" text-anchor="middle" class="s-t s-tinv" style="font-weight:700">HEAD → main</text>
+          <path d="M818 92L752 152" class="s-line s-dash"/>
+          <text x="40" y="264" class="s-tm">Cada bolinha é um snapshot; cada nome é um ponteiro.</text>
+        </svg>
+      </div></div>
+      <figcaption>Uma feature vive pouco numa branch, passa por pull request e volta para a main. O hotfix corrige produção e ganha sua própria tag.</figcaption>
+    </figure>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Seções"><div class="in scroll">
+  <a href="#porque">Por que importa</a>
+  <a href="#modelo">Modelo mental</a>
+  <a href="#dia">Dia a dia</a>
+  <a href="#merge">Merge e rebase</a>
+  <a href="#conflitos">Conflitos</a>
+  <a href="#desfazer">Desfazer</a>
+  <a href="#fluxos">Fluxos</a>
+  <a href="#pr">PR e review</a>
+  <a href="#segredos">Segredos</a>
+  <a href="#exemplos">Exemplos práticos</a>
+  <a href="#armadilhas">Armadilhas</a>
+  <a href="#checklist">Checklist</a>
+  <a href="#perguntas">Perguntas</a>
+  <a href="#aulas">Aulas de universidades</a>
+  <a href="#fontes">Fontes</a>
+</div></nav>
+
+<main>
+<section class="sec" id="porque"><div class="in">
+  <h2>No banco, o histórico do Git é prova</h2>
+  <div class="split">
+    <div>
+      <p>Auditoria e incidente fazem a mesma pergunta: o que mudou, quem mudou e quem aprovou. Em time grande, a resposta está no Git: commits com mensagem clara, pull request com revisão registrada e tag apontando exatamente o código que foi para produção.</p>
+      <p>Além disso, o fluxo de branches decide como o time entrega: com release mensal e homologação longa, ou várias vezes por dia atrás de feature flags. Saber os dois modelos e quando cada um faz sentido é pergunta clássica de entrevista.</p>
+      <div class="box analogy"><span class="tag">Analogia</span><p>O Git é um álbum de fotos do projeto: cada commit é uma foto completa, não um "antes e depois". Uma branch é um marcador de página que avança sozinho quando você tira a próxima foto. Trocar de branch é abrir o álbum em outro marcador.</p></div>
+    </div>
+    <div>
+      <div class="box tip"><span class="tag">Na entrevista</span><p>Mostre que você sabe <b>desfazer</b> com segurança (revert em vez de reset em branch compartilhada), que nunca reescreve histórico público e que faz PR pequeno. Isso diz mais sobre senioridade do que decorar comandos.</p></div>
+      <div class="box note"><span class="tag">Anote no caderno</span><ul>
+        <li>Commit = snapshot + autor + mensagem + ponteiro para o(s) pai(s).</li>
+        <li>Branch = ponteiro móvel para um commit. HEAD = onde você está.</li>
+        <li>Nunca rebasear o que já foi publicado e outros usam.</li>
+        <li>Segredo vazou? Primeiro revogue a credencial, depois limpe o histórico.</li>
+      </ul></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec" id="modelo"><div class="in">
+  <h2>O modelo mental: três áreas locais e um remoto</h2>
+  <p class="kicker">Quase toda confusão com Git some quando você sabe em qual dessas caixas a mudança está.</p>
+  <div class="flow">
+    <div class="node"><b>Working directory</b><small>Os arquivos que você edita</small></div>
+    <div class="arr"><span>→</span><small>git add</small></div>
+    <div class="node"><b>Staging (index)</b><small>O que vai entrar no próximo commit</small></div>
+    <div class="arr"><span>→</span><small>git commit</small></div>
+    <div class="node hot"><b>Repositório local</b><small>Histórico de commits na sua máquina</small></div>
+    <div class="arr"><span>→</span><small>git push</small></div>
+    <div class="node"><b>Remoto (origin)</b><small>GitHub, GitLab, Azure DevOps</small></div>
+  </div>
+  <p class="small">O caminho de volta: <code>git fetch</code> baixa os commits do remoto sem mexer no seu código; <code>git pull</code> é fetch + merge (ou rebase, com <code>--rebase</code>).</p>
+  <dl class="terms">
+    <dt>Commit</dt><dd>Uma foto completa do projeto naquele momento. O livro oficial do Git destaca que ele guarda snapshots, não uma série de diferenças. Cada commit tem um id SHA, autor, data, mensagem e aponta para o commit pai (dois pais, no caso de merge).</dd>
+    <dt>Branch</dt><dd>Um ponteiro leve e móvel para um commit. Criar branch é barato: é praticamente escrever um id num arquivo. Quando você commita, o ponteiro da branch atual avança.</dd>
+    <dt>HEAD</dt><dd>Ponteiro especial que indica a branch local em que você está. "Detached HEAD" é quando ele aponta direto para um commit, não para uma branch: commits feitos ali ficam soltos se você trocar de branch.</dd>
+    <dt>origin/main</dt><dd>Branch de rastreamento remoto: a última posição da main do remoto que o seu Git viu no último fetch. Não muda sozinha.</dd>
+    <dt>Tag</dt><dd>Ponteiro fixo para um commit, usado para marcar versões (v1.4.0). Ao contrário da branch, não anda.</dd>
+    <dt>Merge commit</dt><dd>Commit com dois pais que junta duas linhas de histórico.</dd>
+  </dl>
+</div></section>
+
+<section class="sec" id="dia"><div class="in">
+  <h2>Os comandos do dia a dia, e quando usar cada um</h2>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Comando</th><th>O que faz</th><th>Quando usar</th></tr></thead>
+    <tbody>
+      <tr><th><code>git status</code></th><td>Mostra o que mudou e em qual área está</td><td>Antes de qualquer outro comando. Sempre.</td></tr>
+      <tr><th><code>git switch -c feat/x</code></th><td>Cria a branch e muda para ela</td><td>Começar uma tarefa a partir da main atualizada</td></tr>
+      <tr><th><code>git add -p</code></th><td>Adiciona por trechos, perguntando um a um</td><td>Separar duas mudanças do mesmo arquivo em commits diferentes</td></tr>
+      <tr><th><code>git diff --staged</code></th><td>Mostra o que vai entrar no commit</td><td>Revisar o próprio commit antes de criar</td></tr>
+      <tr><th><code>git commit -m</code></th><td>Cria o snapshot com a mensagem</td><td>Cada passo lógico pequeno e que compila</td></tr>
+      <tr><th><code>git log --oneline --graph</code></th><td>Histórico resumido com o desenho das branches</td><td>Entender onde você está antes de merge ou rebase</td></tr>
+      <tr><th><code>git fetch</code></th><td>Baixa novidades do remoto sem alterar seu código</td><td>Ver o que mudou antes de integrar</td></tr>
+      <tr><th><code>git pull --rebase</code></th><td>Traz o remoto e reaplica seus commits locais por cima</td><td>Atualizar sua branch sem criar merge commits desnecessários</td></tr>
+      <tr><th><code>git push -u origin feat/x</code></th><td>Publica a branch e liga com a remota</td><td>Primeiro push da branch, para abrir o PR</td></tr>
+      <tr><th><code>git restore arquivo</code></th><td>Descarta mudanças não commitadas do arquivo</td><td>Voltar um arquivo ao último commit</td></tr>
+    </tbody>
+  </table></div>
+</div></section>
+
+<section class="sec" id="merge"><div class="in">
+  <h2>Merge preserva o histórico; rebase reescreve para ficar linear</h2>
+  <figure class="diagram"><div class="scroll">
+    <svg viewBox="0 0 900 250" role="img" aria-label="Comparação entre merge, que cria um commit com dois pais, e rebase, que copia os commits da feature para depois da main">
+      <text x="20" y="28" class="s-tb">git merge</text>
+      <path d="M40 90H390" class="s-gline" stroke-width="4"/>
+      <path d="M120 90C150 90 150 170 180 170H260C300 170 300 90 330 90" class="s-line" stroke-width="2"/>
+      <circle cx="60" cy="90" r="10" class="s-box" stroke-width="3"/>
+      <circle cx="120" cy="90" r="10" class="s-box" stroke-width="3"/>
+      <circle cx="230" cy="90" r="10" class="s-box" stroke-width="3"/>
+      <circle cx="190" cy="170" r="10" class="s-box" stroke-width="3"/>
+      <circle cx="250" cy="170" r="10" class="s-box" stroke-width="3"/>
+      <circle cx="330" cy="90" r="13" class="s-hot"/>
+      <text x="330" y="62" text-anchor="middle" class="s-t" style="font-weight:700">merge commit</text>
+      <text x="220" y="205" text-anchor="middle" class="s-tm">F1 e F2 mantêm id e data originais</text>
+      <text x="40" y="236" class="s-t">Seguro em branch compartilhada</text>
+      <text x="470" y="28" class="s-tb">git rebase main (e depois fast-forward)</text>
+      <path d="M490 130H880" class="s-gline" stroke-width="4"/>
+      <circle cx="510" cy="130" r="10" class="s-box" stroke-width="3"/>
+      <circle cx="580" cy="130" r="10" class="s-box" stroke-width="3"/>
+      <circle cx="650" cy="130" r="10" class="s-box" stroke-width="3"/>
+      <circle cx="740" cy="130" r="12" class="s-hot"/>
+      <circle cx="820" cy="130" r="12" class="s-hot"/>
+      <text x="740" y="104" text-anchor="middle" class="s-t" style="font-weight:700">F1'</text>
+      <text x="820" y="104" text-anchor="middle" class="s-t" style="font-weight:700">F2'</text>
+      <text x="780" y="170" text-anchor="middle" class="s-tm">cópias com novos ids</text>
+      <text x="470" y="236" class="s-tc">Nunca em commits que outros já usam</text>
+    </svg>
+  </div><figcaption>Merge junta as linhas com um commit de dois pais. Rebase reaplica seus commits em cima da main, criando cópias com novos ids (F1', F2'), e o histórico fica reto.</figcaption></figure>
+  <div class="split">
+    <div>
+      <h3 style="margin-top:0">A regra de ouro do rebase</h3>
+      <p>O livro oficial resume assim: não rebaseie commits que existem fora do seu repositório e sobre os quais outras pessoas podem ter baseado trabalho. A combinação recomendada é rebasear mudanças locais antes de publicar, para deixar o histórico limpo, e nunca rebasear o que já foi enviado.</p>
+      <h3>Rebase interativo</h3>
+      <p><code>git rebase -i main</code> abre uma lista dos seus commits para você reorganizar antes do PR: <b>squash</b> e <b>fixup</b> juntam commits, <b>reword</b> muda a mensagem, <b>drop</b> descarta, e mudar a ordem das linhas reordena.</p>
+    </div>
+    <div>
+      <div class="tbl" style="margin-top:0"><table class="stack">
+        <thead><tr><th></th><th>Merge</th><th>Rebase</th></tr></thead>
+        <tbody>
+          <tr><th>Histórico</th><td>Fiel ao que aconteceu, com bifurcações</td><td>Linear, mais fácil de ler</td></tr>
+          <tr><th>Reescreve commits</th><td class="y">Não</td><td class="n">Sim (novos ids)</td></tr>
+          <tr><th>Conflitos</th><td>Resolve uma vez</td><td>Pode resolver commit a commit</td></tr>
+          <tr><th>Uso típico</th><td>Integrar branch compartilhada</td><td>Atualizar sua branch local antes do PR</td></tr>
+        </tbody>
+      </table></div>
+      <div class="box note"><span class="tag">Anote no caderno</span><p>Muitos times usam "squash and merge" no PR: todos os commits da branch viram um só na main. Histórico limpo, mas os commits intermediários somem da main.</p></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec" id="conflitos"><div class="in">
+  <h2>Conflito é o Git pedindo uma decisão que ele não pode tomar</h2>
+  <div class="split">
+    <div>
+      <p>Conflito acontece quando as duas linhas de histórico mudaram as mesmas linhas do mesmo arquivo (ou uma apagou o que a outra editou). O Git marca o trecho e para, esperando você decidir.</p>
+      <div class="code"><div class="code-h"><span>TarifaService.java em conflito</span><button type="button">Copiar</button></div><pre><code class="language-java">&lt;&lt;&lt;&lt;&lt;&lt;&lt; HEAD
+BigDecimal tarifa = new BigDecimal("0.99");
+=======
+BigDecimal tarifa = tabela.tarifaPix(cliente);
+&gt;&gt;&gt;&gt;&gt;&gt;&gt; feat/tarifa-por-segmento</code></pre></div>
+      <p>Em cima do <code>=======</code> está a sua versão atual (HEAD); embaixo, a que está chegando. Você edita o arquivo para ficar como deve ser, apaga os marcadores, testa e marca como resolvido.</p>
+    </div>
+    <div>
+      <ol class="steps" style="margin-top:0">
+        <li><h4>Entenda as duas intenções</h4><p>Leia o PR ou o commit do outro lado. Às vezes a resposta certa combina as duas mudanças.</p></li>
+        <li><h4>Edite e remova os marcadores</h4><p>A IDE ajuda, mas confira o arquivo inteiro: conflito resolvido pela metade compila e quebra em produção.</p></li>
+        <li><h4>Compile e rode os testes</h4><p>Dois lados corretos podem gerar um resultado errado juntos.</p></li>
+        <li><h4>Finalize</h4><p><code>git add</code> no arquivo e depois <code>git commit</code> (merge) ou <code>git rebase --continue</code> (rebase). Para desistir: <code>git merge --abort</code> ou <code>git rebase --abort</code>.</p></li>
+      </ol>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec" id="desfazer"><div class="in">
+  <h2>Desfazer com segurança: revert no que é público, reset no que é só seu</h2>
+  <div class="layers">
+    <div class="hot"><b>reset --soft</b><span>Move só o HEAD (e a branch). O que estava nos commits volta para o staging, pronto para recommitar.</span></div>
+    <div><b>reset --mixed</b><span>Padrão. Move o HEAD e limpa o staging. As mudanças ficam nos arquivos, não staged.</span></div>
+    <div class="dim"><b>reset --hard</b><span>Move o HEAD, limpa o staging e sobrescreve o working directory. Mudanças não commitadas somem.</span></div>
+  </div>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Situação</th><th>Comando</th><th>Por quê</th></tr></thead>
+    <tbody>
+      <tr><th>Commit com bug já está na main compartilhada</th><td><code>git revert &lt;sha&gt;</code></td><td>Cria um commit novo que desfaz o anterior, sem reescrever histórico de ninguém.</td></tr>
+      <tr><th>Último commit local com mensagem errada</th><td><code>git commit --amend</code></td><td>Reescreve só o último commit, que ainda não foi publicado.</td></tr>
+      <tr><th>Juntar os 3 últimos commits locais</th><td><code>git reset --soft HEAD~3</code> e commit de novo</td><td>As mudanças voltam ao staging, prontas para um commit único.</td></tr>
+      <tr><th>Preciso trocar de branch no meio da tarefa</th><td><code>git stash</code> … <code>git stash pop</code></td><td>Guarda mudanças não commitadas numa pilha temporária.</td></tr>
+      <tr><th>Levar só um commit de uma branch para outra</th><td><code>git cherry-pick &lt;sha&gt;</code></td><td>Aplica a mudança daquele commit na branch atual, como um commit novo.</td></tr>
+      <tr><th>Apaguei uma branch ou fiz reset --hard errado</th><td><code>git reflog</code> e depois <code>git branch resgate &lt;sha&gt;</code></td><td>O reflog registra por onde o HEAD passou, inclusive commits "perdidos".</td></tr>
+    </tbody>
+  </table></div>
+  <div class="box analogy"><span class="tag">Analogia</span><p><b>Revert</b> é o estorno no extrato: o lançamento errado continua lá, e um lançamento novo anula o efeito. <b>Reset</b> é apagar o lançamento do caderno. No seu rascunho, tudo bem; no extrato do cliente, nunca.</p></div>
+  <div class="box note"><span class="tag">Anote no caderno</span><p>Por padrão, entradas do reflog expiram em 90 dias, e as de commits que não são mais alcançáveis, em 30 dias (configurações <code>gc.reflogExpire</code> e <code>gc.reflogExpireUnreachable</code>). O reflog é local: não vem no clone.</p></div>
+</div></section>
+
+<section class="sec" id="fluxos"><div class="in">
+  <h2>Git Flow, GitHub Flow e trunk-based: o fluxo segue o ritmo de entrega</h2>
+  <figure class="diagram"><div class="scroll">
+    <svg viewBox="0 0 900 300" role="img" aria-label="Git Flow com as linhas main, hotfix, release, develop e feature">
+      <text x="20" y="45" class="s-tb">main</text>
+      <text x="20" y="100" class="s-tb">hotfix</text>
+      <text x="20" y="155" class="s-tb">release</text>
+      <text x="20" y="210" class="s-tb">develop</text>
+      <text x="20" y="265" class="s-tb">feature</text>
+      <path d="M130 40H880" class="s-gline" stroke-width="4"/>
+      <path d="M130 205H880" class="s-line" stroke-width="3"/>
+      <path d="M300 205L340 260H380L420 205" class="s-line" stroke-width="2"/>
+      <path d="M420 205L470 150L560 40" class="s-line" stroke-width="2"/>
+      <path d="M470 150L600 205" class="s-line s-dash" stroke-width="2"/>
+      <path d="M560 40L680 95L760 40" class="s-rline" stroke-width="2"/>
+      <path d="M680 95L780 205" class="s-rline s-dash" stroke-width="2"/>
+      <circle cx="160" cy="40" r="10" class="s-box" stroke-width="3"/>
+      <circle cx="160" cy="205" r="9" class="s-box" stroke-width="3"/>
+      <circle cx="300" cy="205" r="9" class="s-box" stroke-width="3"/>
+      <circle cx="340" cy="260" r="9" class="s-box" stroke-width="3"/>
+      <circle cx="380" cy="260" r="9" class="s-box" stroke-width="3"/>
+      <circle cx="420" cy="205" r="9" class="s-box" stroke-width="3"/>
+      <circle cx="470" cy="150" r="9" class="s-box" stroke-width="3"/>
+      <circle cx="600" cy="205" r="9" class="s-box" stroke-width="3"/>
+      <circle cx="560" cy="40" r="13" class="s-hot"/>
+      <circle cx="680" cy="95" r="9" class="s-warn" stroke-width="3"/>
+      <circle cx="760" cy="40" r="13" class="s-hot"/>
+      <circle cx="780" cy="205" r="9" class="s-box" stroke-width="3"/>
+      <text x="560" y="76" text-anchor="middle" class="s-tb">v2.0.0</text>
+      <text x="760" y="76" text-anchor="middle" class="s-tb">v2.0.1</text>
+      <text x="470" y="128" text-anchor="middle" class="s-tm">homologação</text>
+      <text x="360" y="292" text-anchor="middle" class="s-tm">feature/extrato-pdf</text>
+    </svg>
+  </div><figcaption>Git Flow: develop integra as features; release estabiliza a versão e vai para main com tag; hotfix sai da main e volta para main e develop.</figcaption></figure>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th></th><th>Git Flow</th><th>GitHub Flow</th><th>Trunk-based</th></tr></thead>
+    <tbody>
+      <tr><th>Branches longas</th><td>main e develop, mais release e hotfix</td><td>Só a main</td><td>Só o trunk (main)</td></tr>
+      <tr><th>Vida da feature</th><td>Dias ou semanas</td><td>Curta, até o PR ser aprovado</td><td>Curtíssima: todo mundo integra no trunk pelo menos uma vez a cada 24 h</td></tr>
+      <tr><th>Como esconder o que não está pronto</th><td>Fica na branch</td><td>Fica na branch</td><td>Feature flag</td></tr>
+      <tr><th>Combina com</th><td>Versões numeradas, janela de mudança, homologação longa, app mobile, biblioteca</td><td>Web com deploy contínuo e time pequeno ou médio</td><td>Entrega contínua com CI forte e muitos devs</td></tr>
+      <tr><th>Risco principal</th><td>Merges grandes e dolorosos, lentidão</td><td>PRs que crescem demais</td><td>Exige disciplina de testes e flags</td></tr>
+    </tbody>
+  </table></div>
+  <div class="split">
+    <div>
+      <p><b>Git Flow</b> foi proposto por Vincent Driessen em janeiro de 2010. Em março de 2020, o próprio autor acrescentou uma nota no topo do artigo: para apps web entregues continuamente, ele recomenda um fluxo bem mais simples, como o GitHub Flow. O modelo continua útil para software com várias versões em uso ao mesmo tempo.</p>
+      <p><b>GitHub Flow</b> tem seis passos: criar branch, fazer as mudanças com commits, abrir PR, tratar a revisão, fazer o merge quando aprovado e apagar a branch.</p>
+    </div>
+    <div>
+      <p><b>Trunk-based development</b>: todos trabalham num único branch (trunk), sem branches longas de desenvolvimento. Branches de feature, quando existem, são curtas e servem só para revisão e CI antes de entrar no trunk. O objetivo é evitar o "inferno de merge" e manter o código sempre pronto para release, com feature flags controlando o que o cliente vê.</p>
+      <div class="box tip"><span class="tag">Na entrevista</span><p>Não existe fluxo "certo". Diga qual usaria e por quê: "Num serviço com deploy diário, trunk com flags; num app que passa por homologação do cliente e tem versões em paralelo, algo próximo do Git Flow."</p></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec" id="pr"><div class="in">
+  <h2>PR pequeno e review gentil fazem o time andar mais rápido</h2>
+  <div class="split">
+    <div>
+      <h3 style="margin-top:0">Pull request bem feito</h3>
+      <ul>
+        <li><b>Pequeno.</b> O guia de code review do Google diz que umas 100 linhas costumam ser um tamanho razoável e 1.000 linhas costumam ser demais. PR pequeno é revisado mais rápido, com mais atenção, e é mais fácil de reverter.</li>
+        <li><b>Uma intenção só.</b> Refatoração de um lado, comportamento novo do outro.</li>
+        <li><b>Descrição que responde:</b> o quê, por quê, como testar, riscos e prints ou exemplos de request.</li>
+        <li><b>Commits que contam a história</b>, ou squash no merge, se for o padrão do time.</li>
+        <li><b>CI verde antes de pedir revisão.</b></li>
+      </ul>
+      <h3>Conventional Commits</h3>
+      <p>Formato <code>&lt;tipo&gt;[escopo opcional]: &lt;descrição&gt;</code>. <code>fix</code> corrige bug e corresponde a PATCH no versionamento semântico; <code>feat</code> adiciona funcionalidade e corresponde a MINOR. Mudança que quebra compatibilidade usa <code>!</code> antes dos dois-pontos ou o rodapé <code>BREAKING CHANGE:</code> e corresponde a MAJOR. Outros tipos comuns: build, chore, ci, docs, style, refactor, perf e test.</p>
+      <div class="code"><div class="code-h"><span>Mensagens</span><button type="button">Copiar</button></div><pre><code class="language-plaintext">feat(pix): permite agendar PIX para data futura
+fix(extrato): corrige saldo acumulado em dia de estorno
+refactor(tarifa): extrai cálculo para TarifaPolicy
+feat(api)!: remove campo legado valorCentavos
+
+BREAKING CHANGE: clientes devem usar o campo valor (BigDecimal)</code></pre></div>
+    </div>
+    <div>
+      <h3 style="margin-top:0">O que olhar num code review</h3>
+      <dl class="terms" style="margin-top:0">
+        <dt>Design</dt><dd>As peças fazem sentido juntas? Isso pertence a este serviço?</dd>
+        <dt>Funcionalidade</dt><dd>Faz o que promete? Casos de borda, concorrência (dois débitos ao mesmo tempo).</dd>
+        <dt>Complexidade</dt><dd>Mais complicado que o necessário? Generalização para um futuro que não chegou?</dd>
+        <dt>Testes</dt><dd>Existem, estão corretos e falhariam se o código quebrasse?</dd>
+        <dt>Nomes e comentários</dt><dd>Nomes claros; comentários explicando o porquê, não o quê.</dd>
+        <dt>Contexto</dt><dd>Olhe além do diff: o arquivo inteiro e o sistema. A mudança melhora a saúde do código?</dd>
+      </dl>
+      <div class="box analogy"><span class="tag">Como comentar</span><ul>
+        <li>Pergunte em vez de mandar: "O que acontece se o valor vier negativo aqui?"</li>
+        <li>Explique o porquê e, se puder, sugira o código.</li>
+        <li>Marque preferência pessoal como <code>nit:</code>, que não bloqueia o merge.</li>
+        <li>Elogie o que está bom. O guia do Google também recomenda isso.</li>
+      </ul></div>
+      <div class="box note"><span class="tag">Ao receber review</span><p>Comentário é sobre o código, não sobre você. Responda todos, diga o que mudou ou por que manteve, e agradeça quando alguém achar um bug antes da produção.</p></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec" id="segredos"><div class="in">
+  <h2>Segredo commitado: revogue primeiro, limpe depois</h2>
+  <div class="split">
+    <div>
+      <p>Senha de banco de dados, chave da AWS ou token num commit é incidente, mesmo que o repositório seja privado: o segredo fica em todos os clones, forks e no histórico. Apagar o arquivo num commit novo não resolve, porque ele continua nos commits antigos.</p>
+      <ol class="steps">
+        <li><h4>Revogue ou rotacione a credencial</h4><p>É a recomendação da documentação do GitHub, e muitas vezes resolve sem reescrever nada: a chave antiga deixa de funcionar.</p></li>
+        <li><h4>Avise segurança e o time</h4><p>Em banco existe processo de incidente. Siga-o.</p></li>
+        <li><h4>Se precisar, reescreva o histórico</h4><p>O GitHub recomenda o <code>git-filter-repo</code> (versão 2.47 ou mais nova, com <code>--sensitive-data-removal</code>). Todos os ids de commit mudam e cada colega precisa reclonar ou limpar a cópia local.</p></li>
+        <li><h4>Previna a próxima vez</h4><p><code>.gitignore</code> para <code>.env</code> e arquivos locais, segredos num cofre (Secrets Manager, Vault), varredura automática de segredos no repositório e hooks de pré-commit.</p></li>
+      </ol>
+    </div>
+    <div>
+      <div class="code" style="margin-top:0"><div class="code-h"><span>.gitignore de um serviço Spring</span><button type="button">Copiar</button></div><pre><code class="language-bash"># build
+target/
+build/
+.gradle/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# segredos e configuração local
+.env
+*.pem
+application-local.yml</code></pre></div>
+      <div class="box warn"><span class="tag">Armadilha</span><p>Reescrever o histórico não apaga o que já foi copiado: clones de colegas e forks continuam com o segredo, e quem der push sem limpar pode reintroduzi-lo. Por isso a rotação vem primeiro.</p></div>
+      <p class="small"><b>Hooks</b> são scripts que o Git roda em eventos como pre-commit e pre-push; servem para rodar lint, testes rápidos ou a varredura de segredos antes de o código sair da sua máquina.</p>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec tint" id="exemplos"><div class="in">
+  <h2>Exemplos práticos</h2>
+
+  <div class="example">
+    <h3>Exemplo 1: do ticket ao PR de uma feature de PIX agendado</h3>
+    <ol class="steps">
+      <li><h4>Parta da main atualizada</h4>
+        <div class="code"><div class="code-h"><span>Terminal</span><button type="button">Copiar</button></div><pre><code class="language-bash">git switch main
+git pull --rebase
+git switch -c feat/pix-agendado</code></pre></div>
+      </li>
+      <li><h4>Commits pequenos, cada um compilando</h4>
+        <div class="code"><div class="code-h"><span>Terminal</span><button type="button">Copiar</button></div><pre><code class="language-bash">git add -p                       # escolhe só os trechos do modelo
+git commit -m "feat(pix): cria entidade PixAgendado"
+git add src/test
+git commit -m "test(pix): cobre agendamento em feriado"</code></pre></div>
+      </li>
+      <li><h4>Atualize com a main antes do PR</h4><p>Alguém pode ter mexido no mesmo serviço. Rebase local, resolva conflitos, rode os testes.</p>
+        <div class="code"><div class="code-h"><span>Terminal</span><button type="button">Copiar</button></div><pre><code class="language-bash">git fetch origin
+git rebase origin/main
+./mvnw test
+git push -u origin feat/pix-agendado</code></pre></div>
+      </li>
+      <li><h4>Abra o PR com descrição útil</h4>
+        <div class="code"><div class="code-h"><span>Descrição do PR</span><button type="button">Copiar</button></div><pre><code class="language-plaintext">O quê: permite agendar um PIX único para data futura (fatia 1 de 3).
+Por quê: ticket PIX-311; clientes pedem para não esquecer contas fixas.
+Como testar: POST /v1/pix/agendamentos com data em feriado retorna 422.
+Riscos: job das 6h ainda desligado por feature flag.
+Fora do escopo: recorrência (PIX-312).</code></pre></div>
+      </li>
+    </ol>
+  </div>
+
+  <div class="example">
+    <h3>Exemplo 2: "commitei na branch errada" e "apaguei minha branch"</h3>
+    <ol class="steps">
+      <li><h4>Commit foi na main local, ainda sem push</h4><p>Crie a branch certa apontando para onde você está e volte a main um commit.</p>
+        <div class="code"><div class="code-h"><span>Terminal</span><button type="button">Copiar</button></div><pre><code class="language-bash">git branch feat/limite-noturno   # nova branch aponta para o seu commit
+git reset --hard origin/main      # main local volta a ser igual à remota
+git switch feat/limite-noturno</code></pre></div>
+      </li>
+      <li><h4>Apagou a branch com trabalho não publicado</h4><p>O reflog guarda por onde o HEAD passou.</p>
+        <div class="code"><div class="code-h"><span>Terminal</span><button type="button">Copiar</button></div><pre><code class="language-bash">git reflog
+# a1b2c3d HEAD@{3}: commit: feat(limite): valida horário noturno
+git branch feat/limite-noturno a1b2c3d</code></pre></div>
+      </li>
+    </ol>
+  </div>
+
+  <div class="example">
+    <h3>Exemplo 3: bug em produção com Git Flow</h3>
+    <ol class="steps">
+      <li><h4>Crie o hotfix a partir da tag em produção</h4>
+        <div class="code"><div class="code-h"><span>Terminal</span><button type="button">Copiar</button></div><pre><code class="language-bash">git switch -c hotfix/2.0.1 v2.0.0
+# corrige, testa, commita
+git commit -am "fix(limite): respeita limite noturno no PIX agendado"</code></pre></div>
+      </li>
+      <li><h4>Leve para main com tag e de volta para develop</h4>
+        <div class="code"><div class="code-h"><span>Terminal</span><button type="button">Copiar</button></div><pre><code class="language-bash">git switch main &amp;&amp; git merge --no-ff hotfix/2.0.1
+git tag -a v2.0.1 -m "Corrige limite noturno"
+git switch develop &amp;&amp; git merge --no-ff hotfix/2.0.1
+git push origin main develop --tags</code></pre></div>
+      </li>
+      <li><h4>No trunk-based, o caminho é outro</h4><p>Corrige no trunk com PR rápido. Se o deploy for por branch de release, leve a correção com <code>git cherry-pick</code>; se a feature estiver atrás de flag, desligar a flag resolve antes de qualquer código.</p></li>
+    </ol>
+  </div>
+
+  <div class="example">
+    <h3>Exemplo 4: limpar a branch antes do review com rebase interativo</h3>
+    <ol class="steps">
+      <li><h4>Abra a lista dos seus commits</h4>
+        <div class="code"><div class="code-h"><span>Terminal</span><button type="button">Copiar</button></div><pre><code class="language-bash">git rebase -i origin/main</code></pre></div>
+      </li>
+      <li><h4>Reorganize</h4>
+        <div class="code"><div class="code-h"><span>Editor do rebase</span><button type="button">Copiar</button></div><pre><code class="language-plaintext">pick   3f1a2b1 feat(pix): cria entidade PixAgendado
+fixup  9c0d4e2 ajuste
+fixup  77e8a10 ajuste 2
+reword 1b2c3d4 teste
+pick   5e6f7a8 feat(pix): expõe endpoint de agendamento</code></pre></div>
+        <p>Os "ajustes" somem dentro do primeiro commit e o "teste" ganha uma mensagem decente.</p>
+      </li>
+      <li><h4>Publique com segurança</h4><p>Como a branch já tinha sido enviada, use <code>git push --force-with-lease</code>: ele só sobrescreve se ninguém tiver mandado commits novos para a branch remota.</p></li>
+    </ol>
+  </div>
+</div></section>
+
+<section class="sec" id="armadilhas"><div class="in">
+  <h2>Armadilhas que travam o time</h2>
+  <div class="box warn"><span class="tag">push --force em branch compartilhada</span><p>Apaga commits dos colegas sem aviso. Em branch só sua, prefira <code>--force-with-lease</code>; em main e develop, branch protegida não deveria nem permitir.</p></div>
+  <div class="box warn"><span class="tag">reset --hard com trabalho não commitado</span><p>O que nunca foi commitado não aparece no reflog. Faça commit ou stash antes de qualquer comando destrutivo.</p></div>
+  <div class="box warn"><span class="tag">Rebase em histórico publicado</span><p>Os ids mudam e todo mundo que baseou trabalho nos commits antigos terá conflitos duplicados.</p></div>
+  <div class="box warn"><span class="tag">PR gigante</span><p>Ninguém revisa 2.000 linhas com atenção. O review vira carimbo, e o bug passa.</p></div>
+  <div class="box warn"><span class="tag">Mensagens "ajustes" e "wip"</span><p>Seis meses depois, ninguém sabe por que a regra de tarifa mudou. Mensagem é documentação de auditoria.</p></div>
+  <div class="box warn"><span class="tag">Segredo commitado "só por um minuto"</span><p>Bots varrem repositórios públicos atrás de chaves. Trate como vazado e rotacione.</p></div>
+</div></section>
+
+<section class="sec" id="checklist"><div class="in">
+  <h2>O que dominar antes da entrevista</h2>
+  <ul class="check">
+    <li>Explicar working directory, staging e repositório.</li>
+    <li>Explicar o que são commit, branch, HEAD e tag.</li>
+    <li>Dizer a diferença entre fetch e pull.</li>
+    <li>Comparar merge e rebase e citar a regra de ouro.</li>
+    <li>Resolver um conflito e terminar o merge ou rebase.</li>
+    <li>Escolher entre revert, reset --soft, --mixed e --hard.</li>
+    <li>Recuperar commit perdido com reflog.</li>
+    <li>Usar stash e cherry-pick.</li>
+    <li>Comparar Git Flow, GitHub Flow e trunk-based.</li>
+    <li>Escrever mensagens no padrão Conventional Commits.</li>
+    <li>Descrever um bom PR e um bom comentário de review.</li>
+    <li>Saber o que fazer quando um segredo vaza.</li>
+  </ul>
+</div></section>
+
+<section class="sec tint" id="perguntas"><div class="in">
+  <h2>Perguntas para saber responder</h2>
+  <p class="kicker">Tente responder em voz alta antes de abrir. Marque "Sei responder" quando conseguir explicar sem olhar.</p>
+  <div class="qbar">
+    <div class="qmeter"><div class="track"><div class="fill"></div></div><p>0 de 15</p></div>
+    <button class="btn pri" id="q-random" type="button">Sortear uma pergunta</button>
+    <button class="btn" id="q-all" type="button">Abrir todas as respostas</button>
+    <button class="btn" id="q-reset" type="button">Zerar</button>
+  </div>
+  <div class="qlist">
+    <div class="q" id="q-18-1"><details><summary><span class="lvl">Júnior</span><span>Qual a diferença entre working directory, staging e repositório?</span></summary>
+      <div class="a"><p>O working directory são os arquivos que você edita. O staging (index) é a área onde você prepara o que vai entrar no próximo commit, com <code>git add</code>. O repositório local guarda o histórico de commits, criado com <code>git commit</code>. O remoto é uma cópia compartilhada, atualizada com push e lida com fetch. Saber em que área a mudança está explica o efeito de quase todo comando.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-18-2"><details><summary><span class="lvl">Júnior</span><span>O que é uma branch no Git? E o HEAD?</span></summary>
+      <div class="a"><p>Branch é um ponteiro leve e móvel para um commit; quando você commita nela, o ponteiro avança. Por isso criar branch é barato. HEAD é o ponteiro que indica a branch em que você está. Em "detached HEAD", ele aponta direto para um commit, e commits feitos ali podem se perder se você não criar uma branch para eles.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-18-3"><details><summary><span class="lvl">Júnior</span><span>Qual a diferença entre git fetch e git pull?</span></summary>
+      <div class="a"><p><code>fetch</code> baixa os commits do remoto e atualiza as branches de rastreamento (como origin/main), sem mexer na sua branch nem nos seus arquivos. <code>pull</code> faz fetch e em seguida integra na branch atual, com merge por padrão ou rebase com <code>--rebase</code>. Fetch é seguro para "só olhar o que mudou".</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-18-4"><details><summary><span class="lvl">Júnior</span><span>Como você resolve um conflito de merge?</span></summary>
+      <div class="a"><p>Vejo os arquivos em conflito com <code>git status</code>, abro cada um e entendo as duas intenções entre os marcadores. Edito para o resultado correto, removo os marcadores, compilo e rodo os testes. Depois <code>git add</code> e <code>git commit</code> (ou <code>git rebase --continue</code>). Se a situação ficar confusa, <code>--abort</code> volta ao estado anterior. Quando não sei qual lado está certo, pergunto a quem fez a outra mudança.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-18-5"><details><summary><span class="lvl">Júnior</span><span>Para que servem git stash e git cherry-pick?</span></summary>
+      <div class="a"><p><code>stash</code> guarda temporariamente mudanças não commitadas numa pilha, para você trocar de branch ou atualizar o código, e <code>stash pop</code> as traz de volta. <code>cherry-pick</code> aplica a mudança de um commit específico na branch atual, criando um commit novo. Exemplo de uso: levar uma correção da main para uma branch de release sem trazer o resto.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-18-6"><details><summary><span class="lvl">Júnior</span><span>O que é Conventional Commits e como ele se liga ao versionamento semântico?</span></summary>
+      <div class="a"><p>É um padrão de mensagem: <code>tipo(escopo): descrição</code>. <code>fix</code> corresponde a um PATCH, <code>feat</code> a um MINOR, e uma mudança incompatível, marcada com <code>!</code> ou com o rodapé <code>BREAKING CHANGE:</code>, corresponde a um MAJOR. Com isso dá para gerar changelog e calcular a próxima versão automaticamente, e o histórico fica legível.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-18-7"><details><summary><span class="lvl p">Pleno</span><span>Merge ou rebase? Quando usar cada um?</span></summary>
+      <div class="a"><p>Merge integra preservando o histórico real, com um commit de dois pais, e não reescreve nada: é o seguro para branches compartilhadas. Rebase reaplica seus commits em cima de outra base, criando cópias com novos ids e um histórico linear. Uso rebase para atualizar e limpar minha branch local antes do PR e merge (ou squash merge) para integrar na main. Regra de ouro: não rebasear commits já publicados que outras pessoas usam.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-18-8"><details><summary><span class="lvl p">Pleno</span><span>Um commit com bug já está na main compartilhada. Revert ou reset?</span></summary>
+      <div class="a"><p>Revert. Ele cria um commit novo que desfaz o efeito do commit com bug, sem reescrever o histórico que os colegas já têm, e fica registrado quem desfez e por quê, o que importa para auditoria. Reset move o ponteiro da branch para trás e exigiria push forçado, quebrando o trabalho de todo mundo. Reset é para commits locais que ainda não foram publicados.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-18-9"><details><summary><span class="lvl p">Pleno</span><span>Explique reset --soft, --mixed e --hard.</span></summary>
+      <div class="a"><p>Os três movem o HEAD e a branch atual para o commit indicado. <code>--soft</code> para aí: as mudanças dos commits desfeitos ficam no staging. <code>--mixed</code>, o padrão, também limpa o staging, e as mudanças ficam só nos arquivos. <code>--hard</code> ainda sobrescreve o working directory: mudanças não commitadas somem de vez. Um uso clássico do soft é juntar commits locais: <code>reset --soft HEAD~3</code> e um commit novo.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-18-10"><details><summary><span class="lvl p">Pleno</span><span>Você fez um reset --hard errado e perdeu commits. Como recupera?</span></summary>
+      <div class="a"><p>Com <code>git reflog</code>, que registra cada posição por onde o HEAD passou, inclusive commits que nenhuma branch aponta mais. Acho o id do commit perdido e crio uma branch nele (<code>git branch resgate &lt;sha&gt;</code>) ou faço reset de volta. Por padrão as entradas expiram depois de 30 dias para commits inalcançáveis e 90 dias para os demais. Só não recupera o que nunca foi commitado.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-18-11"><details><summary><span class="lvl p">Pleno</span><span>Compare Git Flow e trunk-based development. Qual você escolheria?</span></summary>
+      <div class="a"><p>Git Flow tem main e develop permanentes, mais branches de feature, release e hotfix: funciona bem com versões numeradas, homologação longa e várias versões em produção, mas gera merges grandes e entrega mais lenta. Trunk-based mantém um único branch, com branches de vida curtíssima, integração pelo menos diária e feature flags escondendo o que não está pronto: exige CI e testes fortes, mas reduz conflito e permite deploy contínuo. Para um microsserviço com deploy diário, escolho trunk; para um app com release mensal homologada, algo próximo do Git Flow. O próprio autor do Git Flow passou a recomendar algo mais simples para apps web entregues continuamente.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-18-12"><details><summary><span class="lvl p">Pleno</span><span>O que faz um bom pull request?</span></summary>
+      <div class="a"><p>É pequeno e tem uma intenção só, o que deixa a revisão rápida e cuidadosa e facilita o rollback. A descrição diz o quê, por quê, como testar e quais os riscos, com link para o ticket. Os commits contam a história ou são juntados no merge. O CI está verde antes de pedir revisão. Se a feature é grande, divido em vários PRs, com a parte incompleta atrás de feature flag.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-18-13"><details><summary><span class="lvl p">Pleno</span><span>O que você olha quando revisa código de um colega? Como comenta?</span></summary>
+      <div class="a"><p>Design e se aquilo pertence ali, se faz o que promete (casos de borda, concorrência, valores monetários), complexidade desnecessária, testes que realmente falhariam se o código quebrasse, nomes e comentários, segurança (dado sensível em log, validação de entrada). Comento perguntando ou explicando o porquê, sugiro código quando ajuda, marco preferências como "nit" para não bloquear e elogio o que está bom. O objetivo é melhorar o código, não provar quem sabe mais.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-18-14"><details><summary><span class="lvl p">Pleno</span><span>Você commitou uma chave da AWS por engano. O que faz?</span></summary>
+      <div class="a"><p>Primeiro revogo ou rotaciono a chave, porque ela já está em clones e talvez em forks. Depois aviso segurança, sigo o processo de incidente e verifico nos logs se a chave foi usada. Se for preciso tirar do histórico, uso git-filter-repo, coordeno com o time porque todos os ids mudam e cada um precisa reclonar. Por fim, previno: .gitignore, segredos num cofre e varredura automática de segredos no pipeline ou em hook de pré-commit.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-18-15"><details><summary><span class="lvl p">Pleno</span><span>Quando você usaria git push --force? E --force-with-lease?</span></summary>
+      <div class="a"><p>Só na minha própria branch, depois de reescrever o histórico local (rebase ou amend) de algo que já tinha enviado, e nunca em main ou develop. Prefiro <code>--force-with-lease</code>, que só sobrescreve se a branch remota estiver onde eu espero, ou seja, se ninguém mandou commits novos nesse meio tempo. O <code>--force</code> puro apagaria esses commits sem aviso.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+  </div>
+</div></section>
+
+<section class="sec tint" id="aulas"><div class="in">
+  <h2>Aulas de universidades para ir além</h2>
+  <p class="kicker">Material aberto de cursos universitários: notas de aula, slides e listas de exercícios. Os links levam ao site de cada instituição; nada aqui é cópia do conteúdo.</p>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Material</th><th>Instituição</th><th>Formato</th><th>O que estudar ali</th></tr></thead>
+    <tbody>
+      <tr><td><a href="https://missing.csail.mit.edu/2020/version-control/">Version Control (Git)</a></td><td>MIT CSAIL, The Missing Semester</td><td>Curso com vídeos e notas · 2020</td><td>O modelo de dados do Git (blobs, árvores, commits e referências), branches e merge, explicado de baixo para cima.</td></tr>
+      <tr><td><a href="https://cs50.harvard.edu/web/2020/weeks/1/">CS50&#x27;s Web Programming, Lecture 1: Git</a></td><td>Harvard University</td><td>Curso com vídeos e notas · 2020</td><td>Git e GitHub na prática: commits, branches, merge, conflitos e pull requests.</td></tr>
+    </tbody>
+  </table></div>
+</div></section>
+
+<section class="sec" id="fontes"><div class="in">
+  <h2>Fontes para aprofundar</h2>
+  <ol class="src">
+    <li><a href="https://git-scm.com/book/en/v2/Git-Branching-Branches-in-a-Nutshell">Pro Git: Branches in a Nutshell</a> <span>git-scm.com. Snapshots, branch como ponteiro móvel e HEAD.</span></li>
+    <li><a href="https://git-scm.com/book/en/v2/Git-Branching-Rebasing">Pro Git: Rebasing</a> <span>git-scm.com. Como o rebase funciona, os perigos e merge x rebase.</span></li>
+    <li><a href="https://git-scm.com/docs/git-reset">git-reset</a> <span>Documentação oficial. Modos --soft, --mixed e --hard.</span></li>
+    <li><a href="https://git-scm.com/docs/git-reflog">git-reflog</a> <span>Documentação oficial. Como funciona e prazos padrão de expiração.</span></li>
+    <li><a href="https://nvie.com/posts/a-successful-git-branching-model/">A successful Git branching model</a> <span>Vincent Driessen, 2010, com a nota de reflexão de 2020.</span></li>
+    <li><a href="https://docs.github.com/en/get-started/using-github/github-flow">GitHub flow</a> <span>GitHub Docs. Os seis passos do fluxo.</span></li>
+    <li><a href="https://trunkbaseddevelopment.com/">Trunk Based Development</a> <span>Definição, branches de vida curta e feature flags.</span></li>
+    <li><a href="https://www.conventionalcommits.org/en/v1.0.0/">Conventional Commits 1.0.0</a> <span>Especificação e relação com SemVer.</span></li>
+    <li><a href="https://semver.org/lang/pt-BR/">Versionamento Semântico 2.0.0</a> <span>MAJOR.MINOR.PATCH, em português.</span></li>
+    <li><a href="https://google.github.io/eng-practices/review/reviewer/looking-for.html">What to look for in a code review</a> <span>Google Engineering Practices.</span></li>
+    <li><a href="https://google.github.io/eng-practices/review/developer/small-cls.html">Small CLs</a> <span>Google Engineering Practices. Por que mudanças pequenas e o tamanho de referência.</span></li>
+    <li><a href="https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/removing-sensitive-data-from-a-repository">Removing sensitive data from a repository</a> <span>GitHub Docs. Rotação primeiro, git-filter-repo e efeitos colaterais.</span></li>
+  </ol>
+</div></section>
+</main>
+
+<nav class="pager" data-current="18"></nav>
+<footer class="foot">Trilha Backend Java · material de estudo. Confira versões e detalhes nas fontes oficiais.</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="trilha.js"></script>
+</body>
+</html>

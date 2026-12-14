@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Estruturas de dados e algoritmos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="trilha.css">
+</head>
+<body data-mod="22">
+
+<header class="hero">
+  <nav class="line" data-current="22"><a href="index.html">← Trilha</a></nav>
+  <div class="in">
+    <h1>Estruturas de dados e algoritmos: o live coding da entrevista</h1>
+    <p class="lede">Bancos e fintechs costumam ter uma etapa de código ao vivo. Não é sobre decorar exercícios: é escolher a estrutura certa. Conciliar um milhão de pagamentos com dois laços aninhados leva horas; com um HashMap, menos de um segundo.</p>
+    <div class="facts">
+      <div><b>~14 h</b><span>de estudo estimado</span></div>
+      <div><b>16</b><span>perguntas de entrevista</span></div>
+      <div><b>6 problemas</b><span>resolvidos em Java, com contexto de banco</span></div>
+    </div>
+    <figure class="pic">
+      <div class="diagram"><div class="scroll">
+        <svg viewBox="0 0 900 300" role="img" aria-label="Número de operações para um milhão de transações em cada complexidade, em escala logarítmica">
+          <text x="20" y="24" class="s-tb">Operações para n = 1 milhão de transações</text>
+          <text x="880" y="24" text-anchor="end" class="s-tm">barras em escala logarítmica</text>
+          <text x="20" y="62" class="s-tb">O(1)</text><text x="20" y="80" class="s-tm">HashMap.get</text>
+          <rect x="220" y="52" width="12" height="24" rx="5" class="s-hot"/>
+          <text x="244" y="64" class="s-t" style="font-weight:700">1</text><text x="244" y="82" class="s-tm">instantâneo</text>
+          <text x="20" y="112" class="s-tb">O(log n)</text><text x="20" y="130" class="s-tm">busca binária, TreeMap</text>
+          <rect x="220" y="102" width="73" height="24" rx="5" class="s-hot"/>
+          <text x="305" y="114" class="s-t" style="font-weight:700">≈ 20</text><text x="305" y="132" class="s-tm">instantâneo</text>
+          <text x="20" y="162" class="s-tb">O(n)</text><text x="20" y="180" class="s-tm">percorrer a lista</text>
+          <rect x="220" y="152" width="292" height="24" rx="5" class="s-box"/>
+          <text x="524" y="164" class="s-t" style="font-weight:700">1 milhão</text><text x="524" y="182" class="s-tm">≈ 0,01 s</text>
+          <text x="20" y="212" class="s-tb">O(n log n)</text><text x="20" y="230" class="s-tm">ordenar</text>
+          <rect x="220" y="202" width="367" height="24" rx="5" class="s-box"/>
+          <text x="599" y="214" class="s-t" style="font-weight:700">≈ 20 milhões</text><text x="599" y="232" class="s-tm">≈ 0,2 s</text>
+          <text x="20" y="262" class="s-tb">O(n²)</text><text x="20" y="280" class="s-tm">dois for aninhados</text>
+          <rect x="220" y="252" width="572" height="24" rx="5" class="s-warn"/>
+          <text x="804" y="264" class="s-t" style="font-weight:700">1 trilhão</text><text x="804" y="282" class="s-tc">≈ 3 horas</text>
+        </svg>
+      </div></div>
+      <figcaption>Tempos aproximados, supondo uns 100 milhões de operações simples por segundo. O número exato varia; a diferença de ordem de grandeza, não.</figcaption>
+    </figure>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Seções"><div class="in scroll">
+  <a href="#porque">Por que importa</a>
+  <a href="#bigo">Big-O</a>
+  <a href="#listas">Listas</a>
+  <a href="#hash">HashMap</a>
+  <a href="#filas">Pilha, fila e heap</a>
+  <a href="#arvores">Árvores</a>
+  <a href="#grafos">Grafos</a>
+  <a href="#ordenacao">Ordenação e busca</a>
+  <a href="#tecnicas">Técnicas</a>
+  <a href="#roteiro">Roteiro de live coding</a>
+  <a href="#exemplos">Problemas resolvidos</a>
+  <a href="#armadilhas">Armadilhas</a>
+  <a href="#checklist">Checklist</a>
+  <a href="#perguntas">Perguntas</a>
+  <a href="#aulas">Aulas de universidades</a>
+  <a href="#fontes">Fontes</a>
+</div></nav>
+
+<main>
+<section class="sec" id="porque"><div class="in">
+  <h2>No banco, n é sempre grande</h2>
+  <div class="split">
+    <div>
+      <p>Extrato com anos de lançamentos, conciliação de milhões de boletos por dia, antifraude olhando cada PIX em milissegundos. Um algoritmo que funciona com dez registros no seu teste pode travar o processamento noturno com dez milhões.</p>
+      <p>No live coding, o entrevistador quer ver três coisas: se você entende o problema antes de digitar, se chega a uma solução correta e se sabe dizer quanto ela custa em tempo e memória. Falar o raciocínio em voz alta vale tanto quanto o código.</p>
+      <div class="box analogy"><span class="tag">Analogia</span><p>Big-O é como a fila da agência cresce quando chegam mais clientes. Com senha e painel (HashMap), cada cliente é chamado direto: não importa o tamanho da fila. Sem senha, o caixa precisa perguntar a cada pessoa se ela é a próxima (busca linear). Se cada cliente ainda conversa com todos os outros (laços aninhados), a agência para.</p></div>
+    </div>
+    <div>
+      <div class="box tip"><span class="tag">Na entrevista</span><p>Comece com a solução óbvia, mesmo lenta, e diga a complexidade dela. Depois pergunte: "onde estou repetindo trabalho?". Quase sempre a resposta é guardar algo num HashMap, ordenar antes ou usar uma janela.</p></div>
+      <div class="box note"><span class="tag">Anote no caderno</span><ul>
+        <li>"Já vi esse valor?" → HashSet. "Quantas vezes?" → HashMap.</li>
+        <li>"Os K maiores" → heap de tamanho K.</li>
+        <li>"Nos últimos 24 h" → janela deslizante.</li>
+        <li>"Ordenado" no enunciado → busca binária ou dois ponteiros.</li>
+        <li>"Ligações entre contas" → grafo, BFS ou DFS.</li>
+      </ul></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec" id="bigo"><div class="in">
+  <h2>Big-O mede como o custo cresce, não quanto tempo leva</h2>
+  <div class="split">
+    <div>
+      <dl class="terms" style="margin-top:0">
+        <dt>Complexidade de tempo</dt><dd>Quantas operações o algoritmo faz em função do tamanho da entrada (n), no pior caso, salvo quando se diz outra coisa.</dd>
+        <dt>Complexidade de espaço</dt><dd>Quanta memória extra ele usa além da entrada. Um HashSet auxiliar de n elementos é O(n) de espaço.</dd>
+        <dt>Descartar constantes</dt><dd>2n + 10 vira O(n). Dois laços separados, um depois do outro, continuam O(n); um dentro do outro vira O(n²).</dd>
+        <dt>Termo dominante</dt><dd>n² + n vira O(n²): quando n cresce, o termo menor deixa de importar.</dd>
+        <dt>Amortizado</dt><dd>Custo médio ao longo de muitas operações. O <code>add</code> do ArrayList às vezes copia o array inteiro, mas a documentação garante que adicionar n elementos custa O(n) no total: O(1) amortizado por inserção.</dd>
+      </dl>
+    </div>
+    <div>
+      <div class="tbl" style="margin-top:0"><table>
+        <thead><tr><th>Ordem</th><th>Nome</th><th>Exemplo no banco</th></tr></thead>
+        <tbody>
+          <tr><th>O(1)</th><td>Constante</td><td>Buscar conta por id num HashMap</td></tr>
+          <tr><th>O(log n)</th><td>Logarítmica</td><td>Achar a faixa de tarifa num TreeMap</td></tr>
+          <tr><th>O(n)</th><td>Linear</td><td>Somar todos os lançamentos do mês</td></tr>
+          <tr><th>O(n log n)</th><td>Linearítmica</td><td>Ordenar o extrato por data</td></tr>
+          <tr><th>O(n²)</th><td>Quadrática</td><td>Comparar cada transação com todas as outras</td></tr>
+          <tr><th>O(2ⁿ)</th><td>Exponencial</td><td>Testar todas as combinações de boletos</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec" id="listas"><div class="in">
+  <h2>ArrayList ganha da LinkedList em quase tudo</h2>
+  <div class="split">
+    <div>
+      <p><b>Array</b>: bloco contínuo de memória com tamanho fixo. Acessar a posição i é O(1), porque o endereço é calculado direto. <b>ArrayList</b> é um array que cresce sozinho: quando enche, cria um maior e copia.</p>
+      <p><b>LinkedList</b> é uma lista duplamente encadeada: cada nó aponta para o anterior e o próximo. Inserir no meio é O(1) só se você já estiver no nó; para chegar lá, precisa percorrer, O(n). Além disso, os nós ficam espalhados na memória, o que é pior para o cache do processador.</p>
+      <p>A própria documentação do ArrayList diz que get, set, size e iterator são de tempo constante, add é constante amortizado, o resto é linear, e que o fator constante é baixo comparado ao da LinkedList.</p>
+    </div>
+    <div>
+      <div class="tbl" style="margin-top:0"><table>
+        <thead><tr><th>Operação</th><th>ArrayList</th><th>LinkedList</th></tr></thead>
+        <tbody>
+          <tr><th>get(i)</th><td class="y">O(1)</td><td class="n">O(n)</td></tr>
+          <tr><th>add no fim</th><td class="y">O(1) amortizado</td><td>O(1)</td></tr>
+          <tr><th>add/remove no início</th><td class="n">O(n), desloca tudo</td><td class="y">O(1)</td></tr>
+          <tr><th>add/remove no meio por índice</th><td>O(n)</td><td>O(n), para achar o nó</td></tr>
+          <tr><th>contains</th><td>O(n)</td><td>O(n)</td></tr>
+          <tr><th>Memória por elemento</th><td class="y">Baixa</td><td class="n">Alta (nó com dois ponteiros)</td></tr>
+        </tbody>
+      </table></div>
+      <div class="box note"><span class="tag">Anote no caderno</span><p>Padrão: ArrayList. Precisa inserir e remover nas duas pontas? ArrayDeque. LinkedList quase nunca é a melhor resposta.</p></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec" id="hash"><div class="in">
+  <h2>HashMap: transforma a chave num endereço</h2>
+  <figure class="diagram"><div class="scroll">
+    <svg viewBox="0 0 900 290" role="img" aria-label="Funcionamento do HashMap: chave, hashCode, índice do bucket e colisões em lista ou árvore">
+      <defs><marker id="a22-1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="s-arrow"/></marker></defs>
+      <rect x="20" y="110" width="170" height="64" rx="12" class="s-box"/>
+      <text x="105" y="138" text-anchor="middle" class="s-tb">chave</text>
+      <text x="105" y="158" text-anchor="middle" class="s-tm">"conta-4417"</text>
+      <path d="M190 142H240" class="s-line" marker-end="url(#a22-1)"/>
+      <rect x="248" y="110" width="170" height="64" rx="12" class="s-hot"/>
+      <text x="333" y="138" text-anchor="middle" class="s-tb s-ton">hashCode()</text>
+      <text x="333" y="158" text-anchor="middle" class="s-t s-ton">vira índice 5</text>
+      <path d="M418 142C450 142 450 222 486 222" class="s-line" marker-end="url(#a22-1)"/>
+      <text x="500" y="22" class="s-tb">buckets (array)</text>
+      <rect x="494" y="34" width="60" height="30" class="s-box"/><text x="524" y="54" text-anchor="middle" class="s-tm">0</text>
+      <rect x="494" y="64" width="60" height="30" class="s-box"/><text x="524" y="84" text-anchor="middle" class="s-tm">1</text>
+      <rect x="494" y="94" width="60" height="30" class="s-box"/><text x="524" y="114" text-anchor="middle" class="s-tm">2</text>
+      <rect x="494" y="124" width="60" height="30" class="s-box"/><text x="524" y="144" text-anchor="middle" class="s-tm">3</text>
+      <rect x="494" y="154" width="60" height="30" class="s-box"/><text x="524" y="174" text-anchor="middle" class="s-tm">4</text>
+      <rect x="494" y="184" width="60" height="30" class="s-mist"/><text x="524" y="204" text-anchor="middle" class="s-t" style="font-weight:700">5</text>
+      <rect x="494" y="214" width="60" height="30" class="s-box"/><text x="524" y="234" text-anchor="middle" class="s-tm">6</text>
+      <rect x="494" y="244" width="60" height="30" class="s-box"/><text x="524" y="264" text-anchor="middle" class="s-tm">…</text>
+      <path d="M554 79H600" class="s-line" marker-end="url(#a22-1)"/>
+      <rect x="606" y="64" width="120" height="30" rx="8" class="s-box"/><text x="666" y="84" text-anchor="middle" class="s-t">conta-1020</text>
+      <path d="M554 199H600" class="s-line" marker-end="url(#a22-1)"/>
+      <rect x="606" y="184" width="120" height="30" rx="8" class="s-hot"/><text x="666" y="204" text-anchor="middle" class="s-t s-ton">conta-4417</text>
+      <path d="M726 199H762" class="s-rline" marker-end="url(#a22-1)"/>
+      <rect x="768" y="184" width="120" height="30" rx="8" class="s-warn"/><text x="828" y="204" text-anchor="middle" class="s-t">conta-9001</text>
+      <text x="828" y="236" text-anchor="middle" class="s-tc">colisão: mesmo bucket</text>
+      <text x="740" y="262" text-anchor="middle" class="s-tm">bucket cheio demais vira árvore (Java 8+)</text>
+    </svg>
+  </div><figcaption>O hashCode da chave escolhe o bucket. Chaves diferentes no mesmo bucket ficam encadeadas; o equals decide qual é a certa.</figcaption></figure>
+  <div class="split">
+    <div>
+      <dl class="terms" style="margin-top:0">
+        <dt>Bucket</dt><dd>Posição do array interno. O índice sai do hashCode da chave.</dd>
+        <dt>Colisão</dt><dd>Duas chaves caem no mesmo bucket. O HashMap guarda as duas e usa <code>equals</code> para achar a certa.</dd>
+        <dt>Treeify</dt><dd>Desde o Java 8 (JEP 180), um bucket com colisões demais deixa de ser lista e vira árvore balanceada, e o pior caso da busca cai de O(n) para O(log n) quando as chaves são Comparable.</dd>
+        <dt>Capacidade e load factor</dt><dd>Padrão: 16 buckets e load factor 0,75. Quando o número de entradas passa de capacidade × load factor, o mapa é refeito com aproximadamente o dobro de buckets.</dd>
+        <dt>Ordem</dt><dd>O HashMap não garante ordem de iteração, e ela pode mudar com o tempo. Precisa de ordem de inserção: LinkedHashMap. Ordem da chave: TreeMap.</dd>
+      </dl>
+    </div>
+    <div>
+      <div class="box warn" style="margin-top:0"><span class="tag">O contrato equals e hashCode</span><p>Objetos iguais pelo <code>equals</code> precisam ter o mesmo <code>hashCode</code>. Se você sobrescreve só o equals, duas contas "iguais" caem em buckets diferentes e o mapa não as encontra. Records geram os dois corretamente a partir dos componentes.</p></div>
+      <div class="box warn"><span class="tag">Chave mutável</span><p>Se a chave muda depois de entrar no mapa, o hashCode muda e ela fica perdida no bucket antigo. Use chaves imutáveis: String, Long, records.</p></div>
+      <div class="box note"><span class="tag">Anote no caderno</span><p>HashSet é um HashMap por dentro, em que só a chave importa. <code>contains</code> e <code>add</code> são O(1) em média; numa List, <code>contains</code> é O(n).</p></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec" id="filas"><div class="in">
+  <h2>Pilha, fila e heap: a ordem em que as coisas saem</h2>
+  <div class="split">
+    <div>
+      <div class="flow" style="margin-top:0">
+        <div class="node"><b>Pilha (LIFO)</b><small>O último que entra é o primeiro que sai. push e pop. Ex.: desfazer operações, validar parênteses.</small></div>
+        <div class="node"><b>Fila (FIFO)</b><small>O primeiro que entra é o primeiro que sai. offer e poll. Ex.: processar pedidos na ordem, BFS.</small></div>
+        <div class="node hot"><b>Heap (prioridade)</b><small>Sai sempre o menor (ou maior). Ex.: os K maiores PIX, agendamentos por horário.</small></div>
+      </div>
+      <p>Em Java, use <code>ArrayDeque</code> como pilha e como fila: a interface Deque tem as operações das duas. A classe antiga <code>Stack</code> é sincronizada e herda de Vector; a documentação dela recomenda usar Deque no lugar.</p>
+    </div>
+    <div>
+      <div class="tbl" style="margin-top:0"><table>
+        <thead><tr><th>PriorityQueue</th><th>Custo</th></tr></thead>
+        <tbody>
+          <tr><th>offer, poll, add, remove()</th><td>O(log n)</td></tr>
+          <tr><th>peek, element, size</th><td>O(1)</td></tr>
+          <tr><th>contains, remove(objeto)</th><td>O(n)</td></tr>
+        </tbody>
+      </table></div>
+      <p>A cabeça da PriorityQueue é o <b>menor</b> elemento pela ordem natural ou pelo Comparator: é um heap mínimo. Para heap máximo, passe <code>Comparator.reverseOrder()</code>. Iterar sobre ela não devolve os elementos em ordem; só <code>poll</code> respeita a prioridade.</p>
+      <div class="box analogy"><span class="tag">Analogia</span><p>Heap é a fila preferencial do banco: não importa quem chegou primeiro, sai quem tem mais prioridade. E não dá para saber a ordem de todo mundo olhando a fila, só quem é o próximo.</p></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec" id="arvores"><div class="in">
+  <h2>Árvores: ordem com custo logarítmico</h2>
+  <div class="split">
+    <div>
+      <dl class="terms" style="margin-top:0">
+        <dt>Árvore binária de busca</dt><dd>Cada nó tem até dois filhos; à esquerda ficam os menores, à direita os maiores. Buscar é descer comparando: O(altura).</dd>
+        <dt>Desbalanceada</dt><dd>Inserir valores já ordenados numa BST simples gera uma "árvore lista", com altura n e busca O(n).</dd>
+        <dt>Balanceada</dt><dd>Árvores como a rubro-negra se reorganizam a cada inserção para manter a altura em O(log n). O TreeMap do Java é baseado numa árvore rubro-negra.</dd>
+        <dt>TreeMap</dt><dd>Mapa ordenado pela chave, com get, put, remove e containsKey em O(log n). Bônus: <code>floorEntry</code> (maior chave menor ou igual), <code>ceilingEntry</code> (menor maior ou igual), <code>headMap</code> e <code>tailMap</code>.</dd>
+      </dl>
+    </div>
+    <div>
+      <div class="code" style="margin-top:0"><div class="code-h"><span>Tarifa por faixa com TreeMap</span><button type="button">Copiar</button></div><pre><code class="language-java">// faixa mínima de valor (em centavos) → tarifa em centavos
+TreeMap&lt;Long, Long&gt; faixas = new TreeMap&lt;&gt;(Map.of(
+    0L,          0L,    // até R$ 999,99: grátis
+    100_000L,  150L,    // a partir de R$ 1.000: R$ 1,50
+    1_000_000L, 500L    // a partir de R$ 10.000: R$ 5,00
+));
+
+long tarifa(long valorCentavos) {
+    // maior faixa cujo início é &lt;= valor, em O(log n)
+    return faixas.floorEntry(valorCentavos).getValue();
+}</code></pre></div>
+      <p>Sem o TreeMap, você faria uma sequência de ifs ou percorreria a lista de faixas. Com ele, a regra vira dado e a busca é logarítmica.</p>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec" id="grafos"><div class="in">
+  <h2>Grafos: quando o problema é sobre ligações</h2>
+  <figure class="diagram"><div class="scroll">
+    <svg viewBox="0 0 900 260" role="img" aria-label="Grafo de transferências entre contas com um ciclo destacado">
+      <defs><marker id="a22-2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="s-arrow"/></marker>
+      <marker id="a22-3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--coral)"/></marker></defs>
+      <circle cx="110" cy="130" r="34" class="s-box"/><text x="110" y="135" text-anchor="middle" class="s-tb">A</text>
+      <circle cx="300" cy="60" r="34" class="s-warn"/><text x="300" y="65" text-anchor="middle" class="s-tb">B</text>
+      <circle cx="480" cy="130" r="34" class="s-warn"/><text x="480" y="135" text-anchor="middle" class="s-tb">C</text>
+      <circle cx="300" cy="210" r="34" class="s-warn"/><text x="300" y="215" text-anchor="middle" class="s-tb">D</text>
+      <circle cx="680" cy="130" r="34" class="s-box"/><text x="680" y="135" text-anchor="middle" class="s-tb">E</text>
+      <path d="M142 118L264 72" class="s-line" marker-end="url(#a22-2)"/>
+      <path d="M334 72L446 118" class="s-rline" marker-end="url(#a22-3)"/>
+      <path d="M450 148L334 198" class="s-rline" marker-end="url(#a22-3)"/>
+      <path d="M300 176V96" class="s-rline" marker-end="url(#a22-3)"/>
+      <path d="M514 130H644" class="s-line" marker-end="url(#a22-2)"/>
+      <text x="390" y="84" class="s-tc">R$ 9.900</text>
+      <text x="406" y="196" class="s-tc">R$ 9.800</text>
+      <text x="316" y="140" class="s-tc">R$ 9.700</text>
+      <text x="580" y="120" class="s-tm">R$ 200</text>
+      <text x="760" y="110" class="s-tb">B → C → D → B</text>
+      <text x="760" y="132" class="s-tm">dinheiro andando</text>
+      <text x="760" y="152" class="s-tm">em círculo: alerta</text>
+    </svg>
+  </div><figcaption>Contas são vértices, transferências são arestas com direção. Um ciclo de valores parecidos é um padrão que o antifraude investiga.</figcaption></figure>
+  <div class="split">
+    <div>
+      <dl class="terms" style="margin-top:0">
+        <dt>Representação</dt><dd>Lista de adjacência: <code>Map&lt;Conta, List&lt;Conta&gt;&gt;</code>. Gasta memória proporcional a vértices + arestas, o que é ideal para grafos esparsos como transferências.</dd>
+        <dt>BFS (largura)</dt><dd>Visita por camadas usando uma fila. Acha o menor número de saltos entre duas contas: "a quantos passos esta conta está de uma conta bloqueada?"</dd>
+        <dt>DFS (profundidade)</dt><dd>Vai fundo antes de voltar, com pilha ou recursão. Bom para achar ciclos, componentes conectados e ordenação topológica.</dd>
+        <dt>Custo</dt><dd>BFS e DFS são O(V + E): cada vértice e cada aresta são visitados uma vez, se você marcar os visitados.</dd>
+      </dl>
+    </div>
+    <div>
+      <div class="box warn" style="margin-top:0"><span class="tag">Armadilha</span><p>Esquecer o conjunto de visitados num grafo com ciclo faz o BFS ou o DFS rodar para sempre. Marque o vértice como visitado ao colocá-lo na fila, não ao tirá-lo, para não enfileirar o mesmo vértice várias vezes.</p></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec" id="ordenacao"><div class="in">
+  <h2>Ordenação e busca: o que o Java já faz por você</h2>
+  <div class="split">
+    <div>
+      <dl class="terms" style="margin-top:0">
+        <dt>Arrays.sort(int[])</dt><dd>Para primitivos, o JDK usa o Dual-Pivot Quicksort de Yaroslavskiy, Bentley e Bloch: O(n log n) em todos os conjuntos de dados, normalmente mais rápido que o quicksort tradicional.</dd>
+        <dt>Arrays.sort(Object[])</dt><dd>Para objetos, a especificação exige ordenação <b>estável</b>. A implementação é um mergesort iterativo, estável e adaptativo, adaptado do TimSort do Python, que faz bem menos que n log n comparações quando os dados já estão parcialmente ordenados.</dd>
+        <dt>Collections.sort e List.sort</dt><dd>Ordenam listas de objetos com a mesma garantia de estabilidade.</dd>
+        <dt>Estável</dt><dd>Elementos empatados mantêm a ordem original. Ordene o extrato por data e depois por conta: dentro de cada conta, as datas continuam em ordem.</dd>
+        <dt>Busca binária</dt><dd>Só funciona em dados ordenados. Compara com o meio e descarta metade a cada passo: O(log n). Use <code>Arrays.binarySearch</code> ou <code>Collections.binarySearch</code>.</dd>
+      </dl>
+    </div>
+    <div>
+      <div class="code" style="margin-top:0"><div class="code-h"><span>Busca binária na mão</span><button type="button">Copiar</button></div><pre><code class="language-java">// datas[] em ordem crescente; devolve o índice ou -1
+int buscar(long[] datas, long alvo) {
+    int lo = 0, hi = datas.length - 1;
+    while (lo &lt;= hi) {
+        int meio = lo + (hi - lo) / 2;   // evita overflow de (lo + hi)
+        if (datas[meio] == alvo) return meio;
+        if (datas[meio] &lt; alvo) lo = meio + 1;
+        else hi = meio - 1;
+    }
+    return -1;
+}</code></pre></div>
+      <div class="code"><div class="code-h"><span>Ordenar transações</span><button type="button">Copiar</button></div><pre><code class="language-java">transacoes.sort(Comparator
+    .comparing(Transacao::data)
+    .thenComparing(Transacao::valor, Comparator.reverseOrder()));</code></pre></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec" id="tecnicas"><div class="in">
+  <h2>Cinco técnicas resolvem a maioria dos problemas de entrevista</h2>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Técnica</th><th>Sinal no enunciado</th><th>Ideia</th><th>Custo típico</th></tr></thead>
+    <tbody>
+      <tr><th>Hash auxiliar</th><td>"existe", "duplicado", "par que soma X"</td><td>Guardar o que já viu num HashSet ou HashMap</td><td>O(n) tempo, O(n) espaço</td></tr>
+      <tr><th>Dois ponteiros</th><td>Array ordenado, "par", "remover duplicados no lugar"</td><td>Um índice em cada ponta, ou um lento e um rápido</td><td>O(n), O(1) espaço</td></tr>
+      <tr><th>Janela deslizante</th><td>"nos últimos K", "subarray contíguo", "período de 24 h"</td><td>Somar quem entra na janela e subtrair quem sai</td><td>O(n)</td></tr>
+      <tr><th>Soma de prefixos</th><td>Muitas perguntas de "soma entre i e j"</td><td>Pré-calcular acumulados; cada consulta vira uma subtração</td><td>O(n) uma vez, O(1) por consulta</td></tr>
+      <tr><th>Programação dinâmica</th><td>"menor número de", "de quantas formas", subproblemas que se repetem</td><td>Guardar a resposta de cada subproblema (memoização ou tabela)</td><td>Depende dos estados</td></tr>
+    </tbody>
+  </table></div>
+  <div class="split">
+    <div>
+      <h3>Recursão e memoização</h3>
+      <p>Recursão é uma função que chama a si mesma num problema menor, com um caso base que para. Se os mesmos subproblemas aparecem várias vezes, guarde os resultados num mapa (memoização): uma solução exponencial costuma virar polinomial. Cuidado com recursão muito profunda, que estoura a pilha (StackOverflowError).</p>
+    </div>
+    <div>
+      <div class="code" style="margin-top:0"><div class="code-h"><span>DP: menor número de cédulas para um saque</span><button type="button">Copiar</button></div><pre><code class="language-java">// cedulas = {2, 5, 10, 20, 50, 100}; valor em reais
+int minCedulas(int[] cedulas, int valor) {
+    int[] dp = new int[valor + 1];          // dp[v] = mínimo para v
+    Arrays.fill(dp, Integer.MAX_VALUE);
+    dp[0] = 0;
+    for (int v = 1; v &lt;= valor; v++)
+        for (int c : cedulas)
+            if (c &lt;= v &amp;&amp; dp[v - c] != Integer.MAX_VALUE)
+                dp[v] = Math.min(dp[v], dp[v - c] + 1);
+    return dp[valor] == Integer.MAX_VALUE ? -1 : dp[valor]; // -1: impossível (ex.: R$ 3)
+}</code></pre></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec" id="roteiro"><div class="in">
+  <h2>O roteiro de live coding: fale antes de digitar</h2>
+  <div class="split">
+    <div class="flow col" style="margin-top:0">
+      <div class="node"><b>1. Entender</b><small>Repita o problema com suas palavras. Pergunte limites: tamanho de n, valores negativos, duplicados, ordenado?</small></div>
+      <div class="arr"><span>→</span></div>
+      <div class="node"><b>2. Exemplos</b><small>Monte um caso pequeno e um de borda (lista vazia, um elemento, tudo igual).</small></div>
+      <div class="arr"><span>→</span></div>
+      <div class="node"><b>3. Força bruta</b><small>Diga a solução óbvia e a complexidade dela. Ainda não precisa codar.</small></div>
+      <div class="arr"><span>→</span></div>
+      <div class="node hot"><b>4. Otimizar</b><small>Onde há trabalho repetido? Hash, ordenação, janela, heap.</small></div>
+      <div class="arr"><span>→</span></div>
+      <div class="node"><b>5. Codar</b><small>Nomes claros, funções pequenas, narrando o que está fazendo.</small></div>
+      <div class="arr"><span>→</span></div>
+      <div class="node"><b>6. Testar</b><small>Rode os exemplos à mão, linha a linha. Diga a complexidade final de tempo e espaço.</small></div>
+    </div>
+    <div>
+      <div class="box tip" style="margin-top:0"><span class="tag">O que o entrevistador avalia</span><ul>
+        <li>Comunicação: ele precisa acompanhar seu raciocínio.</li>
+        <li>Perguntas certas antes de começar.</li>
+        <li>Corretude, inclusive nos casos de borda.</li>
+        <li>Saber o custo do que escreveu.</li>
+        <li>Reagir bem a dicas. Dica não é reprovação.</li>
+      </ul></div>
+      <div class="box note"><span class="tag">Anote no caderno</span><p>Travou? Diga em voz alta onde travou e o que está pensando. Silêncio de três minutos é pior que uma solução O(n²) bem explicada.</p></div>
+      <div class="box analogy"><span class="tag">Como treinar</span><p>Resolva sem IDE, com cronômetro de 30 a 40 minutos, falando sozinho ou gravando. Refaça os problemas desta página sem olhar até sair de primeira.</p></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec tint" id="exemplos"><div class="in">
+  <h2>Seis problemas resolvidos, com cara de banco</h2>
+  <p class="kicker">Valores em centavos (long) para não cair na armadilha do BigDecimal como chave de mapa. Cada problema tem força bruta, ideia e solução.</p>
+
+  <div class="example">
+    <h3>Problema 1: conciliar um PIX recebido com dois boletos em aberto (two sum)</h3>
+    <p>Dado um array com o valor de boletos em aberto e o valor de um PIX recebido, encontre dois boletos cuja soma é exatamente o PIX.</p>
+    <ol class="steps">
+      <li><h4>Força bruta</h4><p>Testar todos os pares: O(n²).</p></li>
+      <li><h4>Ideia</h4><p>Para cada boleto, o par que falta é <code>pix - valor</code>. Guarde num HashMap os valores já vistos e seus índices: a pergunta "já vi o complemento?" vira O(1).</p></li>
+      <li><h4>Solução O(n) tempo, O(n) espaço</h4>
+        <div class="code"><div class="code-h"><span>Java</span><button type="button">Copiar</button></div><pre><code class="language-java">int[] conciliar(long[] boletos, long pix) {
+    Map&lt;Long, Integer&gt; vistos = new HashMap&lt;&gt;(); // valor → índice
+    for (int i = 0; i &lt; boletos.length; i++) {
+        long falta = pix - boletos[i];
+        Integer j = vistos.get(falta);
+        if (j != null) return new int[]{j, i};
+        vistos.put(boletos[i], i);
+    }
+    return new int[0]; // nenhum par fecha o valor
+}</code></pre></div>
+      </li>
+    </ol>
+  </div>
+
+  <div class="example">
+    <h3>Problema 2: achar a primeira transação duplicada</h3>
+    <p>Uma lista de transações chegou de um parceiro. Devolva a primeira cujo id já apareceu antes (sinal de reenvio que não pode ser processado duas vezes).</p>
+    <ol class="steps">
+      <li><h4>Ideia</h4><p>HashSet de ids vistos. O <code>add</code> já devolve false quando o elemento existia: um teste só.</p></li>
+      <li><h4>Solução O(n)</h4>
+        <div class="code"><div class="code-h"><span>Java</span><button type="button">Copiar</button></div><pre><code class="language-java">Optional&lt;Transacao&gt; primeiraDuplicada(List&lt;Transacao&gt; lista) {
+    Set&lt;String&gt; ids = new HashSet&lt;&gt;();
+    for (Transacao t : lista) {
+        if (!ids.add(t.idFimAFim())) return Optional.of(t);
+    }
+    return Optional.empty();
+}</code></pre></div>
+        <p>Variação de entrevista: "e se a lista não couber na memória?". Resposta: processar em partes por hash do id (cada parte num arquivo ou partição) ou usar um banco com índice único.</p>
+      </li>
+    </ol>
+  </div>
+
+  <div class="example">
+    <h3>Problema 3: as K maiores transações do dia</h3>
+    <p>De um fluxo com milhões de transações, devolva as K maiores para o relatório de risco.</p>
+    <ol class="steps">
+      <li><h4>Força bruta</h4><p>Ordenar tudo e pegar as K primeiras: O(n log n) e memória para tudo.</p></li>
+      <li><h4>Ideia</h4><p>Mantenha um heap mínimo com no máximo K elementos. A cabeça é a menor das K maiores; se chegar uma maior que ela, troca. O(n log K), e K é pequeno.</p></li>
+      <li><h4>Solução</h4>
+        <div class="code"><div class="code-h"><span>Java</span><button type="button">Copiar</button></div><pre><code class="language-java">List&lt;Long&gt; maiores(Iterable&lt;Long&gt; valores, int k) {
+    PriorityQueue&lt;Long&gt; heap = new PriorityQueue&lt;&gt;(); // mínimo na cabeça
+    for (long v : valores) {
+        if (heap.size() &lt; k) heap.offer(v);
+        else if (v &gt; heap.peek()) { heap.poll(); heap.offer(v); }
+    }
+    List&lt;Long&gt; r = new ArrayList&lt;&gt;(heap);
+    r.sort(Comparator.reverseOrder());
+    return r;
+}</code></pre></div>
+      </li>
+    </ol>
+  </div>
+
+  <div class="example">
+    <h3>Problema 4: limite de PIX em 24 horas (janela deslizante)</h3>
+    <p>Cada cliente pode enviar no máximo R$ 5.000 em qualquer janela de 24 h. Dado o histórico em ordem de horário, diga se o novo PIX passa.</p>
+    <ol class="steps">
+      <li><h4>Força bruta</h4><p>A cada PIX, somar todo o histórico das últimas 24 h: O(n) por PIX, O(n²) no total.</p></li>
+      <li><h4>Ideia</h4><p>Guarde numa fila (ArrayDeque) os PIX dentro da janela e a soma corrente. Quando chega um novo, tire da frente os que ficaram com mais de 24 h, subtraindo da soma. Cada PIX entra e sai uma vez: O(1) amortizado.</p></li>
+      <li><h4>Solução</h4>
+        <div class="code"><div class="code-h"><span>Java</span><button type="button">Copiar</button></div><pre><code class="language-java">class LimiteDiario {
+    record Pix(long epochSeg, long centavos) {}
+    private static final long JANELA = 24 * 60 * 60;
+    private final long limite;                       // ex.: 500_000 centavos
+    private final Deque&lt;Pix&gt; janela = new ArrayDeque&lt;&gt;();
+    private long soma = 0;
+
+    LimiteDiario(long limite) { this.limite = limite; }
+
+    boolean tentar(long agora, long centavos) {
+        while (!janela.isEmpty() &amp;&amp; janela.peekFirst().epochSeg() &lt;= agora - JANELA)
+            soma -= janela.pollFirst().centavos();   // saiu da janela
+        if (soma + centavos &gt; limite) return false;  // estouraria o limite
+        janela.offerLast(new Pix(agora, centavos));
+        soma += centavos;
+        return true;
+    }
+}</code></pre></div>
+        <p class="small">O valor de R$ 5.000 é um exemplo. Em produção, essa regra fica num serviço com estado compartilhado (banco ou Redis), não na memória de uma instância.</p>
+      </li>
+    </ol>
+  </div>
+
+  <div class="example">
+    <h3>Problema 5: saldo acumulado e saldo entre duas datas (soma de prefixos)</h3>
+    <p>Dado o array de lançamentos do mês (positivos e negativos), responda rápido a muitas perguntas "quanto entrou e saiu entre o dia i e o dia j?".</p>
+    <ol class="steps">
+      <li><h4>Ideia</h4><p>Calcule uma vez <code>prefixo[k]</code> = soma dos k primeiros. A soma de i até j é <code>prefixo[j + 1] - prefixo[i]</code>. O mesmo array já é o saldo acumulado do extrato.</p></li>
+      <li><h4>Solução O(n) de preparo, O(1) por consulta</h4>
+        <div class="code"><div class="code-h"><span>Java</span><button type="button">Copiar</button></div><pre><code class="language-java">long[] prefixos(long[] lancamentos) {
+    long[] p = new long[lancamentos.length + 1];
+    for (int k = 0; k &lt; lancamentos.length; k++)
+        p[k + 1] = p[k] + lancamentos[k];   // p[k+1] = saldo após o lançamento k
+    return p;
+}
+
+long movimentoEntre(long[] p, int i, int j) { // i e j inclusivos
+    return p[j + 1] - p[i];
+}</code></pre></div>
+      </li>
+    </ol>
+  </div>
+
+  <div class="example">
+    <h3>Problema 6: detectar ciclo de transferências (DFS com três cores)</h3>
+    <p>Dado o grafo de transferências do dia, diga se existe um ciclo (dinheiro que sai de uma conta e volta para ela passando por outras).</p>
+    <ol class="steps">
+      <li><h4>Ideia</h4><p>DFS marcando cada conta como não visitada, em andamento (na pilha da recursão) ou concluída. Encontrar uma aresta para uma conta "em andamento" significa que voltamos ao caminho atual: ciclo.</p></li>
+      <li><h4>Solução O(V + E)</h4>
+        <div class="code"><div class="code-h"><span>Java</span><button type="button">Copiar</button></div><pre><code class="language-java">enum Cor { BRANCA, CINZA, PRETA }
+
+boolean temCiclo(Map&lt;String, List&lt;String&gt;&gt; grafo) {
+    Map&lt;String, Cor&gt; cor = new HashMap&lt;&gt;();
+    for (String conta : grafo.keySet())
+        if (cor.getOrDefault(conta, Cor.BRANCA) == Cor.BRANCA &amp;&amp; dfs(conta, grafo, cor))
+            return true;
+    return false;
+}
+
+boolean dfs(String u, Map&lt;String, List&lt;String&gt;&gt; g, Map&lt;String, Cor&gt; cor) {
+    cor.put(u, Cor.CINZA);                       // no caminho atual
+    for (String v : g.getOrDefault(u, List.of())) {
+        Cor c = cor.getOrDefault(v, Cor.BRANCA);
+        if (c == Cor.CINZA) return true;         // voltou ao caminho: ciclo
+        if (c == Cor.BRANCA &amp;&amp; dfs(v, g, cor)) return true;
+    }
+    cor.put(u, Cor.PRETA);                       // concluída
+    return false;
+}</code></pre></div>
+        <p class="small">Com milhões de contas, a recursão pode estourar a pilha; aí se troca por uma pilha explícita (ArrayDeque).</p>
+      </li>
+    </ol>
+  </div>
+</div></section>
+
+<section class="sec" id="armadilhas"><div class="in">
+  <h2>Armadilhas que derrubam a solução certa</h2>
+  <div class="box warn"><span class="tag">BigDecimal como chave de HashMap</span><p>O <code>equals</code> do BigDecimal considera a escala: 10.0 e 10.00 são diferentes, embora <code>compareTo</code> diga que são iguais. Como chave, normalize com <code>stripTrailingZeros()</code> ou use centavos em long.</p></div>
+  <div class="box warn"><span class="tag">Overflow no meio da busca binária</span><p><code>(lo + hi) / 2</code> estoura int com arrays enormes. Use <code>lo + (hi - lo) / 2</code>. O mesmo vale para comparator com subtração: use <code>Long.compare(a, b)</code>, não <code>a - b</code>.</p></div>
+  <div class="box warn"><span class="tag">Remover de lista dentro do for-each</span><p>Gera ConcurrentModificationException. Use <code>removeIf</code> ou o <code>Iterator.remove()</code>.</p></div>
+  <div class="box warn"><span class="tag">contains numa List dentro de um laço</span><p>Parece inocente e vira O(n²). Se a pergunta é "já existe?", converta para HashSet antes.</p></div>
+  <div class="box warn"><span class="tag">Somar dinheiro em double</span><p>0.1 + 0.2 não dá 0.3 em ponto flutuante. Use BigDecimal ou centavos em long.</p></div>
+  <div class="box warn"><span class="tag">Recursão sem limite</span><p>Grafo grande ou lista muito longa estoura a pilha. Para profundidade grande, use uma pilha explícita.</p></div>
+</div></section>
+
+<section class="sec" id="checklist"><div class="in">
+  <h2>O que dominar antes da entrevista</h2>
+  <ul class="check">
+    <li>Dizer a complexidade de tempo e espaço do que você escreve.</li>
+    <li>Explicar O(1) amortizado com o ArrayList.</li>
+    <li>Explicar o HashMap por dentro: hash, bucket, colisão, treeify, resize.</li>
+    <li>Escrever equals e hashCode corretos, ou saber que records fazem isso.</li>
+    <li>Escolher entre ArrayList, ArrayDeque, HashSet, TreeMap e PriorityQueue.</li>
+    <li>Implementar busca binária sem overflow.</li>
+    <li>Implementar BFS e DFS com conjunto de visitados.</li>
+    <li>Reconhecer quando usar dois ponteiros e janela deslizante.</li>
+    <li>Resolver um problema simples de programação dinâmica.</li>
+    <li>Saber o que Arrays.sort usa para primitivos e para objetos, e o que é estabilidade.</li>
+    <li>Seguir o roteiro de live coding falando em voz alta.</li>
+    <li>Refazer os seis problemas desta página sem olhar.</li>
+  </ul>
+</div></section>
+
+<section class="sec tint" id="perguntas"><div class="in">
+  <h2>Perguntas para saber responder</h2>
+  <p class="kicker">Tente responder em voz alta antes de abrir. Nas de código, escreva no papel primeiro. Marque "Sei responder" quando conseguir sem olhar.</p>
+  <div class="qbar">
+    <div class="qmeter"><div class="track"><div class="fill"></div></div><p>0 de 16</p></div>
+    <button class="btn pri" id="q-random" type="button">Sortear uma pergunta</button>
+    <button class="btn" id="q-all" type="button">Abrir todas as respostas</button>
+    <button class="btn" id="q-reset" type="button">Zerar</button>
+  </div>
+  <div class="qlist">
+    <div class="q" id="q-22-1"><details><summary><span class="lvl">Júnior</span><span>O que é a notação Big-O?</span></summary>
+      <div class="a"><p>É a forma de descrever como o custo de um algoritmo cresce conforme a entrada cresce, normalmente no pior caso. Ignoramos constantes e termos menores porque, com n grande, só o termo dominante importa: 3n² + 5n é O(n²). Vale para tempo e para memória. Não diz quantos milissegundos leva, e sim se dobrar a entrada dobra, quadruplica ou quase não muda o custo.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-22-2"><details><summary><span class="lvl">Júnior</span><span>ArrayList ou LinkedList? Por quê?</span></summary>
+      <div class="a"><p>Na grande maioria dos casos, ArrayList: acesso por índice O(1), inserção no fim O(1) amortizado, menos memória e melhor uso de cache do processador. LinkedList só ganha para inserir e remover nas pontas, e para isso ArrayDeque é ainda melhor. A vantagem teórica de inserir no meio da LinkedList some porque achar a posição custa O(n).</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-22-3"><details><summary><span class="lvl">Júnior</span><span>Qual a diferença entre HashMap, LinkedHashMap e TreeMap?</span></summary>
+      <div class="a"><p>Os três são mapas chave-valor. HashMap tem get e put O(1) em média e não garante ordem. LinkedHashMap mantém a ordem de inserção (ou de acesso, útil para cache LRU) com custo parecido. TreeMap mantém as chaves ordenadas, com operações O(log n), e oferece buscas por faixa como floorEntry e ceilingEntry. Escolho pelo que preciso: só achar rápido, preservar ordem de chegada ou consultar por intervalo.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-22-4"><details><summary><span class="lvl">Júnior</span><span>Qual a diferença entre pilha e fila? Que classe usar em Java?</span></summary>
+      <div class="a"><p>Pilha é LIFO: o último que entra sai primeiro (push e pop). Fila é FIFO: o primeiro que entra sai primeiro (offer e poll). Em Java, ArrayDeque serve para as duas, pela interface Deque. A classe Stack é legada, sincronizada e baseada em Vector, e a própria documentação recomenda Deque no lugar.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-22-5"><details><summary><span class="lvl">Júnior</span><span>Como funciona a busca binária e qual o requisito?</span></summary>
+      <div class="a"><p>Os dados precisam estar ordenados. Comparo o alvo com o elemento do meio: se for igual, achei; se for maior, descarto a metade esquerda; se for menor, a direita. Cada passo corta o problema pela metade, então é O(log n): um milhão de elementos em uns 20 passos. Calculo o meio como <code>lo + (hi - lo) / 2</code> para evitar overflow.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-22-6"><details><summary><span class="lvl">Júnior</span><span>Qual a diferença entre BFS e DFS?</span></summary>
+      <div class="a"><p>BFS explora por camadas, usando fila: primeiro todos os vizinhos diretos, depois os vizinhos deles. Em grafo sem peso, acha o caminho com menos saltos. DFS vai o mais fundo possível antes de voltar, com pilha ou recursão, e é bom para detectar ciclos, achar componentes e fazer ordenação topológica. Ambos custam O(V + E) se eu marcar os visitados.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-22-7"><details><summary><span class="lvl p">Pleno</span><span>Como o HashMap funciona por dentro?</span></summary>
+      <div class="a"><p>Ele tem um array de buckets. O hashCode da chave é transformado num índice desse array. Chaves diferentes no mesmo bucket (colisão) ficam encadeadas, e o equals decide qual é a certa. Desde o Java 8, um bucket com colisões demais vira uma árvore balanceada, e o pior caso cai de O(n) para O(log n) com chaves Comparable. Com capacidade inicial padrão 16 e load factor 0,75, quando as entradas passam de capacidade × load factor, o mapa é refeito com cerca do dobro de buckets. Na média, get e put são O(1).</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-22-8"><details><summary><span class="lvl p">Pleno</span><span>Por que equals e hashCode precisam ser consistentes? O que acontece se não forem?</span></summary>
+      <div class="a"><p>O HashMap usa o hashCode para escolher o bucket e o equals para comparar dentro dele. O contrato diz que objetos iguais pelo equals devem ter o mesmo hashCode. Se sobrescrevo só o equals, dois objetos "iguais" vão para buckets diferentes: o mapa guarda duplicados e o get não acha a chave. Também evito chave mutável, porque se o hashCode mudar depois de inserida, ela fica perdida. Records resolvem os dois métodos a partir dos componentes.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-22-9"><details><summary><span class="lvl p">Pleno</span><span>O que é complexidade amortizada? Dê um exemplo.</span></summary>
+      <div class="a"><p>É o custo médio por operação ao longo de uma sequência longa, mesmo que algumas operações isoladas sejam caras. No ArrayList, quando o array interno enche, ele cria um maior e copia tudo, O(n). Mas como a capacidade cresce proporcionalmente, essas cópias são raras, e adicionar n elementos custa O(n) no total: O(1) amortizado por add. A janela deslizante é outro exemplo: cada elemento entra e sai uma vez.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-22-10"><details><summary><span class="lvl p">Pleno</span><span>Como você acharia as 10 maiores transações de um fluxo de milhões?</span></summary>
+      <div class="a"><p>Com um heap mínimo (PriorityQueue) de tamanho 10. Para cada transação: se o heap tem menos de 10, insiro; senão, se ela for maior que a cabeça (a menor das 10), removo a cabeça e insiro a nova. Fica O(n log 10), praticamente O(n), com memória O(10). Ordenar tudo seria O(n log n) e exigiria guardar todas as transações.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-22-11"><details><summary><span class="lvl p">Pleno</span><span>Como validar o limite de R$ 5.000 em PIX nas últimas 24 horas de forma eficiente?</span></summary>
+      <div class="a"><p>Janela deslizante: mantenho numa fila os PIX dentro das 24 h, em ordem de horário, e a soma corrente. Quando chega um novo, removo da frente os que ficaram mais velhos que 24 h, subtraindo da soma; se soma + novo passa do limite, recuso, senão incluo. Cada PIX entra e sai uma vez, então o custo é O(1) amortizado por PIX. Em produção, esse estado fica num armazenamento compartilhado, como Redis ou banco, e não na memória de uma instância.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-22-12"><details><summary><span class="lvl p">Pleno</span><span>O que o Arrays.sort usa por baixo? O que significa ordenação estável?</span></summary>
+      <div class="a"><p>Para primitivos, Dual-Pivot Quicksort, O(n log n). Para objetos, a especificação exige estabilidade, e a implementação é um mergesort iterativo e adaptativo adaptado do TimSort, rápido em dados parcialmente ordenados. Estável significa que elementos empatados mantêm a ordem relativa original: se ordeno transações por data e depois por conta com sort estável, dentro de cada conta as datas continuam em ordem. Primitivos não precisam disso porque dois ints iguais são indistinguíveis.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-22-13"><details><summary><span class="lvl p">Pleno</span><span>Resolva o "two sum": dois boletos que somam o valor de um PIX.</span></summary>
+      <div class="a"><p>A força bruta testa todos os pares, O(n²). A solução boa percorre a lista uma vez com um HashMap de valor para índice: para cada boleto, calculo o complemento (pix menos valor) e verifico se já está no mapa; se estiver, achei o par; senão, guardo o valor atual. Fica O(n) de tempo e O(n) de espaço. Uso centavos em long, porque BigDecimal com escalas diferentes não bate no equals.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-22-14"><details><summary><span class="lvl p">Pleno</span><span>Como detectar um ciclo de transferências entre contas?</span></summary>
+      <div class="a"><p>Modelo como grafo dirigido (contas são vértices, transferências são arestas) e faço DFS com três estados: não visitado, em andamento e concluído. Se, a partir de um vértice em andamento, encontro uma aresta para outro vértice também em andamento, voltei ao caminho atual: há ciclo. O custo é O(V + E). Para grafos enormes, troco a recursão por pilha explícita para não estourar a pilha.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-22-15"><details><summary><span class="lvl p">Pleno</span><span>O que é programação dinâmica? Dê um exemplo.</span></summary>
+      <div class="a"><p>É resolver um problema combinando respostas de subproblemas que se repetem, guardando cada resposta para não recalcular, de cima para baixo com memoização ou de baixo para cima com tabela. Exemplo: menor número de cédulas para um saque. dp[v] é o mínimo para o valor v, e dp[v] = 1 + mínimo de dp[v − c] para cada cédula c que cabe. Custa O(valor × número de cédulas), contra exponencial na recursão ingênua.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-22-16"><details><summary><span class="lvl p">Pleno</span><span>Como você conduz um live coding do começo ao fim?</span></summary>
+      <div class="a"><p>Primeiro repito o problema e pergunto os limites: tamanho da entrada, duplicados, negativos, se está ordenado. Monto um exemplo pequeno e um de borda. Digo a força bruta e o custo dela, depois procuro o trabalho repetido para otimizar. Só então codo, narrando, com nomes claros. No fim, rodo os exemplos à mão e digo a complexidade de tempo e espaço. Se travo, falo onde travei; dica do entrevistador faz parte da conversa.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+  </div>
+</div></section>
+
+<section class="sec tint" id="aulas"><div class="in">
+  <h2>Aulas de universidades para ir além</h2>
+  <p class="kicker">Material aberto de cursos universitários: notas de aula, slides e listas de exercícios. Os links levam ao site de cada instituição; nada aqui é cópia do conteúdo.</p>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Material</th><th>Instituição</th><th>Formato</th><th>O que estudar ali</th></tr></thead>
+    <tbody>
+      <tr><td><a href="https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-spring-2020/">Introduction to Algorithms (6.006)</a></td><td>MIT OpenCourseWare</td><td>Curso com vídeos, notas e listas de exercícios · Spring 2020</td><td>Big-O, hashing, heaps, árvores balanceadas, grafos (BFS, DFS) e programação dinâmica, com listas de exercícios resolvidas.</td></tr>
+      <tr><td><a href="https://algs4.cs.princeton.edu/home/">Algorithms, 4th Edition (site do livro)</a></td><td>Princeton University (Sedgewick e Wayne)</td><td>Material online com código Java</td><td>Estruturas e algoritmos implementados em Java, com o mesmo vocabulário das entrevistas. Os slides de aula só são enviados a professores.</td></tr>
+    </tbody>
+  </table></div>
+</div></section>
+
+<section class="sec" id="fontes"><div class="in">
+  <h2>Fontes para aprofundar</h2>
+  <ol class="src">
+    <li><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/HashMap.html">HashMap (Java SE 25)</a> <span>Oracle. Capacidade 16, load factor 0,75, resize e ordem não garantida.</span></li>
+    <li><a href="https://openjdk.org/jeps/180">JEP 180: Handle Frequent HashMap Collisions with Balanced Trees</a> <span>OpenJDK. Árvores nos buckets a partir do JDK 8.</span></li>
+    <li><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/ArrayList.html">ArrayList (Java SE 25)</a> <span>Oracle. Custos das operações e add amortizado.</span></li>
+    <li><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/PriorityQueue.html">PriorityQueue (Java SE 25)</a> <span>Oracle. Heap mínimo e custos de offer, poll e peek.</span></li>
+    <li><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Arrays.html">Arrays (Java SE 25)</a> <span>Oracle. Dual-Pivot Quicksort para primitivos e mergesort estável para objetos.</span></li>
+    <li><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/TreeMap.html">TreeMap (Java SE 25)</a> <span>Oracle. Mapa ordenado, floorEntry e ceilingEntry.</span></li>
+    <li><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/ArrayDeque.html">ArrayDeque (Java SE 25)</a> <span>Oracle. Deque para usar como pilha e fila.</span></li>
+    <li><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/math/BigDecimal.html">BigDecimal (Java SE 25)</a> <span>Oracle. equals considera a escala; compareTo, não.</span></li>
+  </ol>
+</div></section>
+</main>
+
+<nav class="pager" data-current="22"></nav>
+<footer class="foot">Trilha Backend Java · material de estudo. Confira versões e detalhes nas fontes oficiais.</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="trilha.js"></script>
+</body>
+</html>

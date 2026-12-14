@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SQL e NoSQL</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="trilha.css">
+</head>
+<body data-mod="05">
+
+<header class="hero">
+  <nav class="line" data-current="05"><a href="index.html">← Trilha</a></nav>
+  <div class="in">
+    <h1>SQL e NoSQL: onde o dinheiro realmente mora</h1>
+    <p class="lede">Todo PIX, saldo e extrato termina como uma linha numa tabela ou um item num banco NoSQL. Modelagem fraca, isolamento errado ou índice faltando viram saldo negativo, extrato lento e deadlock no dia do pagamento.</p>
+    <div class="facts">
+      <div><b>~12 h</b><span>de estudo estimado</span></div>
+      <div><b>16</b><span>perguntas de entrevista</span></div>
+      <div><b>Júnior → Pleno</b><span>nível coberto</span></div>
+    </div>
+    <figure class="pic">
+      <div class="diagram"><div class="scroll">
+        <svg viewBox="0 0 960 372" style="min-width:820px" role="img" aria-label="Três tabelas ligadas por chave estrangeira e uma transferência atômica entre duas contas">
+          <defs>
+            <marker id="a05-1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="s-arrow"/></marker>
+            <marker id="a05-2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--coral)"/></marker>
+          </defs>
+          <!-- clientes -->
+          <rect x="20" y="16" width="250" height="160" rx="12" class="s-box"/>
+          <path d="M20 28a12 12 0 0 1 12-12h226a12 12 0 0 1 12 12v24H20z" class="s-hot"/>
+          <text x="36" y="40" class="s-tb s-ton">clientes</text>
+          <text x="36" y="78" class="s-t"><tspan font-weight="700">PK</tspan> id_cliente BIGINT</text>
+          <text x="36" y="106" class="s-t">nome VARCHAR(100)</text>
+          <text x="36" y="134" class="s-t">cpf CHAR(11) UNIQUE</text>
+          <text x="36" y="162" class="s-tm">1 cliente, N contas</text>
+          <!-- contas -->
+          <rect x="355" y="16" width="250" height="160" rx="12" class="s-box"/>
+          <path d="M355 28a12 12 0 0 1 12-12h226a12 12 0 0 1 12 12v24H355z" class="s-hot"/>
+          <text x="371" y="40" class="s-tb s-ton">contas</text>
+          <text x="371" y="78" class="s-t"><tspan font-weight="700">PK</tspan> id_conta BIGINT</text>
+          <text x="371" y="106" class="s-t"><tspan font-weight="700">FK</tspan> id_cliente → clientes</text>
+          <text x="371" y="134" class="s-t">saldo NUMERIC(19,2)</text>
+          <text x="371" y="162" class="s-tm">CHECK (saldo &gt;= 0)</text>
+          <!-- transacoes -->
+          <rect x="690" y="16" width="250" height="160" rx="12" class="s-box"/>
+          <path d="M690 28a12 12 0 0 1 12-12h226a12 12 0 0 1 12 12v24H690z" class="s-hot"/>
+          <text x="706" y="40" class="s-tb s-ton">transacoes</text>
+          <text x="706" y="78" class="s-t"><tspan font-weight="700">PK</tspan> id_transacao BIGINT</text>
+          <text x="706" y="106" class="s-t"><tspan font-weight="700">FK</tspan> id_conta → contas</text>
+          <text x="706" y="134" class="s-t">valor NUMERIC(19,2)</text>
+          <text x="706" y="162" class="s-tm">data_hora TIMESTAMPTZ</text>
+          <!-- relationships -->
+          <path d="M270 100H353" class="s-line" marker-end="url(#a05-1)"/>
+          <text x="280" y="92" class="s-tm">1</text><text x="336" y="92" class="s-tm">N</text>
+          <path d="M605 100H688" class="s-line" marker-end="url(#a05-1)"/>
+          <text x="615" y="92" class="s-tm">1</text><text x="671" y="92" class="s-tm">N</text>
+          <!-- transaction strip -->
+          <text x="20" y="222" class="s-tb">Transferência de R$ 200,00 da conta 101 para a 202, numa única transação</text>
+          <rect x="20" y="240" width="130" height="58" rx="10" class="s-mist"/>
+          <text x="85" y="274" text-anchor="middle" class="s-tb">BEGIN</text>
+          <path d="M150 269H184" class="s-line" marker-end="url(#a05-1)"/>
+          <rect x="188" y="240" width="220" height="58" rx="10" class="s-box"/>
+          <text x="298" y="264" text-anchor="middle" class="s-tb">UPDATE conta 101</text>
+          <text x="298" y="286" text-anchor="middle" class="s-tm">saldo − 200,00</text>
+          <path d="M408 269H442" class="s-line" marker-end="url(#a05-1)"/>
+          <rect x="446" y="240" width="220" height="58" rx="10" class="s-box"/>
+          <text x="556" y="264" text-anchor="middle" class="s-tb">UPDATE conta 202</text>
+          <text x="556" y="286" text-anchor="middle" class="s-tm">saldo + 200,00</text>
+          <path d="M666 269H700" class="s-line" marker-end="url(#a05-1)"/>
+          <rect x="704" y="240" width="236" height="58" rx="10" class="s-hot"/>
+          <text x="822" y="264" text-anchor="middle" class="s-tb s-ton">COMMIT</text>
+          <text x="822" y="286" text-anchor="middle" class="s-t s-ton">grava as duas de vez</text>
+          <path d="M298 298V330H352" class="s-rline s-dash" marker-end="url(#a05-2)"/>
+          <path d="M556 298V330H504" class="s-rline s-dash" marker-end="url(#a05-2)"/>
+          <rect x="356" y="314" width="144" height="34" rx="8" class="s-warn"/>
+          <text x="428" y="336" text-anchor="middle" class="s-tc">ROLLBACK</text>
+          <text x="520" y="362" class="s-tm">Qualquer erro no meio desfaz tudo: o dinheiro nunca some.</text>
+        </svg>
+      </div></div>
+      <figcaption>Em cima, a modelagem: chaves estrangeiras impedem conta sem cliente e transação sem conta. Embaixo, a atomicidade do ACID protegendo uma transferência.</figcaption>
+    </figure>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Seções"><div class="in scroll">
+  <a href="#porque">Por que importa</a>
+  <a href="#modelagem">Modelagem</a>
+  <a href="#consultas">Consultas</a>
+  <a href="#indices">Índices</a>
+  <a href="#transacoes">Transações</a>
+  <a href="#concorrencia">Concorrência</a>
+  <a href="#jpa">Java e JPA</a>
+  <a href="#nosql">NoSQL</a>
+  <a href="#escolha">SQL ou NoSQL</a>
+  <a href="#exemplos">Exemplos práticos</a>
+  <a href="#armadilhas">Armadilhas</a>
+  <a href="#checklist">Checklist</a>
+  <a href="#perguntas">Perguntas</a>
+  <a href="#aulas">Aulas de universidades</a>
+  <a href="#fontes">Fontes</a>
+</div></nav>
+
+<main>
+<section class="sec" id="porque"><div class="in">
+  <h2>Num banco, o banco de dados é o produto</h2>
+  <div class="split">
+    <div>
+      <p>Em Spring Boot com JPA/Hibernate, rodando em Amazon RDS, Aurora ou DynamoDB, a camada de persistência é onde os erros custam dinheiro de verdade. Um bug de tela incomoda; um bug de transação credita duas vezes ou deixa saldo negativo.</p>
+      <p>Por isso as entrevistas de backend em banco cobram três coisas: <strong>modelar bem</strong> (chaves, normalização, tipos certos), <strong>consultar rápido</strong> (índices, planos de execução, paginação) e <strong>manter consistência sob concorrência</strong> (transações, isolamento, locks). E, cada vez mais, saber quando um NoSQL como DynamoDB ou Redis resolve melhor.</p>
+      <div class="box analogy"><span class="tag">Analogia</span><p>O banco relacional é o livro-razão do contador: cada lançamento tem número, data e referência a uma conta, e nada entra sem bater com as regras. O NoSQL é o arquivo de pastas por cliente: pegar a pasta inteira de alguém é instantâneo, mas cruzar informações entre pastas dá trabalho.</p></div>
+    </div>
+    <div>
+      <div class="box tip"><span class="tag">Na entrevista</span><p>Fale sempre em trade-offs. "Usaria PostgreSQL para o saldo, porque preciso de transação ACID entre duas contas; DynamoDB para o histórico de extrato, porque o acesso é sempre por conta e por data, em volume alto; Redis para cache de limites, com TTL curto." Esse tipo de resposta mostra nível pleno.</p></div>
+      <div class="box note"><span class="tag">Anote no caderno</span><ul>
+        <li>Dinheiro: <code>NUMERIC/DECIMAL</code> no banco, <code>BigDecimal</code> no Java. Nunca <code>float</code> ou <code>double</code>.</li>
+        <li>Padrão do PostgreSQL: <strong>Read Committed</strong>. Padrão do MySQL InnoDB: <strong>Repeatable Read</strong>.</li>
+        <li>Toda FK merece um índice na coluna da tabela filha.</li>
+      </ul></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec" id="modelagem"><div class="in">
+  <h2>Modelagem relacional: chaves e regras fazem o banco se defender sozinho</h2>
+  <p class="kicker">Um banco relacional organiza dados em tabelas. Cada linha é um registro (tupla), cada coluna é um atributo com tipo definido.</p>
+
+  <h3>Chaves e restrições</h3>
+  <dl class="terms">
+    <dt>Chave primária (PK)</dt><dd>Identificador único e obrigatório de cada linha. Não aceita NULL nem duplicado. Ex.: <code>id_conta</code>.</dd>
+    <dt>Chave estrangeira (FK)</dt><dd>Coluna que referencia a PK de outra tabela. Garante integridade referencial: o banco recusa uma transação ligada a uma conta que não existe.</dd>
+    <dt>Chave natural x substituta</dt><dd>Natural vem do negócio (CPF, número da conta). Substituta (surrogate) é um id gerado (<code>BIGINT</code> sequencial ou UUID). Use a substituta como PK e garanta a natural com <code>UNIQUE</code>: o CPF pode precisar de correção, o id nunca muda.</dd>
+    <dt>UNIQUE, NOT NULL, CHECK</dt><dd>Regras declaradas no esquema. <code>CHECK (saldo &gt;= 0)</code> é a última linha de defesa se um bug no código tentar deixar saldo negativo.</dd>
+    <dt>ON DELETE</dt><dd>Define o que acontece com as filhas quando a mãe é apagada: <code>RESTRICT</code> (bloqueia), <code>CASCADE</code> (apaga junto), <code>SET NULL</code>. Em dados financeiros, quase sempre <code>RESTRICT</code>: histórico não se apaga.</dd>
+  </dl>
+
+  <h3>Cardinalidade</h3>
+  <div class="flow">
+    <div class="node"><b>1:1</b><small>Um cliente tem um perfil de investidor. FK com UNIQUE.</small></div>
+    <div class="node hot"><b>1:N</b><small>Um cliente tem várias contas. FK fica no lado N (contas.id_cliente).</small></div>
+    <div class="node"><b>N:N</b><small>Contas conjuntas: várias pessoas, várias contas. Exige tabela associativa <code>titularidade(id_cliente, id_conta)</code>.</small></div>
+  </div>
+
+  <h3>Normalização: cada fato num lugar só</h3>
+  <p>Normalizar é decompor tabelas para eliminar redundância e anomalias de atualização. As três primeiras formas normais cobrem quase tudo que se pede em entrevista.</p>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Forma</th><th>Regra</th><th>Violação típica</th><th>Correção</th></tr></thead>
+    <tbody>
+      <tr><th>1FN</th><td>Valores atômicos, sem grupos repetidos.</td><td>Coluna <code>telefones</code> = "71 9999-1111, 71 9888-2222".</td><td>Tabela <code>telefones(id_cliente, numero)</code>.</td></tr>
+      <tr><th>2FN</th><td>1FN e nenhum atributo depende de só parte de uma chave composta.</td><td>Em <code>titularidade(id_cliente, id_conta, nome_cliente)</code>, o nome depende só de <code>id_cliente</code>.</td><td>Nome fica em <code>clientes</code>.</td></tr>
+      <tr><th>3FN</th><td>2FN e nenhum atributo depende de outro atributo que não é chave.</td><td><code>contas(id_conta, id_agencia, cidade_agencia)</code>: cidade depende da agência.</td><td>Tabela <code>agencias</code>.</td></tr>
+    </tbody>
+  </table></div>
+  <div class="box analogy"><span class="tag">Analogia</span><p>Normalizar é não escrever o endereço do cliente em cada boleto. Se ele se mudar, você atualiza um lugar só. Desnormalizar é imprimir o endereço no boleto de propósito, porque o boleto precisa mostrar o endereço da época, ou porque ler é muito mais frequente que mudar.</p></div>
+  <p><strong>Quando desnormalizar:</strong> relatórios e extratos de leitura pesada, valores que precisam ficar congelados no tempo (o nome do recebedor no comprovante do PIX não muda se ele mudar o nome depois), tabelas de leitura alimentadas por eventos (CQRS). Desnormalização é decisão consciente, documentada, não preguiça.</p>
+</div></section>
+
+<section class="sec" id="consultas"><div class="in">
+  <h2>Consultas: JOINs, agregações e funções de janela resolvem 90% do dia a dia</h2>
+  <h3>Tipos de JOIN</h3>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>JOIN</th><th>O que retorna</th><th>Exemplo no banco</th></tr></thead>
+    <tbody>
+      <tr><th>INNER</th><td>Só linhas com correspondência dos dois lados.</td><td>Contas que têm transações no mês.</td></tr>
+      <tr><th>LEFT</th><td>Todas da esquerda; colunas da direita ficam NULL quando não há par.</td><td>Todos os clientes, com ou sem conta. <code>WHERE c.id_conta IS NULL</code> acha clientes sem conta.</td></tr>
+      <tr><th>RIGHT</th><td>Espelho do LEFT. Raro: prefira reescrever como LEFT.</td><td>—</td></tr>
+      <tr><th>FULL</th><td>Tudo dos dois lados, casando quando possível.</td><td>Conciliação: lançamentos internos x arquivo do parceiro, mostrando sobras dos dois lados.</td></tr>
+      <tr><th>CROSS</th><td>Produto cartesiano.</td><td>Gerar calendário x contas para relatório diário.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>WHERE, GROUP BY e HAVING</h3>
+  <p><code>WHERE</code> filtra linhas <em>antes</em> de agrupar; <code>HAVING</code> filtra grupos <em>depois</em> da agregação. A ordem lógica de execução ajuda a lembrar: FROM → JOIN → WHERE → GROUP BY → HAVING → SELECT → ORDER BY → LIMIT.</p>
+  <div class="code"><div class="code-h"><span>SQL · contas com mais de 50 PIX enviados em dezembro</span><button type="button">Copiar</button></div><pre><code class="language-sql">SELECT t.id_conta, COUNT(*) AS qtd_pix, SUM(t.valor) AS total
+FROM transacoes t
+WHERE t.tipo = 'PIX_ENVIADO'                 -- filtra linhas
+  AND t.data_hora &gt;= '2026-12-01' AND t.data_hora &lt; '2027-01-01'
+GROUP BY t.id_conta
+HAVING COUNT(*) &gt; 50                        -- filtra grupos
+ORDER BY total DESC;</code></pre></div>
+
+  <h3>Subconsultas e CTEs</h3>
+  <p>Subconsulta é um SELECT dentro de outro. CTE (<code>WITH</code>) dá nome a uma subconsulta e deixa a query legível em etapas. <code>WITH RECURSIVE</code> percorre hierarquias (ex.: cadeia de contas por onde um dinheiro suspeito passou).</p>
+  <div class="code"><div class="code-h"><span>SQL · CTE</span><button type="button">Copiar</button></div><pre><code class="language-sql">WITH movimento_mes AS (
+  SELECT id_conta, SUM(valor) AS liquido
+  FROM transacoes
+  WHERE data_hora &gt;= date_trunc('month', now())
+  GROUP BY id_conta
+)
+SELECT c.id_conta, c.saldo, m.liquido
+FROM contas c
+JOIN movimento_mes m ON m.id_conta = c.id_conta
+WHERE m.liquido &lt; -10000;   -- contas com saída líquida acima de 10 mil no mês</code></pre></div>
+
+  <h3>Funções de janela: o saldo acumulado do extrato</h3>
+  <p>Uma window function calcula sobre um conjunto de linhas relacionadas sem colapsar o resultado como o GROUP BY faz. <code>PARTITION BY</code> separa os grupos, <code>ORDER BY</code> define a sequência. Servem para saldo corrente, ranking (<code>ROW_NUMBER</code>, <code>RANK</code>), comparação com a linha anterior (<code>LAG</code>, <code>LEAD</code>).</p>
+  <div class="code"><div class="code-h"><span>SQL · extrato com saldo linha a linha</span><button type="button">Copiar</button></div><pre><code class="language-sql">SELECT id_transacao, data_hora, valor,
+       SUM(valor) OVER (PARTITION BY id_conta
+                        ORDER BY data_hora, id_transacao) AS saldo_acumulado,
+       LAG(valor) OVER (PARTITION BY id_conta
+                        ORDER BY data_hora, id_transacao) AS valor_anterior
+FROM transacoes
+WHERE id_conta = 101
+ORDER BY data_hora, id_transacao;</code></pre></div>
+  <div class="box note"><span class="tag">Anote no caderno</span><ul>
+    <li>Ordem lógica: FROM, JOIN, WHERE, GROUP BY, HAVING, SELECT, ORDER BY, LIMIT.</li>
+    <li>Desempate no ORDER BY (<code>data_hora, id_transacao</code>) evita extrato que muda de ordem entre execuções.</li>
+    <li><code>COUNT(*)</code> conta linhas; <code>COUNT(coluna)</code> ignora NULL.</li>
+  </ul></div>
+</div></section>
+
+<section class="sec" id="indices"><div class="in">
+  <h2>Índices aceleram leitura e cobram na escrita</h2>
+  <div class="split">
+    <div>
+      <p>Sem índice, o banco lê a tabela inteira (<em>sequential scan</em>). Um índice B-tree mantém os valores ordenados numa árvore balanceada: achar uma conta entre 50 milhões leva poucos saltos, não 50 milhões de comparações.</p>
+      <dl class="terms">
+        <dt>B-tree</dt><dd>Padrão do PostgreSQL e MySQL. Serve para <code>=</code>, <code>&lt;</code>, <code>&gt;</code>, <code>BETWEEN</code>, <code>ORDER BY</code> e prefixo de <code>LIKE 'abc%'</code>.</dd>
+        <dt>Composto</dt><dd>Índice em várias colunas, ex.: <code>(id_conta, data_hora)</code>. A ordem importa: funciona melhor quando a consulta filtra pelas colunas da esquerda.</dd>
+        <dt>Cobertura</dt><dd>Quando o índice tem todas as colunas que a query precisa, o banco nem visita a tabela (<em>index-only scan</em>). No PostgreSQL, <code>INCLUDE (valor)</code> acrescenta colunas só para cobrir.</dd>
+        <dt>Custo</dt><dd>Cada INSERT, UPDATE e DELETE atualiza todos os índices da tabela. Índice também ocupa disco e memória. Índice que ninguém usa é só custo.</dd>
+      </dl>
+    </div>
+    <figure class="diagram" style="margin-top:0"><div class="scroll">
+      <svg viewBox="0 0 560 330" style="min-width:520px" role="img" aria-label="Árvore B com raiz, nós internos e folhas apontando para linhas da tabela">
+        <defs><marker id="a05-3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="s-arrow"/></marker></defs>
+        <rect x="200" y="14" width="160" height="44" rx="8" class="s-hot"/>
+        <text x="280" y="42" text-anchor="middle" class="s-tb s-ton">300 | 700</text>
+        <text x="372" y="42" class="s-tm">raiz</text>
+        <rect x="30" y="110" width="140" height="44" rx="8" class="s-box"/><text x="100" y="138" text-anchor="middle" class="s-t">100 | 200</text>
+        <rect x="210" y="110" width="140" height="44" rx="8" class="s-box"/><text x="280" y="138" text-anchor="middle" class="s-t">400 | 550</text>
+        <rect x="390" y="110" width="140" height="44" rx="8" class="s-box"/><text x="460" y="138" text-anchor="middle" class="s-t">800 | 900</text>
+        <path d="M220 58L110 108" class="s-line" marker-end="url(#a05-3)"/>
+        <path d="M280 58V108" class="s-gline" marker-end="url(#a05-3)"/>
+        <path d="M340 58L450 108" class="s-line" marker-end="url(#a05-3)"/>
+        <g>
+          <rect x="190" y="206" width="56" height="36" rx="6" class="s-mist"/><text x="218" y="229" text-anchor="middle" class="s-tm">400</text>
+          <rect x="252" y="206" width="56" height="36" rx="6" class="s-hot"/><text x="280" y="229" text-anchor="middle" class="s-t s-ton">512</text>
+          <rect x="314" y="206" width="56" height="36" rx="6" class="s-mist"/><text x="342" y="229" text-anchor="middle" class="s-tm">550</text>
+        </g>
+        <path d="M280 154V204" class="s-gline" marker-end="url(#a05-3)"/>
+        <rect x="160" y="276" width="240" height="40" rx="8" class="s-box"/>
+        <text x="280" y="301" text-anchor="middle" class="s-t">linha da conta 512 na tabela</text>
+        <path d="M280 242V274" class="s-gline s-dash" marker-end="url(#a05-3)"/>
+        <text x="20" y="226" class="s-tm">folhas ordenadas</text>
+        <text x="20" y="244" class="s-tm">e encadeadas</text>
+      </svg>
+    </div><figcaption>Buscar <code>id_conta = 512</code>: raiz, nó interno, folha, linha. Poucos saltos em vez de varrer milhões de linhas.</figcaption></figure>
+  </div>
+
+  <h3>A regra do prefixo à esquerda</h3>
+  <p>Um índice <code>(id_conta, data_hora)</code> é como uma lista telefônica ordenada por sobrenome e depois por nome. Achar "todos os Souza" é fácil; achar "todos os João", sem sobrenome, obriga a ler a lista inteira.</p>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Consulta</th><th>Usa bem o índice (id_conta, data_hora)?</th></tr></thead>
+    <tbody>
+      <tr><td><code>WHERE id_conta = 101</code></td><td class="y">Sim, coluna da esquerda</td></tr>
+      <tr><td><code>WHERE id_conta = 101 AND data_hora &gt;= '2026-12-01'</code></td><td class="y">Sim, igualdade na primeira e faixa na segunda</td></tr>
+      <tr><td><code>WHERE id_conta = 101 ORDER BY data_hora DESC LIMIT 20</code></td><td class="y">Sim, e evita ordenar: já lê na ordem do índice</td></tr>
+      <tr><td><code>WHERE data_hora &gt;= '2026-12-01'</code></td><td class="n">Mal. Falta a coluna da esquerda. O PostgreSQL 18 ganhou <em>skip scan</em> em B-tree, que ajuda quando a primeira coluna tem poucos valores distintos, mas não conte com isso para uma coluna como <code>id_conta</code>.</td></tr>
+      <tr><td><code>WHERE lower(email) = '...'</code> com índice em <code>email</code></td><td class="n">Não. Função na coluna anula o índice; crie índice de expressão em <code>lower(email)</code>.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>EXPLAIN e EXPLAIN ANALYZE</h3>
+  <p><code>EXPLAIN</code> mostra o plano que o otimizador escolheu, com custos estimados. <code>EXPLAIN ANALYZE</code> executa de verdade e mostra tempos e linhas reais. Cuidado: num UPDATE, o ANALYZE executa a alteração (rode dentro de <code>BEGIN ... ROLLBACK</code>).</p>
+  <dl class="terms">
+    <dt>Seq Scan</dt><dd>Leitura da tabela inteira. Normal em tabelas pequenas ou quando a consulta traz boa parte das linhas.</dd>
+    <dt>Index Scan</dt><dd>Navega o índice e busca cada linha na tabela.</dd>
+    <dt>Index Only Scan</dt><dd>Responde só com o índice (índice de cobertura).</dd>
+    <dt>Bitmap Heap Scan</dt><dd>Junta várias entradas do índice e lê as páginas da tabela em ordem física. Meio-termo para muitas linhas.</dd>
+    <dt>Estimado x real</dt><dd>Se <code>rows</code> estimado está muito longe do real, as estatísticas podem estar velhas: <code>ANALYZE tabela</code>.</dd>
+  </dl>
+</div></section>
+
+<section class="sec" id="transacoes"><div class="in">
+  <h2>Transações ACID transformam várias operações em uma só</h2>
+  <p class="kicker">Uma transação agrupa comandos SQL numa unidade lógica. No Spring, normalmente é o <code>@Transactional</code> que abre e fecha.</p>
+  <div class="layers">
+    <div class="hot"><b>Atomicidade</b><span>Tudo ou nada. Falhou no meio, ROLLBACK desfaz o que já tinha sido feito.</span></div>
+    <div><b>Consistência</b><span>Sai de um estado válido para outro, respeitando NOT NULL, UNIQUE, FK, CHECK e tipos.</span></div>
+    <div><b>Isolamento</b><span>Transações simultâneas não enxergam o trabalho pela metade uma da outra, no grau definido pelo nível de isolamento.</span></div>
+    <div class="dim"><b>Durabilidade</b><span>Depois do COMMIT, sobrevive a queda de energia. Os bancos gravam primeiro num log (WAL no PostgreSQL, redo log no InnoDB).</span></div>
+  </div>
+
+  <h3>Níveis de isolamento e as anomalias que cada um impede</h3>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Nível</th><th>Dirty read</th><th>Non-repeatable read</th><th>Phantom read</th><th>Anomalia de serialização</th></tr></thead>
+    <tbody>
+      <tr><th>Read Uncommitted</th><td>Permitido pelo padrão; não ocorre no PostgreSQL</td><td>Possível</td><td>Possível</td><td>Possível</td></tr>
+      <tr><th>Read Committed</th><td class="y">Impede</td><td>Possível</td><td>Possível</td><td>Possível</td></tr>
+      <tr><th>Repeatable Read</th><td class="y">Impede</td><td class="y">Impede</td><td>Permitido pelo padrão; não ocorre no PostgreSQL</td><td>Possível</td></tr>
+      <tr><th>Serializable</th><td class="y">Impede</td><td class="y">Impede</td><td class="y">Impede</td><td class="y">Impede</td></tr>
+    </tbody>
+  </table></div>
+  <p class="small">Tabela conforme a documentação do PostgreSQL. No PostgreSQL você pode pedir os quatro níveis, mas internamente existem três: Read Uncommitted se comporta como Read Committed.</p>
+
+  <dl class="terms">
+    <dt>Dirty read</dt><dd>Ler dado que outra transação ainda não confirmou. Se ela fizer rollback, você leu algo que nunca existiu.</dd>
+    <dt>Non-repeatable read</dt><dd>Ler a mesma linha duas vezes na mesma transação e ver valores diferentes, porque alguém confirmou uma alteração no meio.</dd>
+    <dt>Phantom read</dt><dd>Repetir uma consulta por faixa e aparecerem (ou sumirem) linhas inseridas por outra transação.</dd>
+    <dt>Lost update</dt><dd>Duas transações leem o mesmo saldo, calculam no Java e gravam; a segunda escrita apaga a primeira.</dd>
+    <dt>Write skew</dt><dd>Duas transações leem o mesmo conjunto, cada uma altera uma linha diferente, e juntas quebram uma regra. Ex.: limite compartilhado entre dois cartões adicionais, cada compra checa "soma &lt; limite" e as duas passam.</dd>
+  </dl>
+
+  <figure class="diagram"><div class="scroll">
+    <svg viewBox="0 0 900 300" style="min-width:760px" role="img" aria-label="Linha do tempo do lost update com duas transações sacando da mesma conta">
+      <defs><marker id="a05-4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="s-arrow"/></marker></defs>
+      <text x="20" y="28" class="s-tb">Lost update: dois saques de 200 e 100 numa conta com 500</text>
+      <rect x="20" y="48" width="200" height="40" rx="8" class="s-mist"/><text x="120" y="73" text-anchor="middle" class="s-tb">T1 (app A)</text>
+      <rect x="680" y="48" width="200" height="40" rx="8" class="s-mist"/><text x="780" y="73" text-anchor="middle" class="s-tb">T2 (app B)</text>
+      <path d="M450 50V280" class="s-line s-dash" marker-end="url(#a05-4)"/><text x="462" y="64" class="s-tm">tempo</text>
+      <rect x="20" y="104" width="300" height="36" rx="8" class="s-box"/><text x="36" y="127" class="s-t">1. SELECT saldo → 500</text>
+      <rect x="580" y="146" width="300" height="36" rx="8" class="s-box"/><text x="596" y="169" class="s-t">2. SELECT saldo → 500</text>
+      <rect x="20" y="188" width="300" height="36" rx="8" class="s-box"/><text x="36" y="211" class="s-t">3. UPDATE saldo = 300 · COMMIT</text>
+      <rect x="580" y="230" width="300" height="36" rx="8" class="s-warn"/><text x="596" y="253" class="s-t">4. UPDATE saldo = 400 · COMMIT</text>
+      <text x="340" y="292" class="s-tc">Saldo final 400. O correto seria 200: o saque de T1 sumiu.</text>
+    </svg>
+  </div><figcaption>A correção: fazer a conta no banco (<code>SET saldo = saldo - 200</code>), travar a linha com <code>FOR UPDATE</code>, usar lock otimista com versão ou subir o isolamento.</figcaption></figure>
+
+  <div class="box note"><span class="tag">Anote no caderno</span><ul>
+    <li>PostgreSQL usa MVCC: leitura não bloqueia escrita e escrita não bloqueia leitura.</li>
+    <li>No PostgreSQL, Repeatable Read é um <em>snapshot</em> do início da transação; se outra transação alterar a mesma linha, a sua falha com erro de serialização.</li>
+    <li>Serializable no PostgreSQL (SSI) pode abortar transações com SQLSTATE <code>40001</code>. A aplicação precisa repetir a transação inteira.</li>
+    <li>MySQL InnoDB tem Repeatable Read como padrão e usa gap locks e next-key locks em leituras com trava.</li>
+  </ul></div>
+</div></section>
+
+<section class="sec" id="concorrencia"><div class="in">
+  <h2>Concorrência: escolha entre travar antes ou detectar depois</h2>
+  <div class="split">
+    <div>
+      <h3 style="margin-top:0">Lock pessimista</h3>
+      <p><code>SELECT ... FOR UPDATE</code> trava a linha até o fim da transação. Quem chegar depois espera. Em JPA: <code>@Lock(LockModeType.PESSIMISTIC_WRITE)</code>. Bom quando o conflito é frequente, como a mesma conta recebendo muitos débitos ao mesmo tempo.</p>
+      <h3>Lock otimista</h3>
+      <p>Uma coluna <code>versao</code> anotada com <code>@Version</code>. O UPDATE vira <code>... WHERE id = ? AND versao = ?</code>. Se outra transação mudou antes, nenhuma linha é afetada e o Hibernate lança exceção de lock otimista; você relê e tenta de novo. Bom quando conflito é raro, como edição de cadastro.</p>
+      <h3>Update condicional atômico</h3>
+      <p><code>UPDATE contas SET saldo = saldo - 200 WHERE id_conta = 101 AND saldo &gt;= 200</code>. Uma única instrução, sem ler antes. Se retornar 0 linhas, não havia saldo. É a forma mais simples e rápida para débito.</p>
+    </div>
+    <div>
+      <div class="tbl" style="margin-top:0"><table class="stack">
+        <thead><tr><th>Critério</th><th>Pessimista</th><th>Otimista</th></tr></thead>
+        <tbody>
+          <tr><th>Conflito esperado</th><td>Frequente</td><td>Raro</td></tr>
+          <tr><th>Custo</th><td>Espera e risco de deadlock</td><td>Retentativa quando falha</td></tr>
+          <tr><th>Escala</th><td>Transações curtas</td><td>Funciona até entre requisições (versão vai e volta no DTO)</td></tr>
+          <tr><th>No JPA</th><td><code>PESSIMISTIC_WRITE</code></td><td><code>@Version</code></td></tr>
+        </tbody>
+      </table></div>
+      <h3>Deadlock</h3>
+      <p>T1 trava a conta 101 e quer a 202; T2 trava a 202 e quer a 101. Ninguém anda. O banco detecta o ciclo e aborta uma delas. A prevenção clássica é <strong>travar sempre na mesma ordem</strong> (ex.: menor id primeiro) e manter transações curtas.</p>
+      <figure class="diagram"><div class="scroll">
+        <svg viewBox="0 0 480 200" style="min-width:440px" role="img" aria-label="Ciclo de espera entre duas transações">
+          <defs><marker id="a05-5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--coral)"/></marker></defs>
+          <rect x="20" y="20" width="150" height="50" rx="10" class="s-box"/><text x="95" y="51" text-anchor="middle" class="s-tb">T1</text>
+          <rect x="310" y="20" width="150" height="50" rx="10" class="s-box"/><text x="385" y="51" text-anchor="middle" class="s-tb">T2</text>
+          <rect x="20" y="130" width="150" height="50" rx="10" class="s-mist"/><text x="95" y="161" text-anchor="middle" class="s-t">conta 101</text>
+          <rect x="310" y="130" width="150" height="50" rx="10" class="s-mist"/><text x="385" y="161" text-anchor="middle" class="s-t">conta 202</text>
+          <path d="M95 128V72" class="s-line"/><text x="104" y="104" class="s-tm">trava</text>
+          <path d="M385 128V72" class="s-line"/><text x="394" y="104" class="s-tm">trava</text>
+          <path d="M172 52L306 145" class="s-rline" marker-end="url(#a05-5)"/>
+          <path d="M308 52L174 145" class="s-rline" marker-end="url(#a05-5)"/>
+          <text x="240" y="196" text-anchor="middle" class="s-tc">cada uma espera a outra</text>
+        </svg>
+      </div></figure>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec" id="jpa"><div class="in">
+  <h2>Do Java ao banco: JPA, conexões e migrations também caem na prova</h2>
+  <h3>O problema N+1</h3>
+  <p>Você busca 50 contas e, num laço, acessa <code>conta.getTransacoes()</code>. Com relacionamento LAZY, o Hibernate dispara uma query por conta: 1 + 50 idas ao banco. Em produção, com latência de rede, isso vira segundos.</p>
+  <div class="flow">
+    <div class="node bad"><b>N+1</b><small>1 query para as contas + 50 queries para as transações = 51 idas ao banco.</small></div>
+    <div class="arr"><span>→</span><small>corrige com</small></div>
+    <div class="node hot"><b>JOIN FETCH ou @EntityGraph</b><small>1 query com JOIN traz contas e transações juntas.</small></div>
+    <div class="arr"><span>→</span><small>ou</small></div>
+    <div class="node"><b>Batch fetch</b><small><code>@BatchSize</code> ou <code>hibernate.default_batch_fetch_size</code>: 1 + poucas queries com <code>IN (...)</code>.</small></div>
+  </div>
+  <div class="code"><div class="code-h"><span>Java · Spring Data JPA</span><button type="button">Copiar</button></div><pre><code class="language-java">public interface ContaRepository extends JpaRepository&lt;Conta, Long&gt; {
+
+    // Uma query só: contas do cliente já com as transações carregadas
+    @Query("select distinct c from Conta c left join fetch c.transacoes where c.cliente.id = :idCliente")
+    List&lt;Conta&gt; buscarComTransacoes(@Param("idCliente") Long idCliente);
+
+    // Alternativa declarativa
+    @EntityGraph(attributePaths = "transacoes")
+    List&lt;Conta&gt; findByClienteId(Long idCliente);
+}</code></pre></div>
+  <p>Para listas grandes, prefira projeções (DTO ou interface) com só as colunas da tela. Carregar entidade inteira para mostrar três campos desperdiça memória e conexão.</p>
+
+  <h3>Paginação: OFFSET x keyset</h3>
+  <div class="split">
+    <div>
+      <p><strong>OFFSET</strong> (<code>LIMIT 20 OFFSET 100000</code>) obriga o banco a ler e descartar 100 mil linhas. Fica mais lento a cada página e pode pular ou repetir itens se chegar transação nova enquanto o usuário rola.</p>
+      <p><strong>Keyset</strong> (ou <em>seek</em>) usa o último item visto como ponto de partida: <code>WHERE (data_hora, id) &lt; (:ultimaData, :ultimoId)</code>. Com índice na mesma ordem, toda página custa o mesmo. É o padrão para extrato com rolagem infinita.</p>
+    </div>
+    <div class="box analogy"><span class="tag">Analogia</span><p>OFFSET é ler um livro sempre do começo e contar páginas até a 500. Keyset é usar marcador: você abre direto onde parou.</p></div>
+  </div>
+
+  <h3>Pool de conexões</h3>
+  <p>Abrir conexão com o banco é caro, então a aplicação mantém um pool. O Spring Boot usa HikariCP por padrão, com 10 conexões máximas por instância se você não configurar. Cada transação segura uma conexão do início ao fim. Se o método <code>@Transactional</code> faz uma chamada HTTP lenta no meio, a conexão fica presa esperando e o pool esgota: as próximas requisições ficam na fila até dar timeout.</p>
+  <p>Lembre também do limite do lado do banco: 20 pods com pool de 10 são 200 conexões abertas no RDS.</p>
+
+  <h3>Migrations versionadas</h3>
+  <p>Flyway e Liquibase aplicam scripts de esquema em ordem e registram o que já rodou numa tabela de controle. No Flyway, arquivos como <code>V1__cria_contas.sql</code>, <code>V2__indice_transacoes.sql</code>. Regra de ouro: script aplicado não se edita; corrige-se com um novo. Mudanças em tabela grande pedem cuidado: no PostgreSQL, <code>CREATE INDEX CONCURRENTLY</code> evita bloquear escritas.</p>
+</div></section>
+
+<section class="sec" id="nosql"><div class="in">
+  <h2>NoSQL: modele pelo padrão de acesso, não pelas entidades</h2>
+  <p class="kicker">NoSQL é uma família. O que une os tipos é abrir mão de parte do modelo relacional (JOINs, esquema rígido, às vezes consistência forte) em troca de escala horizontal, latência previsível ou flexibilidade.</p>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Tipo</th><th>Exemplos</th><th>Como guarda</th><th>Uso num banco</th></tr></thead>
+    <tbody>
+      <tr><th>Chave-valor</th><td>Redis, DynamoDB</td><td>Chave → valor. Busca só pela chave.</td><td>Cache de saldo e limites, sessão, chave de idempotência, rate limit.</td></tr>
+      <tr><th>Documento</th><td>MongoDB, DocumentDB</td><td>Documentos JSON/BSON com estrutura flexível.</td><td>Cadastro e onboarding com campos variáveis, catálogo de produtos financeiros.</td></tr>
+      <tr><th>Colunar larga</th><td>Cassandra, Bigtable</td><td>Linhas por partição com muitas colunas, escrita massiva.</td><td>Séries temporais, eventos de cartão, telemetria.</td></tr>
+      <tr><th>Grafo</th><td>Neo4j, Neptune</td><td>Nós e arestas.</td><td>Antifraude: contas ligadas pelo mesmo aparelho, laranjas em cadeia.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>DynamoDB, o NoSQL que mais aparece em vaga AWS</h3>
+  <dl class="terms">
+    <dt>Partition key (PK)</dt><dd>Decide em qual partição física o item mora (por hash). Toda <code>Query</code> exige igualdade na PK.</dd>
+    <dt>Sort key (SK)</dt><dd>Ordena os itens dentro da mesma PK e permite faixas e prefixos (<code>begins_with</code>, <code>between</code>). PK + SK formam a chave primária composta.</dd>
+    <dt>Query x Scan</dt><dd><code>Query</code> vai direto numa partição. <code>Scan</code> lê a tabela inteira e cobra por tudo que leu: em produção, quase sempre é sinal de modelagem errada.</dd>
+    <dt>GSI</dt><dd>Índice secundário global: outra PK e SK sobre os mesmos dados, criado a qualquer momento. Leituras em GSI são sempre eventualmente consistentes.</dd>
+    <dt>LSI</dt><dd>Índice secundário local: mesma PK, outra SK. Só pode ser criado junto com a tabela e permite leitura fortemente consistente. Com LSI, cada coleção de itens da mesma PK fica limitada a 10 GB.</dd>
+    <dt>Consistência</dt><dd>Leitura eventualmente consistente é o padrão e custa metade. Com <code>ConsistentRead=true</code>, a leitura na tabela reflete toda escrita confirmada antes.</dd>
+    <dt>Hot partition</dt><dd>Uma PK muito acessada concentra tráfego e é limitada (por partição: até 3.000 unidades de leitura e 1.000 de escrita por segundo). Ex.: PK = "PIX" para todos os PIX do dia. Use PKs de alta cardinalidade ou sharding com sufixo.</dd>
+    <dt>Transações</dt><dd><code>TransactWriteItems</code> agrupa até 100 ações tudo-ou-nada, com no máximo 4 MB no total. Cada item tem no máximo 400 KB.</dd>
+  </dl>
+
+  <h3>Single-table design: o extrato numa tabela só</h3>
+  <p>Em vez de uma tabela por entidade, coloca-se várias entidades na mesma tabela, com chaves montadas para que cada tela seja uma única <code>Query</code>. Exemplo de layout (ilustrativo):</p>
+  <div class="tbl"><table>
+    <thead><tr><th>PK</th><th>SK</th><th>Atributos</th></tr></thead>
+    <tbody>
+      <tr><td><code>CLIENTE#77</code></td><td><code>PERFIL</code></td><td>nome, cpf, segmento</td></tr>
+      <tr><td><code>CLIENTE#77</code></td><td><code>CONTA#101</code></td><td>agência, tipo, aberta_em</td></tr>
+      <tr><td><code>CONTA#101</code></td><td><code>TX#2026-12-05T10:31:07Z#a1f3</code></td><td>tipo=PIX_RECEBIDO, valor=150.00, origem</td></tr>
+      <tr><td><code>CONTA#101</code></td><td><code>TX#2026-12-05T11:02:44Z#b7c1</code></td><td>tipo=TRANSFERENCIA, valor=-200.00, destino</td></tr>
+    </tbody>
+  </table></div>
+  <p>"Últimas 20 transações da conta 101" vira <code>Query PK = CONTA#101 AND begins_with(SK, "TX#")</code>, ordem decrescente, limite 20. "Contas do cliente 77" vira <code>PK = CLIENTE#77 AND begins_with(SK, "CONTA#")</code>. Single-table tem custo: o esquema fica menos legível e mudar padrões de acesso depois é trabalhoso. Muitos times usam uma tabela por agregado; o essencial é desenhar as chaves a partir das consultas.</p>
+
+  <h3>MongoDB em uma linha de raciocínio</h3>
+  <p>Documento embutido quando os dados são lidos juntos e pertencem ao mesmo dono (endereços dentro do cliente); referência quando crescem sem limite ou são compartilhados (transações referenciam a conta, não ficam dentro dela). O MongoDB suporta transações ACID com vários documentos, mas se você precisa delas o tempo todo, talvez o modelo devesse ser relacional.</p>
+
+  <h3>Redis e o padrão cache-aside</h3>
+  <div class="flow">
+    <div class="node"><b>1. App pede</b><small><code>GET limite:conta:101</code></small></div>
+    <div class="arr"><span>→</span><small>achou</small></div>
+    <div class="node hot"><b>Cache hit</b><small>Responde em menos de 1 ms.</small></div>
+    <div class="arr"><span>→</span><small>não achou</small></div>
+    <div class="node"><b>2. Lê no banco</b><small>PostgreSQL devolve o limite.</small></div>
+    <div class="arr"><span>→</span></div>
+    <div class="node"><b>3. Grava no cache</b><small><code>SET ... EX 60</code>: expira em 60 s.</small></div>
+  </div>
+  <p>Na escrita, a aplicação atualiza o banco e <strong>apaga</strong> a chave do cache; a próxima leitura repopula. Apagar é mais seguro que atualizar o cache, que pode gerar corrida entre duas escritas. O TTL limita quanto tempo um dado velho pode viver. Para evitar <em>cache stampede</em> (mil requisições indo ao banco quando uma chave popular expira), usa-se lock de repopulação ou TTL com variação aleatória. No Spring: <code>@Cacheable</code> e <code>@CacheEvict</code> com Spring Data Redis.</p>
+  <div class="box warn"><span class="tag">Armadilha</span><p>Cache não decide dinheiro. Mostrar saldo do cache na tela inicial é aceitável; aprovar um débito com saldo do cache não é. A decisão final sempre consulta a fonte da verdade, dentro da transação.</p></div>
+
+  <h3>CAP, PACELC e BASE</h3>
+  <dl class="terms">
+    <dt>CAP</dt><dd>Num sistema distribuído, durante uma partição de rede (P) você escolhe entre consistência (C: todos veem o mesmo dado ou recebem erro) e disponibilidade (A: todos recebem resposta, talvez desatualizada).</dd>
+    <dt>PACELC</dt><dd>Completa o CAP: se há Partição, A ou C; Else (sem falha), Latência ou Consistência. Mesmo sem falha, consistência forte custa latência, porque exige coordenar réplicas.</dd>
+    <dt>BASE</dt><dd><em>Basically Available, Soft state, Eventually consistent</em>. A filosofia de muitos NoSQL, em oposição ao ACID: aceitar que réplicas convirjam depois.</dd>
+  </dl>
+  <div class="box analogy"><span class="tag">Analogia</span><p>Duas agências sem comunicação por uma hora. Escolher C é fechar o caixa até a rede voltar. Escolher A é atender e conciliar depois, aceitando o risco de dois saques do mesmo saldo. Para o saldo, banco escolhe C. Para curtidas num post, A.</p></div>
+</div></section>
+
+<section class="sec" id="escolha"><div class="in">
+  <h2>SQL ou NoSQL: a resposta pleno é "depende do acesso, e pode ser os dois"</h2>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Critério</th><th>Relacional (PostgreSQL, Aurora)</th><th>NoSQL (DynamoDB, Mongo, Redis)</th></tr></thead>
+    <tbody>
+      <tr><th>Consistência</th><td>ACID forte, transações entre várias tabelas</td><td>Variável; transações existem, com limites</td></tr>
+      <tr><th>Consultas</th><td>Livres: JOIN, agregação, consultas que você nem previu</td><td>Rápidas para os acessos desenhados; consulta nova pode exigir novo índice ou cópia dos dados</td></tr>
+      <tr><th>Escala</th><td>Vertical e réplicas de leitura; sharding é trabalhoso</td><td>Horizontal por partição, quase sem teto</td></tr>
+      <tr><th>Esquema</th><td>Rígido e migrado</td><td>Flexível, validado na aplicação</td></tr>
+      <tr><th>No banco</th><td>Saldo, ledger, contratos, conciliação</td><td>Extrato de alto volume, sessões, idempotência, cache, eventos</td></tr>
+    </tbody>
+  </table></div>
+  <p>Usar vários bancos, cada um para o que faz melhor, chama-se <strong>persistência poliglota</strong>. O preço é manter os dados sincronizados, normalmente por eventos (veja o módulo de filas e o padrão outbox).</p>
+</div></section>
+
+<section class="sec tint" id="exemplos"><div class="in">
+  <h2>Exemplos práticos</h2>
+
+  <div class="example">
+    <h3>Exemplo 1: esquema de contas que se defende sozinho</h3>
+    <p>Modelar clientes, contas e transações com integridade referencial e regras no próprio banco.</p>
+    <ol class="steps">
+      <li><h4>Tabela pai</h4><p>Chave substituta como PK e a chave natural (CPF) protegida por UNIQUE.</p>
+        <div class="code"><div class="code-h"><span>SQL · PostgreSQL</span><button type="button">Copiar</button></div><pre><code class="language-sql">CREATE TABLE clientes (
+    id_cliente BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    nome       VARCHAR(100) NOT NULL,
+    cpf        CHAR(11)     NOT NULL UNIQUE,
+    email      VARCHAR(150) NOT NULL UNIQUE
+);</code></pre></div></li>
+      <li><h4>Tabela filha com FK, CHECK e versão</h4><p>Dinheiro em <code>NUMERIC(19,2)</code>. A coluna <code>versao</code> serve ao lock otimista do JPA.</p>
+        <div class="code"><div class="code-h"><span>SQL</span><button type="button">Copiar</button></div><pre><code class="language-sql">CREATE TABLE contas (
+    id_conta   BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    id_cliente BIGINT NOT NULL REFERENCES clientes(id_cliente) ON DELETE RESTRICT,
+    saldo      NUMERIC(19,2) NOT NULL DEFAULT 0 CHECK (saldo &gt;= 0),
+    versao     BIGINT NOT NULL DEFAULT 0
+);
+CREATE INDEX idx_contas_cliente ON contas (id_cliente);   -- índice na FK
+
+CREATE TABLE transacoes (
+    id_transacao     BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    id_conta         BIGINT NOT NULL REFERENCES contas(id_conta),
+    tipo             VARCHAR(30) NOT NULL,
+    valor            NUMERIC(19,2) NOT NULL,
+    id_transferencia UUID,                      -- liga débito e crédito
+    data_hora        TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+-- serve ao extrato: filtra por conta e já entrega ordenado
+CREATE INDEX idx_tx_extrato ON transacoes (id_conta, data_hora DESC, id_transacao DESC);</code></pre></div></li>
+      <li><h4>Teste a integridade</h4><p>Um INSERT com conta inexistente é rejeitado pelo banco, assim como um UPDATE que deixaria saldo negativo.</p>
+        <div class="code"><div class="code-h"><span>SQL</span><button type="button">Copiar</button></div><pre><code class="language-sql">INSERT INTO transacoes (id_conta, tipo, valor) VALUES (999999, 'PIX_RECEBIDO', 10.00);
+-- ERRO: viola a FK (conta 999999 não existe)
+
+UPDATE contas SET saldo = saldo - 1000000 WHERE id_conta = 101;
+-- ERRO: viola o CHECK (saldo &gt;= 0)</code></pre></div></li>
+    </ol>
+  </div>
+
+  <div class="example">
+    <h3>Exemplo 2: transferência segura sob concorrência</h3>
+    <p>A versão do material de apoio (BEGIN, dois UPDATE, COMMIT) é atômica, mas ainda falta proteger contra saldo insuficiente, deadlock e dupla execução.</p>
+    <ol class="steps">
+      <li><h4>Trave as contas sempre na mesma ordem</h4><p>Menor id primeiro. Duas transferências cruzadas (101→202 e 202→101) nunca formam ciclo.</p>
+        <div class="code"><div class="code-h"><span>SQL</span><button type="button">Copiar</button></div><pre><code class="language-sql">BEGIN;
+SELECT saldo FROM contas WHERE id_conta = 101 FOR UPDATE;   -- menor id
+SELECT saldo FROM contas WHERE id_conta = 202 FOR UPDATE;   -- maior id</code></pre></div></li>
+      <li><h4>Débito condicional, crédito e lançamentos</h4><p>Se o débito afetar 0 linhas, o saldo era insuficiente: ROLLBACK. Os dois lançamentos compartilham o mesmo <code>id_transferencia</code>, como num livro-razão de partidas dobradas.</p>
+        <div class="code"><div class="code-h"><span>SQL</span><button type="button">Copiar</button></div><pre><code class="language-sql">UPDATE contas SET saldo = saldo - 200.00
+WHERE id_conta = 101 AND saldo &gt;= 200.00;     -- 0 linhas? ROLLBACK
+
+UPDATE contas SET saldo = saldo + 200.00 WHERE id_conta = 202;
+
+INSERT INTO transacoes (id_conta, tipo, valor, id_transferencia) VALUES
+  (101, 'TRANSFERENCIA_ENVIADA',  -200.00, '6f1c2a90-3b1e-4c55-9d7e-2a4b8f0c1d23'),
+  (202, 'TRANSFERENCIA_RECEBIDA',  200.00, '6f1c2a90-3b1e-4c55-9d7e-2a4b8f0c1d23');
+COMMIT;</code></pre></div></li>
+      <li><h4>O mesmo fluxo no Spring</h4><p>O <code>@Transactional</code> abre a transação; qualquer exceção não verificada faz rollback.</p>
+        <div class="code"><div class="code-h"><span>Java · serviço e repositório</span><button type="button">Copiar</button></div><pre><code class="language-java">@Transactional
+public void transferir(long origem, long destino, BigDecimal valor) {
+    // trava na mesma ordem em qualquer direção da transferência
+    contaRepo.travar(Math.min(origem, destino));
+    contaRepo.travar(Math.max(origem, destino));
+
+    if (contaRepo.debitar(origem, valor) == 0) {
+        throw new SaldoInsuficienteException(origem);   // dispara rollback
+    }
+    contaRepo.creditar(destino, valor);
+    lancamentos.registrarTransferencia(origem, destino, valor);
+}
+
+// no ContaRepository
+@Lock(LockModeType.PESSIMISTIC_WRITE)                    // vira SELECT ... FOR UPDATE
+@Query("select c from Conta c where c.id = :id")
+Optional&lt;Conta&gt; travar(@Param("id") long id);
+
+@Modifying
+@Query("update Conta c set c.saldo = c.saldo - :valor where c.id = :id and c.saldo &gt;= :valor")
+int debitar(@Param("id") long id, @Param("valor") BigDecimal valor);</code></pre></div></li>
+      <li><h4>Proteja contra repetição</h4><p>O app pode reenviar a mesma requisição se a rede cair. Uma tabela <code>idempotencia(chave UNIQUE, resultado)</code> gravada na mesma transação faz a segunda tentativa bater no UNIQUE e devolver o resultado da primeira, em vez de transferir de novo.</p></li>
+    </ol>
+  </div>
+
+  <div class="example">
+    <h3>Exemplo 3: extrato rápido com keyset e EXPLAIN ANALYZE</h3>
+    <p>Diagnosticar e corrigir um extrato que ficou lento com o crescimento da tabela.</p>
+    <ol class="steps">
+      <li><h4>Meça antes de mexer</h4><p>Rode o plano real da consulta lenta.</p>
+        <div class="code"><div class="code-h"><span>SQL</span><button type="button">Copiar</button></div><pre><code class="language-sql">EXPLAIN ANALYZE
+SELECT id_transacao, data_hora, valor
+FROM transacoes
+WHERE id_conta = 101
+ORDER BY data_hora DESC
+LIMIT 20 OFFSET 5000;</code></pre></div>
+        <p>Sem o índice do exemplo 1, o plano mostra <code>Seq Scan</code> em milhões de linhas e um <code>Sort</code> caro. Com OFFSET 5000, mesmo com índice, o banco ainda percorre 5.020 entradas para devolver 20.</p></li>
+      <li><h4>Troque OFFSET por keyset</h4><p>A aplicação devolve ao app o "cursor" do último item (data e id). A próxima página parte dele.</p>
+        <div class="code"><div class="code-h"><span>SQL · próxima página</span><button type="button">Copiar</button></div><pre><code class="language-sql">SELECT id_transacao, data_hora, valor
+FROM transacoes
+WHERE id_conta = 101
+  AND (data_hora, id_transacao) &lt; ('2026-12-05 10:31:07-03', 88412)
+ORDER BY data_hora DESC, id_transacao DESC
+LIMIT 20;</code></pre></div></li>
+      <li><h4>Confirme o plano novo</h4><p>Agora o esperado é <code>Index Scan</code> em <code>idx_tx_extrato</code>, lendo só 20 entradas, sem nó de Sort. O tempo deixa de depender de qual página o cliente está.</p></li>
+    </ol>
+  </div>
+
+  <div class="example">
+    <h3>Exemplo 4: o mesmo extrato no DynamoDB</h3>
+    <p>Quando o histórico vai para DynamoDB, a consulta vira uma <code>Query</code> na partição da conta.</p>
+    <ol class="steps">
+      <li><h4>Chaves pensadas para a tela</h4><p>PK = <code>CONTA#101</code>; SK = <code>TX#&lt;data ISO&gt;#&lt;id&gt;</code>. Datas em ISO 8601 ordenam corretamente como texto.</p></li>
+      <li><h4>Consulta com AWS SDK for Java 2.x</h4>
+        <div class="code"><div class="code-h"><span>Java</span><button type="button">Copiar</button></div><pre><code class="language-java">QueryRequest req = QueryRequest.builder()
+    .tableName("banco")
+    .keyConditionExpression("PK = :pk AND begins_with(SK, :sk)")
+    .expressionAttributeValues(Map.of(
+        ":pk", AttributeValue.fromS("CONTA#101"),
+        ":sk", AttributeValue.fromS("TX#")))
+    .scanIndexForward(false)   // mais recentes primeiro
+    .limit(20)
+    .build();
+
+QueryResponse resp = dynamo.query(req);
+// resp.lastEvaluatedKey() é o cursor da próxima página (keyset nativo)</code></pre></div></li>
+      <li><h4>Cuidado com a consistência</h4><p>Logo depois de gravar um PIX, uma leitura eventualmente consistente pode não mostrá-lo. Para a tela de comprovante, use <code>consistentRead(true)</code> na tabela base; um GSI não oferece essa opção.</p></li>
+    </ol>
+  </div>
+</div></section>
+
+<section class="sec" id="armadilhas"><div class="in">
+  <h2>Armadilhas que derrubam produção</h2>
+  <div class="box warn"><span class="tag">Dinheiro em double</span><p><code>0.1 + 0.2</code> em ponto flutuante dá <code>0.30000000000000004</code>. Use <code>NUMERIC</code> no banco e <code>BigDecimal</code> no Java, criado a partir de String (<code>new BigDecimal("0.10")</code>), e compare com <code>compareTo</code>, não <code>equals</code> (que considera a escala: 2.0 e 2.00 são diferentes para ele).</p></div>
+  <div class="box warn"><span class="tag">Ler, calcular no Java e gravar</span><p>É a receita do lost update. Faça a conta no SQL, use lock ou use <code>@Version</code>.</p></div>
+  <div class="box warn"><span class="tag">Chamada externa dentro da transação</span><p>Chamar antifraude ou enviar e-mail dentro do <code>@Transactional</code> segura conexão e locks durante a latência do outro serviço. E se a transação fizer rollback depois do e-mail enviado? Grave um evento (outbox) e processe fora.</p></div>
+  <div class="box warn"><span class="tag">FK sem índice e índice em tudo</span><p>FK sem índice deixa JOINs lentos e deletes na tabela pai pesados. No outro extremo, dez índices numa tabela de alta escrita derrubam o throughput de INSERT. Indexe pelas consultas reais e remova os que não são usados.</p></div>
+  <div class="box warn"><span class="tag">Scan no DynamoDB</span><p>Um <code>Scan</code> com <code>FilterExpression</code> ainda lê e cobra a tabela inteira; o filtro só é aplicado depois. Se você precisa filtrar por um atributo com frequência, ele merece uma chave ou um GSI.</p></div>
+  <div class="box warn"><span class="tag">Migration que trava a tabela</span><p>Adicionar coluna com default calculado, criar índice sem CONCURRENTLY ou alterar tipo de coluna numa tabela de 500 milhões de linhas pode bloquear escritas por minutos. Teste em cópia com volume real e planeje em etapas.</p></div>
+</div></section>
+
+<section class="sec" id="checklist"><div class="in">
+  <h2>O que dominar antes da entrevista</h2>
+  <ul class="check">
+    <li>Criar tabelas com PK, FK, UNIQUE, NOT NULL e CHECK sem consultar.</li>
+    <li>Explicar 1FN, 2FN, 3FN com um exemplo e quando desnormalizar.</li>
+    <li>Escrever INNER e LEFT JOIN, GROUP BY com HAVING e uma CTE.</li>
+    <li>Calcular saldo acumulado com <code>SUM() OVER (PARTITION BY ... ORDER BY ...)</code>.</li>
+    <li>Ler um EXPLAIN ANALYZE e apontar Seq Scan, Index Scan e Sort.</li>
+    <li>Justificar a ordem das colunas num índice composto.</li>
+    <li>Recitar os quatro níveis de isolamento, as anomalias e o padrão do PostgreSQL e do MySQL.</li>
+    <li>Mostrar três formas de impedir lost update num saque.</li>
+    <li>Explicar deadlock e a prevenção por ordem de travamento.</li>
+    <li>Identificar e corrigir N+1 com JOIN FETCH ou @EntityGraph.</li>
+    <li>Desenhar PK e SK no DynamoDB para "últimas transações da conta".</li>
+    <li>Explicar cache-aside, TTL e por que apagar a chave na escrita.</li>
+  </ul>
+</div></section>
+
+<section class="sec tint" id="perguntas"><div class="in">
+  <h2>Perguntas para saber responder</h2>
+  <p class="kicker">Tente responder em voz alta antes de abrir. Marque "Sei responder" quando conseguir explicar sem olhar.</p>
+  <div class="qbar">
+    <div class="qmeter"><div class="track"><div class="fill"></div></div><p>0 de 16</p></div>
+    <button class="btn pri" id="q-random" type="button">Sortear uma pergunta</button>
+    <button class="btn" id="q-all" type="button">Abrir todas as respostas</button>
+    <button class="btn" id="q-reset" type="button">Zerar</button>
+  </div>
+  <div class="qlist">
+    <div class="q" id="q-05-1">
+      <details><summary><span class="lvl">Júnior</span><span>Qual a diferença entre chave primária e chave estrangeira? Como representar N:N?</span></summary>
+        <div class="a"><p>A chave primária identifica cada linha de forma única e não aceita NULL nem duplicado. A chave estrangeira é uma coluna que aponta para a PK de outra tabela e garante integridade referencial: o banco recusa uma conta ligada a um cliente inexistente. Em 1:N, a FK fica no lado N (contas.id_cliente). Em N:N, como contas conjuntas, crio uma tabela associativa <code>titularidade(id_cliente, id_conta)</code> com duas FKs e PK composta pelas duas.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-05-2">
+      <details><summary><span class="lvl">Júnior</span><span>O que é ACID? Explique cada letra usando uma transferência.</span></summary>
+        <div class="a"><p>Atomicidade: o débito na 101 e o crédito na 202 acontecem juntos ou nenhum acontece. Consistência: a transação respeita as regras do esquema, como saldo não negativo e FKs válidas. Isolamento: outra transação não vê o estado intermediário em que o dinheiro saiu de uma conta e ainda não entrou na outra, no grau definido pelo nível de isolamento. Durabilidade: depois do COMMIT, a transferência sobrevive a uma queda do servidor, porque foi gravada no log de transações.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-05-3">
+      <details><summary><span class="lvl">Júnior</span><span>Qual a diferença entre INNER JOIN e LEFT JOIN? Como achar clientes sem conta?</span></summary>
+        <div class="a"><p>INNER JOIN devolve só as linhas que têm par nos dois lados. LEFT JOIN devolve todas as linhas da tabela da esquerda e preenche com NULL as colunas da direita quando não há par. Para achar clientes sem conta: <code>SELECT c.* FROM clientes c LEFT JOIN contas ct ON ct.id_cliente = c.id_cliente WHERE ct.id_conta IS NULL</code>. Também daria com <code>NOT EXISTS</code>, que costuma expressar a intenção melhor.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-05-4">
+      <details><summary><span class="lvl">Júnior</span><span>Qual a diferença entre WHERE e HAVING?</span></summary>
+        <div class="a"><p>WHERE filtra linhas antes do agrupamento; HAVING filtra grupos depois das funções de agregação. "Contas com mais de 50 PIX em dezembro" usa WHERE para ficar só com PIX de dezembro e HAVING <code>COUNT(*) &gt; 50</code> para ficar só com as contas que passaram do número. Filtrar no WHERE sempre que possível é mais eficiente, porque reduz as linhas antes de agrupar.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-05-5">
+      <details><summary><span class="lvl">Júnior</span><span>Por que não usar float ou double para valores monetários?</span></summary>
+        <div class="a"><p>Ponto flutuante binário não representa exatamente frações decimais como 0,10; somas acumulam erro (0.1 + 0.2 = 0.30000000000000004). Em milhões de lançamentos, o centavo perdido vira diferença de conciliação. No banco uso <code>NUMERIC(19,2)</code> ou <code>DECIMAL</code>; no Java, <code>BigDecimal</code> criado a partir de String, com <code>RoundingMode</code> explícito nas divisões e comparação por <code>compareTo</code>. Outra opção é guardar centavos em <code>long</code>.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-05-6">
+      <details><summary><span class="lvl">Júnior</span><span>O que é um índice e qual o custo de criar um?</span></summary>
+        <div class="a"><p>É uma estrutura auxiliar, normalmente uma B-tree, que mantém os valores de uma ou mais colunas ordenados e aponta para as linhas. Permite achar registros em poucos passos em vez de varrer a tabela. O custo: cada INSERT, UPDATE e DELETE precisa atualizar todos os índices, que também ocupam disco e memória. Por isso indexo pelas consultas reais (filtros, JOINs, ORDER BY frequentes) e acompanho índices sem uso.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-05-7">
+      <details><summary><span class="lvl p">Pleno</span><span>Quais são os níveis de isolamento, que anomalias cada um evita e qual o padrão do PostgreSQL e do MySQL?</span></summary>
+        <div class="a"><p>Read Uncommitted permite dirty read. Read Committed impede dirty read, mas permite non-repeatable e phantom. Repeatable Read garante que a mesma linha lida duas vezes não muda; pelo padrão SQL ainda permite phantom. Serializable equivale a executar as transações uma após a outra. O PostgreSQL usa Read Committed por padrão, trata Read Uncommitted como Read Committed e seu Repeatable Read (snapshot) também impede phantom, embora permita write skew. O MySQL InnoDB usa Repeatable Read por padrão. Isolamento mais alto custa mais conflitos e retentativas, então escolho por caso.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-05-8">
+      <details><summary><span class="lvl p">Pleno</span><span>Dois saques simultâneos na mesma conta. Como garantir que o saldo nunca fique negativo?</span></summary>
+        <div class="a"><p>O risco é o lost update: as duas leem 500, cada uma calcula no Java e grava. Opções: (1) update condicional atômico, <code>UPDATE ... SET saldo = saldo - :v WHERE id = :id AND saldo &gt;= :v</code>, e conferir se afetou 1 linha; (2) lock pessimista com <code>SELECT ... FOR UPDATE</code> antes de calcular; (3) lock otimista com <code>@Version</code> e retentativa; (4) isolamento Serializable com retentativa. Para débito em conta muito disputada, prefiro o update condicional ou o pessimista; mantenho o <code>CHECK (saldo &gt;= 0)</code> como última defesa.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-05-9">
+      <details><summary><span class="lvl p">Pleno</span><span>O que é deadlock e como você evita?</span></summary>
+        <div class="a"><p>É quando duas transações esperam uma pela outra em ciclo: T1 trava a conta 101 e quer a 202, T2 trava a 202 e quer a 101. O banco detecta e aborta uma delas com erro. Evito travando recursos sempre na mesma ordem (menor id primeiro), mantendo transações curtas, sem chamadas externas no meio, e travando só o necessário. Mesmo assim, a aplicação deve tratar o erro de deadlock com uma retentativa limitada.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-05-10">
+      <details><summary><span class="lvl p">Pleno</span><span>O que é o problema N+1 no JPA e como resolver?</span></summary>
+        <div class="a"><p>Acontece quando uma query carrega N entidades e o acesso a um relacionamento lazy de cada uma dispara mais uma query, somando N+1 idas ao banco. Detecto ligando o log de SQL ou estatísticas do Hibernate em teste. Resolvo com <code>JOIN FETCH</code> na JPQL, <code>@EntityGraph</code>, batch fetching (<code>@BatchSize</code> ou <code>hibernate.default_batch_fetch_size</code>) ou projeções DTO só com as colunas necessárias. Cuidado com JOIN FETCH de coleção junto de paginação: o Hibernate pode paginar em memória.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-05-11">
+      <details><summary><span class="lvl p">Pleno</span><span>Tenho um índice (id_conta, data_hora). Ele ajuda uma consulta que filtra só por data_hora? E se eu inverter a ordem?</span></summary>
+        <div class="a"><p>Em geral não ajuda bem, por causa da regra do prefixo à esquerda: o índice está ordenado primeiro por conta, então os registros de uma data estão espalhados por todas as contas. O PostgreSQL 18 tem skip scan em B-tree, que ajuda quando a primeira coluna tem poucos valores distintos, mas não é o caso de id_conta. Invertendo para (data_hora, id_conta), o índice serviria a filtros por período, mas pioraria o extrato por conta. Escolho a ordem pela consulta mais frequente: igualdade primeiro, depois faixa e ordenação.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-05-12">
+      <details><summary><span class="lvl p">Pleno</span><span>Por que paginação com OFFSET fica lenta e qual a alternativa?</span></summary>
+        <div class="a"><p>Com OFFSET 100000, o banco precisa percorrer e descartar 100 mil linhas antes de devolver a página, então o custo cresce a cada página. Além disso, inserções durante a navegação deslocam os itens e o usuário vê repetidos ou perde alguns. A alternativa é keyset: guardar a chave do último item (data e id) e pedir <code>WHERE (data_hora, id) &lt; (:data, :id) ORDER BY data_hora DESC, id DESC LIMIT 20</code>, com índice na mesma ordem. O custo fica constante; a troca é não poder pular direto para a página 37.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-05-13">
+      <details><summary><span class="lvl p">Pleno</span><span>Uma consulta ficou lenta em produção. Como você investiga?</span></summary>
+        <div class="a"><p>Primeiro confirmo qual é a query e quanto pesa, pelo APM ou pelo <code>pg_stat_statements</code>. Depois rodo <code>EXPLAIN ANALYZE</code> com parâmetros reais e procuro Seq Scan em tabela grande, Sort caro, estimativa de linhas muito diferente do real (estatísticas velhas, resolvo com ANALYZE) e loops aninhados com milhares de iterações. Verifico se falta índice, se há função na coluna anulando o índice, conversão de tipo implícita ou OFFSET grande. Também olho locks e espera por conexão do pool, porque às vezes a query é rápida e o problema é a fila. Mudo uma coisa por vez e meço de novo.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-05-14">
+      <details><summary><span class="lvl p">Pleno</span><span>Como você modelaria no DynamoDB o extrato de uma conta? E o que é hot partition?</span></summary>
+        <div class="a"><p>Começo pelos padrões de acesso: "últimas transações da conta" e "transações da conta num período". PK = <code>CONTA#id</code>, SK = <code>TX#data ISO#id da transação</code>; uma Query com <code>begins_with</code> ou <code>between</code>, ordem decrescente e <code>Limit</code> resolve, e o <code>LastEvaluatedKey</code> pagina. Se precisar buscar por id de transação ou por outra dimensão, crio um GSI, sabendo que ele é eventualmente consistente. Hot partition é quando uma PK concentra tráfego e bate no limite por partição; evito usando chaves de alta cardinalidade e, se necessário, sharding com sufixo.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-05-15">
+      <details><summary><span class="lvl p">Pleno</span><span>Explique CAP e PACELC. Num sistema de saldo, o que você priorizaria? E quando escolheria NoSQL?</span></summary>
+        <div class="a"><p>CAP diz que, durante uma partição de rede, um sistema distribuído escolhe entre consistência e disponibilidade. PACELC acrescenta que, mesmo sem partição, há troca entre latência e consistência. Para saldo e débito priorizo consistência: prefiro recusar uma operação a permitir gasto duplo, então uso banco relacional com transações ACID. Escolho NoSQL quando o acesso é previsível por chave e o volume é muito alto, como histórico de extrato, eventos, sessões e idempotência, ou quando aceito consistência eventual, como contadores e feeds. Muitas vezes a resposta é usar os dois, sincronizados por eventos.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-05-16">
+      <details><summary><span class="lvl p">Pleno</span><span>Como funciona o cache-aside e como você mantém o cache consistente com o banco?</span></summary>
+        <div class="a"><p>Na leitura, a aplicação consulta o cache; se não encontrar, lê o banco e grava no cache com TTL. Na escrita, atualiza o banco e apaga a chave do cache, para a próxima leitura repopular com o valor novo; apagar evita corridas que acontecem ao tentar atualizar o cache. O TTL limita quanto tempo um dado desatualizado sobrevive se uma invalidação falhar. Para chaves muito acessadas, protejo contra stampede com lock de repopulação ou TTL com variação. E nunca uso o cache para decidir um débito: a decisão consulta o banco dentro da transação.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec tint" id="aulas"><div class="in">
+  <h2>Aulas de universidades para ir além</h2>
+  <p class="kicker">Material aberto de cursos universitários: notas de aula, slides e listas de exercícios. Os links levam ao site de cada instituição; nada aqui é cópia do conteúdo.</p>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Material</th><th>Instituição</th><th>Formato</th><th>O que estudar ali</th></tr></thead>
+    <tbody>
+      <tr><td><a href="https://15445.courses.cs.cmu.edu/fall2024/">15-445/645 Intro to Database Systems</a></td><td>Carnegie Mellon University</td><td>Curso com vídeos e notas · 2024</td><td>Referência em como um banco funciona por dentro: armazenamento, índices B+tree, execução de consultas, controle de concorrência e recuperação. Aprofunda índices e isolamento do módulo.</td></tr>
+    </tbody>
+  </table></div>
+</div></section>
+
+<section class="sec" id="fontes"><div class="in">
+  <h2>Fontes para aprofundar</h2>
+  <ol class="src">
+    <li><a href="https://www.postgresql.org/docs/current/transaction-iso.html">Transaction Isolation</a> <span>Documentação oficial do PostgreSQL: níveis, anomalias e comportamento real de cada nível</span></li>
+    <li><a href="https://www.postgresql.org/docs/current/explicit-locking.html">Explicit Locking</a> <span>PostgreSQL: locks de linha, FOR UPDATE e deadlocks</span></li>
+    <li><a href="https://www.postgresql.org/docs/current/using-explain.html">Using EXPLAIN</a> <span>PostgreSQL: como ler planos de execução</span></li>
+    <li><a href="https://www.postgresql.org/docs/current/indexes-multicolumn.html">Multicolumn Indexes</a> <span>PostgreSQL: índices compostos e ordem das colunas</span></li>
+    <li><a href="https://dev.mysql.com/doc/refman/8.4/en/innodb-transaction-isolation-levels.html">InnoDB Transaction Isolation Levels</a> <span>MySQL Reference Manual: Repeatable Read como padrão, gap locks</span></li>
+    <li><a href="https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/HowItWorks.ReadConsistency.html">DynamoDB read consistency</a> <span>AWS: leitura eventual x forte, GSI sempre eventual</span></li>
+    <li><a href="https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/bp-partition-key-design.html">Best practices for partition keys</a> <span>AWS: distribuição de carga e hot partitions</span></li>
+    <li><a href="https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/transaction-apis.html">DynamoDB Transactions: how it works</a> <span>AWS: TransactWriteItems, limites de 100 ações e 4 MB</span></li>
+    <li><a href="https://aws.amazon.com/blogs/database/single-table-vs-multi-table-design-in-amazon-dynamodb/">Single-table vs. multi-table design in Amazon DynamoDB</a> <span>AWS Database Blog, por Alex DeBrie: prós e contras do single-table</span></li>
+    <li><a href="https://redis.io/docs/latest/develop/use-cases/cache-aside/">Redis cache-aside</a> <span>Redis: leitura com TTL, invalidação na escrita, proteção contra stampede</span></li>
+  </ol>
+</div></section>
+</main>
+
+<nav class="pager" data-current="05"></nav>
+<footer class="foot">Trilha Backend Java · material de estudo. Confira versões e detalhes nas fontes oficiais.</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="trilha.js"></script>
+</body>
+</html>

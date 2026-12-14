@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Docker e Kubernetes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="trilha.css">
+</head>
+<body data-mod="15">
+
+<header class="hero">
+  <nav class="line" data-current="15"><a href="index.html">← Trilha</a></nav>
+  <div class="in">
+    <h1>Docker e Kubernetes: empacotar uma vez, rodar em qualquer lugar</h1>
+    <p class="lede">O serviço de transferências que você escreve em Spring Boot vira uma imagem Docker, e essa imagem roda em dezenas de cópias num cluster Kubernetes (ou no ECS) que se cura sozinho. Entender containers é o que separa "funciona na minha máquina" de "funciona em produção às 3 da manhã".</p>
+    <div class="facts">
+      <div><b>~10 h</b><span>de estudo estimado</span></div>
+      <div><b>16</b><span>perguntas de entrevista</span></div>
+      <div><b>Júnior → Pleno</b><span>do Dockerfile ao cluster</span></div>
+    </div>
+    <figure class="pic">
+      <figure class="diagram"><div class="scroll">
+        <svg viewBox="0 0 960 310" role="img" aria-label="Kubernetes: o pedido do cliente passa pelo Gateway, depois pelo Service, que distribui entre três Pods mantidos por um ReplicaSet de um Deployment; o control plane garante o estado desejado">
+          <defs>
+            <marker id="a15-1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="s-arrow"/></marker>
+            <marker id="a15-2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="s-garrow"/></marker>
+          </defs>
+          <rect x="20" y="30" width="440" height="72" rx="12" class="s-box s-dash"/>
+          <text x="40" y="60" class="s-tb">Control plane</text>
+          <text x="40" y="84" class="s-tm">API server · etcd · scheduler · controllers</text>
+          <path d="M460 66H487" class="s-line s-dash" marker-end="url(#a15-1)"/>
+          <rect x="20" y="132" width="120" height="60" rx="12" class="s-mist"/>
+          <text x="80" y="158" text-anchor="middle" class="s-tb">Cliente</text>
+          <text x="80" y="178" text-anchor="middle" class="s-tm">app do banco</text>
+          <path d="M140 162H167" class="s-line" marker-end="url(#a15-1)"/>
+          <rect x="170" y="132" width="140" height="60" rx="12" class="s-box"/>
+          <text x="240" y="158" text-anchor="middle" class="s-tb">Gateway</text>
+          <text x="240" y="178" text-anchor="middle" class="s-tm">rota HTTP de fora</text>
+          <path d="M310 162H337" class="s-line" marker-end="url(#a15-1)"/>
+          <rect x="340" y="132" width="120" height="60" rx="12" class="s-box"/>
+          <text x="400" y="158" text-anchor="middle" class="s-tb">Service</text>
+          <text x="400" y="178" text-anchor="middle" class="s-tm">IP estável</text>
+          <text x="20" y="250" class="s-tm">Pod caiu? O ReplicaSet cria outro.</text>
+          <text x="20" y="274" class="s-tm">Pod não está pronto? Sai do balanceamento.</text>
+          <rect x="490" y="20" width="450" height="280" rx="16" class="s-mist"/>
+          <text x="510" y="46" class="s-tb">Deployment transferencias · replicas: 3</text>
+          <rect x="510" y="60" width="410" height="228" rx="12" class="s-box s-dash"/>
+          <text x="530" y="84" class="s-tm">ReplicaSet da versão atual</text>
+          <path d="M460 162L557 125M460 162L557 190M460 162L557 255" class="s-gline" marker-end="url(#a15-2)"/>
+          <rect x="560" y="100" width="240" height="50" rx="10" class="s-hot"/>
+          <text x="576" y="122" class="s-t s-ton">Pod · container Spring Boot</text>
+          <text x="576" y="140" class="s-t s-ton">pronto, recebe tráfego</text>
+          <rect x="560" y="165" width="240" height="50" rx="10" class="s-hot"/>
+          <text x="576" y="187" class="s-t s-ton">Pod · container Spring Boot</text>
+          <text x="576" y="205" class="s-t s-ton">pronto, recebe tráfego</text>
+          <rect x="560" y="230" width="240" height="50" rx="10" class="s-hot"/>
+          <text x="576" y="252" class="s-t s-ton">Pod · container Spring Boot</text>
+          <text x="576" y="270" class="s-t s-ton">pronto, recebe tráfego</text>
+          <text x="815" y="130" class="s-tm">node-1</text>
+          <text x="815" y="195" class="s-tm">node-1</text>
+          <text x="815" y="260" class="s-tm">node-2</text>
+        </svg>
+      </div></figure>
+      <figcaption>Você declara "quero 3 cópias desta imagem"; o Kubernetes cria, distribui pelos nós, tira do ar quem não está saudável e repõe quem morre.</figcaption>
+    </figure>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Seções"><div class="in scroll">
+  <a href="#porque">Por que importa</a>
+  <a href="#conceitos">Conceitos</a>
+  <a href="#exemplos">Exemplos práticos</a>
+  <a href="#armadilhas">Armadilhas</a>
+  <a href="#checklist">Checklist</a>
+  <a href="#perguntas">Perguntas</a>
+  <a href="#aulas">Aulas de universidades</a>
+  <a href="#fontes">Fontes</a>
+</div></nav>
+
+<main>
+<section class="sec" id="porque"><div class="in">
+  <h2>Container é o formato padrão de entrega de um backend</h2>
+  <div class="split">
+    <div>
+      <p>Antes, instalar uma aplicação Java num servidor envolvia acertar versão de Java, variáveis de ambiente, certificados e bibliotecas do sistema, máquina por máquina. Um detalhe diferente e o serviço que funcionava em homologação quebrava em produção.</p>
+      <p>O container resolve isso empacotando a aplicação com tudo que ela precisa para rodar. A imagem que passou nos testes da esteira é exatamente a que roda em produção. O Kubernetes, ou o ECS na AWS, cuida de manter as cópias vivas, distribuir carga, escalar no pico do 5º dia útil e trocar versões sem derrubar o serviço.</p>
+      <p>Como backend você não precisa ser administrador de cluster, mas precisa escrever um bom Dockerfile, entender por que seu Pod está reiniciando e configurar health checks, memória e réplicas do seu serviço.</p>
+      <div class="box analogy"><span class="tag">Analogia</span><p>O container de navio padronizou o comércio: não importa se dentro tem café ou eletrônicos, todo guindaste e todo navio sabem carregar a mesma caixa. A imagem Docker é a caixa padrão do software, e o Kubernetes é o porto automatizado que decide em qual navio (nó) cada caixa vai e repõe as que caem no mar.</p></div>
+    </div>
+    <div>
+      <div class="box tip"><span class="tag">Na entrevista</span><p>Saiba explicar container versus VM, imagem versus container, camadas e cache do Dockerfile, e os objetos principais do Kubernetes (Pod, Deployment, Service). Para pleno: probes, requests e limits, memória da JVM em container, rolling update sem downtime e como investigar um Pod em CrashLoopBackOff.</p></div>
+      <div class="box note"><span class="tag">Anote no caderno</span><ul>
+        <li>Imagem é o molde imutável; container é a instância rodando.</li>
+        <li>Pod é a menor unidade do Kubernetes; Deployment gerencia Pods; Service dá endereço estável.</li>
+        <li>Readiness tira do tráfego; liveness reinicia.</li>
+        <li>Heap da JVM não é toda a memória do container.</li>
+      </ul></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec" id="conceitos"><div class="in">
+  <h2>Conceitos fundamentais</h2>
+  <p class="kicker">Primeiro Docker, que é o tijolo. Depois Kubernetes, que é o prédio.</p>
+
+  <h3>Container não é uma máquina virtual mais leve</h3>
+  <figure class="diagram"><div class="scroll">
+    <svg viewBox="0 0 960 300" role="img" aria-label="Comparação: máquinas virtuais têm um sistema operacional convidado cada uma sobre um hypervisor; containers compartilham o kernel do sistema hospedeiro">
+      <text x="20" y="30" class="s-tb">Máquinas virtuais</text>
+      <text x="20" y="52" class="s-tm">cada VM carrega um sistema operacional inteiro</text>
+      <rect x="20" y="72" width="132" height="38" rx="8" class="s-hot"/><text x="86" y="96" text-anchor="middle" class="s-t s-ton">App</text>
+      <rect x="164" y="72" width="132" height="38" rx="8" class="s-hot"/><text x="230" y="96" text-anchor="middle" class="s-t s-ton">App</text>
+      <rect x="308" y="72" width="132" height="38" rx="8" class="s-hot"/><text x="374" y="96" text-anchor="middle" class="s-t s-ton">App</text>
+      <rect x="20" y="116" width="132" height="38" rx="8" class="s-box"/><text x="86" y="140" text-anchor="middle" class="s-t">Libs</text>
+      <rect x="164" y="116" width="132" height="38" rx="8" class="s-box"/><text x="230" y="140" text-anchor="middle" class="s-t">Libs</text>
+      <rect x="308" y="116" width="132" height="38" rx="8" class="s-box"/><text x="374" y="140" text-anchor="middle" class="s-t">Libs</text>
+      <rect x="20" y="160" width="132" height="40" rx="8" class="s-warn"/><text x="86" y="185" text-anchor="middle" class="s-t">SO convidado</text>
+      <rect x="164" y="160" width="132" height="40" rx="8" class="s-warn"/><text x="230" y="185" text-anchor="middle" class="s-t">SO convidado</text>
+      <rect x="308" y="160" width="132" height="40" rx="8" class="s-warn"/><text x="374" y="185" text-anchor="middle" class="s-t">SO convidado</text>
+      <rect x="20" y="208" width="420" height="36" rx="8" class="s-mist"/><text x="230" y="231" text-anchor="middle" class="s-t">Hypervisor</text>
+      <rect x="20" y="250" width="420" height="36" rx="8" class="s-mist"/><text x="230" y="273" text-anchor="middle" class="s-t">Hardware</text>
+
+      <text x="520" y="30" class="s-tb">Containers</text>
+      <text x="520" y="52" class="s-tm">compartilham o kernel do sistema hospedeiro</text>
+      <rect x="520" y="122" width="132" height="38" rx="8" class="s-hot"/><text x="586" y="146" text-anchor="middle" class="s-t s-ton">App</text>
+      <rect x="664" y="122" width="132" height="38" rx="8" class="s-hot"/><text x="730" y="146" text-anchor="middle" class="s-t s-ton">App</text>
+      <rect x="808" y="122" width="132" height="38" rx="8" class="s-hot"/><text x="874" y="146" text-anchor="middle" class="s-t s-ton">App</text>
+      <rect x="520" y="166" width="132" height="36" rx="8" class="s-box"/><text x="586" y="189" text-anchor="middle" class="s-t">Libs</text>
+      <rect x="664" y="166" width="132" height="36" rx="8" class="s-box"/><text x="730" y="189" text-anchor="middle" class="s-t">Libs</text>
+      <rect x="808" y="166" width="132" height="36" rx="8" class="s-box"/><text x="874" y="189" text-anchor="middle" class="s-t">Libs</text>
+      <rect x="520" y="208" width="420" height="36" rx="8" class="s-mist"/><text x="730" y="231" text-anchor="middle" class="s-t">SO hospedeiro + runtime de containers</text>
+      <rect x="520" y="250" width="420" height="36" rx="8" class="s-mist"/><text x="730" y="273" text-anchor="middle" class="s-t">Hardware</text>
+    </svg>
+  </div><figcaption>Sem um sistema operacional por aplicação, containers sobem em segundos e ocupam megabytes, não gigabytes. Em troca, o isolamento é menor que o de uma VM.</figcaption></figure>
+  <dl class="terms">
+    <dt>Imagem</dt><dd>Um pacote somente leitura com o sistema de arquivos e a configuração para rodar a aplicação: JRE, seu jar, usuário, porta, comando de início. Identificada por nome:tag e por um digest (hash).</dd>
+    <dt>Container</dt><dd>Uma instância em execução de uma imagem, com uma camada gravável por cima. Isolado por recursos do kernel Linux (namespaces e cgroups). Ao ser removido, o que foi gravado nele some.</dd>
+    <dt>Registry</dt><dd>O "repositório" de imagens: Docker Hub, Amazon ECR, GitHub Container Registry. A esteira faz push; o cluster faz pull.</dd>
+    <dt>Tag x digest</dt><dd>A tag (<code>:1.4.2</code>, <code>:9f3c2ab</code>) é um apelido que pode ser movido. O digest (<code>@sha256:...</code>) identifica um conteúdo exato e nunca muda.</dd>
+  </dl>
+
+  <h3>Camadas e cache: a ordem do Dockerfile muda o tempo de build</h3>
+  <p>Cada instrução que altera arquivos cria uma camada. No próximo build, o Docker reaproveita do cache todas as camadas até a primeira que mudou; daquela em diante, refaz tudo. Por isso o que muda pouco vai em cima e o que muda muito vai embaixo.</p>
+  <div class="layers">
+    <div class="hot"><b>Classes da aplicação</b><span>Muda em todo commit. Fica por último para invalidar só esta camada.</span></div>
+    <div><b>Dependências snapshot</b><span>Mudam às vezes.</span></div>
+    <div><b>Loader do Spring Boot</b><span>Muda quando você atualiza o Spring Boot.</span></div>
+    <div><b>Dependências de terceiros</b><span>Spring, drivers, Jackson: dezenas de MB que mudam raramente. Reaproveitadas do cache.</span></div>
+    <div class="dim"><b>Imagem base com JRE</b><span>Sistema mínimo e Java. Atualizada quando sai correção de segurança.</span></div>
+  </div>
+  <p>O Spring Boot já gera o jar com um índice dessas camadas, e o modo <code>tools</code> do jar extrai cada uma para uma pasta, pronta para virar uma instrução <code>COPY</code> separada. Veja o Exemplo 1.</p>
+  <div class="box note"><span class="tag">Anote no caderno</span><ul>
+    <li>Multi-stage: um estágio para preparar, outro só com o necessário para rodar. A imagem final não leva ferramentas de build.</li>
+    <li>Use JRE, não JDK, na imagem final, e um usuário não-root.</li>
+    <li>Fixe a versão da imagem base e reconstrua com frequência para pegar correções de segurança.</li>
+    <li>Use <code>.dockerignore</code> para não mandar target/, .git e segredos para o build.</li>
+  </ul></div>
+
+  <h3>Comandos do dia a dia</h3>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Comando</th><th>O que faz</th><th>Quando usar</th></tr></thead>
+    <tbody>
+      <tr><td><code>docker build -t transferencias:dev .</code></td><td>Constrói a imagem a partir do Dockerfile</td><td>Depois de gerar o jar</td></tr>
+      <tr><td><code>docker run -d -p 8080:8080 --name app transferencias:dev</code></td><td>Cria e inicia um container em segundo plano, publicando a porta</td><td>Testar a imagem localmente</td></tr>
+      <tr><td><code>docker ps</code> / <code>docker ps -a</code></td><td>Lista containers rodando / inclusive os parados</td><td>Ver se o container morreu</td></tr>
+      <tr><td><code>docker logs -f app</code></td><td>Mostra a saída padrão do container, acompanhando</td><td>Ver o log do Spring subindo</td></tr>
+      <tr><td><code>docker exec -it app sh</code></td><td>Abre um shell dentro do container em execução</td><td>Investigar arquivos e variáveis</td></tr>
+      <tr><td><code>docker images</code> / <code>docker image prune</code></td><td>Lista imagens / remove as sem uso</td><td>Liberar disco</td></tr>
+      <tr><td><code>docker compose up -d</code> / <code>down</code></td><td>Sobe / derruba vários serviços definidos no compose.yaml</td><td>App + Postgres + Kafka locais</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>Volumes, redes e Docker Compose</h3>
+  <dl class="terms">
+    <dt>Volume</dt><dd>Armazenamento que vive fora do container. Sem volume, os dados do Postgres local somem quando o container é removido.</dd>
+    <dt>Rede</dt><dd>Containers na mesma rede se encontram pelo nome do serviço. No compose, a aplicação acessa o banco em <code>postgres:5432</code>, não em <code>localhost</code>.</dd>
+    <dt>Porta publicada</dt><dd><code>-p 8080:8080</code> liga a porta da sua máquina (esquerda) à porta do container (direita). Sem isso, só outros containers da rede enxergam o serviço.</dd>
+    <dt>Docker Compose</dt><dd>Um arquivo <code>compose.yaml</code> descreve vários serviços, redes e volumes, e sobe tudo com um comando. Ideal para desenvolvimento local e testes; não é orquestrador de produção.</dd>
+  </dl>
+  <div class="box warn"><span class="tag">Armadilha</span><p>Dentro de um container, <code>localhost</code> é o próprio container. A aplicação que tenta falar com <code>localhost:5432</code> não acha o Postgres que está em outro container: use o nome do serviço.</p></div>
+
+  <h3>A JVM dentro do container: heap não é toda a memória</h3>
+  <p>A JVM moderna detecta os limites do container (cgroups) e calcula o heap a partir deles. O detalhe que derruba gente: por padrão o heap máximo é só 25% da memória disponível. Num container de 1 GiB, a aplicação usa no máximo cerca de 256 MiB de heap e desperdiça o resto. Por outro lado, se você der 100% para o heap, o processo estoura o limite com a memória que não é heap e o kernel mata o container (OOMKilled).</p>
+  <div class="flow">
+    <div class="node hot" style="flex:3 1 0"><b>Heap · ~75%</b><small>Objetos da aplicação. Defina com <code>-XX:MaxRAMPercentage=75</code></small></div>
+    <div class="node" style="flex:1 1 0"><b>Fora do heap · ~25%</b><small>Metaspace, pilhas das threads, code cache, buffers de rede, GC</small></div>
+  </div>
+  <div class="box note"><span class="tag">Anote no caderno</span><ul>
+    <li>Prefira <code>MaxRAMPercentage</code> a um <code>-Xmx</code> fixo: acompanha o limite do container.</li>
+    <li>Ponto de partida comum: 70 a 75%. Ajuste olhando as métricas reais.</li>
+    <li>OOMKilled (exit code 137) é o kernel matando o processo; OutOfMemoryError é a JVM reclamando do heap. São problemas diferentes.</li>
+  </ul></div>
+
+  <h3>Kubernetes por dentro</h3>
+  <p>Kubernetes é declarativo: você descreve o estado desejado em YAML ("3 réplicas desta imagem, com estas probes") e controladores trabalham sem parar para que o estado real fique igual ao desejado.</p>
+  <dl class="terms">
+    <dt>Control plane</dt><dd>O cérebro: o API server recebe tudo (inclusive seu <code>kubectl</code>), o etcd guarda o estado, o scheduler escolhe em qual nó cada Pod roda e os controllers corrigem diferenças entre desejado e real. Em EKS, a AWS opera isso para você.</dd>
+    <dt>Node</dt><dd>Uma máquina que roda Pods. Tem o kubelet (agente que conversa com o control plane e sobe containers) e o runtime de containers.</dd>
+    <dt>Pod</dt><dd>A menor unidade: um ou mais containers que compartilham rede e volumes. Pods são descartáveis; ganham IP novo quando recriados.</dd>
+    <dt>ReplicaSet</dt><dd>Garante que existe o número certo de Pods idênticos. Você quase nunca cria um diretamente.</dd>
+    <dt>Deployment</dt><dd>Gerencia ReplicaSets e faz rolling update e rollback. É o objeto que você escreve para um serviço sem estado como o de transferências.</dd>
+    <dt>Service</dt><dd>Nome DNS e IP estáveis que balanceiam entre os Pods prontos, encontrados por labels. Tipos: ClusterIP (interno), NodePort e LoadBalancer.</dd>
+    <dt>Ingress e Gateway API</dt><dd>Regras de entrada HTTP de fora do cluster para Services. A comunidade recomenda o Gateway API como evolução do Ingress, e o controlador Ingress NGINX foi aposentado em março de 2026.</dd>
+    <dt>ConfigMap e Secret</dt><dd>Configuração injetada como variável de ambiente ou arquivo. Secret é para dado sensível, mas por padrão é só base64 no etcd: precisa de criptografia em repouso e controle de acesso.</dd>
+    <dt>Namespace</dt><dd>Divide o cluster em espaços (pagamentos, cartoes), com permissões e cotas próprias.</dd>
+  </dl>
+  <div class="box analogy"><span class="tag">Analogia</span><p>O Deployment é o gerente que exige "sempre 3 caixas abertas". O ReplicaSet é o supervisor que conta e chama alguém quando um caixa sai. Os Pods são os caixas, que podem ser trocados. O Service é a placa "Caixas" na entrada: o cliente não precisa saber qual caixa está aberto, só segue a placa.</p></div>
+
+  <h3>Probes: como o Kubernetes sabe se seu serviço está bem</h3>
+  <div class="flow">
+    <div class="node"><b>startupProbe</b><small>Enquanto não passa, as outras probes esperam. Protege apps lentas para subir, como a JVM aquecendo.</small></div>
+    <div class="arr"><span>→</span></div>
+    <div class="node hot"><b>readinessProbe</b><small>Falhou? O Pod sai do Service e para de receber tráfego, mas não reinicia.</small></div>
+    <div class="arr"><span>→</span></div>
+    <div class="node bad"><b>livenessProbe</b><small>Falhou várias vezes? O kubelet reinicia o container.</small></div>
+  </div>
+  <p>O Spring Boot Actuator expõe exatamente esses dois estados em <code>/actuator/health/liveness</code> e <code>/actuator/health/readiness</code>, e liga esses grupos automaticamente quando detecta que está rodando em Kubernetes.</p>
+  <div class="box warn"><span class="tag">Armadilha</span><p>Não coloque o banco de dados ou outro serviço externo na liveness. Se o banco ficar lento, todos os Pods "morrem" e reiniciam juntos, piorando a crise. Dependências externas, se for o caso, entram na readiness.</p></div>
+
+  <h3>Requests, limits e escala automática</h3>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Configuração</th><th>Para que serve</th><th>O que acontece ao passar</th></tr></thead>
+    <tbody>
+      <tr><th>requests.cpu / requests.memory</th><td>Quanto o Pod reserva. O scheduler só coloca o Pod num nó com essa sobra.</td><td>Pode usar mais se o nó tiver livre</td></tr>
+      <tr><th>limits.memory</th><td>Teto de memória do container</td><td class="n">Container morto: OOMKilled</td></tr>
+      <tr><th>limits.cpu</th><td>Teto de CPU</td><td>Não mata: o processo é estrangulado (throttling) e fica lento</td></tr>
+      <tr><th>HorizontalPodAutoscaler</th><td>Ajusta o número de réplicas por métrica, como uso médio de CPU</td><td>Cria ou remove Pods entre o mínimo e o máximo</td></tr>
+    </tbody>
+  </table></div>
+  <div class="box note"><span class="tag">Anote no caderno</span><ul>
+    <li>Sem requests, o scheduler não sabe o tamanho do Pod e o HPA por CPU não funciona bem.</li>
+    <li>Muitos times definem limite de memória igual ao request e só request de CPU, para evitar throttling. Siga o padrão da sua plataforma.</li>
+  </ul></div>
+
+  <h3>Rolling update, rollback e Helm</h3>
+  <p>Mudou a imagem no Deployment, o Kubernetes cria um ReplicaSet novo e troca Pods aos poucos, respeitando <code>maxSurge</code> (quantos Pods a mais podem existir durante a troca) e <code>maxUnavailable</code> (quantos podem ficar fora). O padrão é 25% para os dois. O ReplicaSet antigo é mantido com zero réplicas, o que permite <code>kubectl rollout undo</code> voltar em segundos.</p>
+  <p><strong>Helm</strong> é o gerenciador de pacotes do Kubernetes: um chart é um conjunto de templates YAML com valores por ambiente, instalado como uma release versionada que pode ser atualizada e revertida. O Helm 4 saiu em novembro de 2025, a primeira versão maior em seis anos.</p>
+
+  <h3>Na AWS: ECS ou EKS</h3>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Critério</th><th>Amazon ECS</th><th>Amazon EKS</th></tr></thead>
+    <tbody>
+      <tr><th>O que é</th><td>Orquestrador próprio da AWS, totalmente gerenciado</td><td>Kubernetes gerenciado pela AWS</td></tr>
+      <tr><th>Curva de aprendizado</th><td class="y">Menor: conceitos de task definition e service</td><td class="n">Maior: todo o ecossistema Kubernetes</td></tr>
+      <tr><th>Portabilidade</th><td>Específico da AWS</td><td class="y">Manifests e charts levam para outra nuvem ou on-premises</td></tr>
+      <tr><th>Computação</th><td>EC2 ou Fargate (sem gerenciar servidores)</td><td>EC2 ou Fargate (sem gerenciar servidores)</td></tr>
+      <tr><th>Quando escolher</th><td>Time pequeno, tudo na AWS, quer simplicidade</td><td>Empresa já padronizada em Kubernetes, precisa de ferramentas do ecossistema</td></tr>
+    </tbody>
+  </table></div>
+</div></section>
+
+<section class="sec tint" id="exemplos"><div class="in">
+  <h2>Exemplos práticos</h2>
+  <p class="kicker">Do Dockerfile ao Pod em produção, e o que fazer quando ele não sobe.</p>
+
+  <div class="example">
+    <h3>Exemplo 1: Dockerfile do serviço de transferências</h3>
+    <p>Objetivo: imagem pequena, com camadas que aproveitam cache, rodando sem root. O jar vem pronto da esteira (<code>./mvnw package</code>).</p>
+    <ol class="steps">
+      <li><h4>Escrever o Dockerfile multi-stage</h4><p>Segue o modelo da documentação do Spring Boot: um estágio extrai as camadas do jar, o outro só copia o resultado.</p>
+        <div class="code"><div class="code-h"><span>Dockerfile</span><button type="button">Copiar</button></div><pre><code class="language-dockerfile"># Estágio 1: extrai as camadas do jar gerado pela esteira
+FROM bellsoft/liberica-openjre-debian:25-cds AS builder
+WORKDIR /builder
+ARG JAR_FILE=target/*.jar
+COPY ${JAR_FILE} application.jar
+RUN java -Djarmode=tools -jar application.jar extract --layers --destination extracted
+
+# Estágio 2: só o necessário para rodar
+FROM bellsoft/liberica-openjre-debian:25-cds
+WORKDIR /application
+# usuário sem privilégios: se alguém invadir o app, não vira root
+RUN useradd --system --uid 10001 app
+# da camada que menos muda para a que mais muda
+COPY --from=builder /builder/extracted/dependencies/ ./
+COPY --from=builder /builder/extracted/spring-boot-loader/ ./
+COPY --from=builder /builder/extracted/snapshot-dependencies/ ./
+COPY --from=builder /builder/extracted/application/ ./
+USER app
+EXPOSE 8080
+# heap acompanha o limite de memória do container
+ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75", "-jar", "application.jar"]</code></pre></div>
+      </li>
+      <li><h4>Construir e rodar localmente</h4>
+        <div class="code"><div class="code-h"><span>bash</span><button type="button">Copiar</button></div><pre><code class="language-bash">./mvnw -B package -DskipTests
+docker build -t transferencias:dev .
+
+# limita a memória a 1 GiB, como no cluster
+docker run -d --name app -p 8080:8080 -m 1g transferencias:dev
+docker logs -f app
+curl localhost:8080/actuator/health</code></pre></div>
+      </li>
+      <li><h4>Conferir o resultado</h4><p>Altere uma classe e reconstrua: só a última camada é refeita, o build fica em segundos. Rode <code>docker exec app whoami</code> e confira que o processo não é root.</p></li>
+    </ol>
+    <div class="box tip"><span class="tag">Alternativa sem Dockerfile</span><p>O Spring Boot também gera imagens com Cloud Native Buildpacks: <code>./mvnw spring-boot:build-image</code>. Você ganha camadas e boas práticas prontas, em troca de menos controle fino.</p></div>
+  </div>
+
+  <div class="example">
+    <h3>Exemplo 2: ambiente local com app, Postgres e Kafka</h3>
+    <p>Objetivo: qualquer pessoa do time sobe o ambiente com um comando, sem instalar banco nem Kafka na máquina.</p>
+    <ol class="steps">
+      <li><h4>Descrever os serviços no compose.yaml</h4><p>O Kafka roda em modo KRaft (sem ZooKeeper) com dois listeners: um para a sua máquina, outro para os containers da rede.</p>
+        <div class="code"><div class="code-h"><span>compose.yaml</span><button type="button">Copiar</button></div><pre><code class="language-yaml">services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: transferencias
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: app          # só para desenvolvimento local
+    ports: ["5432:5432"]
+    volumes: ["pgdata:/var/lib/postgresql/data"]   # dados sobrevivem ao down
+
+  kafka:
+    image: apache/kafka-native
+    ports: ["9092:9092"]
+    environment:
+      KAFKA_LISTENERS: CONTROLLER://localhost:9091,HOST://0.0.0.0:9092,DOCKER://0.0.0.0:9093
+      KAFKA_ADVERTISED_LISTENERS: HOST://localhost:9092,DOCKER://kafka:9093
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,DOCKER:PLAINTEXT,HOST:PLAINTEXT
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9091
+      KAFKA_INTER_BROKER_LISTENER_NAME: DOCKER
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+
+  app:
+    build: .
+    ports: ["8080:8080"]
+    depends_on: [postgres, kafka]
+    environment:
+      # dentro da rede, use o nome do serviço, não localhost
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/transferencias
+      SPRING_DATASOURCE_USERNAME: app
+      SPRING_DATASOURCE_PASSWORD: app
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9093
+
+volumes:
+  pgdata:</code></pre></div>
+      </li>
+      <li><h4>Subir, acompanhar e derrubar</h4>
+        <div class="code"><div class="code-h"><span>bash</span><button type="button">Copiar</button></div><pre><code class="language-bash">docker compose up -d --build
+docker compose ps
+docker compose logs -f app
+docker compose down        # mantém o volume
+docker compose down -v     # apaga também os dados</code></pre></div>
+      </li>
+      <li><h4>Entender o depends_on</h4><p><code>depends_on</code> só garante a ordem de início, não que o Postgres já aceita conexões. Use um <code>healthcheck</code> no serviço e <code>condition: service_healthy</code>, ou deixe a aplicação tentar reconectar.</p></li>
+    </ol>
+  </div>
+
+  <div class="example">
+    <h3>Exemplo 3: publicar no Kubernetes com probes, recursos e escala</h3>
+    <p>Objetivo: 3 réplicas, troca de versão sem derrubar nenhuma requisição e escala automática no pico.</p>
+    <ol class="steps">
+      <li><h4>Escrever o Deployment</h4>
+        <div class="code"><div class="code-h"><span>deployment.yaml</span><button type="button">Copiar</button></div><pre><code class="language-yaml">apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: transferencias
+  namespace: pagamentos
+spec:
+  replicas: 3
+  selector:
+    matchLabels: { app: transferencias }
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: { maxSurge: 1, maxUnavailable: 0 }   # nunca abaixo de 3 prontos
+  template:
+    metadata:
+      labels: { app: transferencias }
+    spec:
+      containers:
+        - name: app
+          image: 123456789012.dkr.ecr.sa-east-1.amazonaws.com/transferencias:9f3c2ab
+          ports: [{ containerPort: 8080 }]
+          envFrom:
+            - configMapRef: { name: transferencias-config }
+            - secretRef: { name: transferencias-db }
+          resources:
+            requests: { cpu: "500m", memory: "1Gi" }
+            limits: { memory: "1Gi" }
+          startupProbe:                     # até 30 x 5 s = 150 s para subir
+            httpGet: { path: /actuator/health/liveness, port: 8080 }
+            periodSeconds: 5
+            failureThreshold: 30
+          readinessProbe:
+            httpGet: { path: /actuator/health/readiness, port: 8080 }
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: { path: /actuator/health/liveness, port: 8080 }
+            periodSeconds: 10
+            failureThreshold: 3</code></pre></div>
+      </li>
+      <li><h4>Expor com um Service e escalar com HPA</h4>
+        <div class="code"><div class="code-h"><span>service-hpa.yaml</span><button type="button">Copiar</button></div><pre><code class="language-yaml">apiVersion: v1
+kind: Service
+metadata: { name: transferencias, namespace: pagamentos }
+spec:
+  selector: { app: transferencias }   # encontra os Pods pelo label
+  ports: [{ port: 80, targetPort: 8080 }]
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata: { name: transferencias, namespace: pagamentos }
+spec:
+  scaleTargetRef: { apiVersion: apps/v1, kind: Deployment, name: transferencias }
+  minReplicas: 3
+  maxReplicas: 12
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target: { type: Utilization, averageUtilization: 70 }</code></pre></div>
+      </li>
+      <li><h4>Aplicar, acompanhar e voltar se precisar</h4>
+        <div class="code"><div class="code-h"><span>bash · kubectl</span><button type="button">Copiar</button></div><pre><code class="language-bash">kubectl apply -f deployment.yaml -f service-hpa.yaml
+kubectl rollout status deployment/transferencias -n pagamentos
+
+# nova versão: só troca a tag da imagem
+kubectl set image deployment/transferencias app=123456789012.dkr.ecr.sa-east-1.amazonaws.com/transferencias:b71e0d4 -n pagamentos
+kubectl rollout history deployment/transferencias -n pagamentos
+
+# deu ruim? volta para a revisão anterior
+kubectl rollout undo deployment/transferencias -n pagamentos</code></pre></div>
+      </li>
+      <li><h4>Garantir troca sem erro para o cliente</h4><p>Com <code>maxUnavailable: 0</code> e readiness configurada, o Pod novo só recebe tráfego quando está pronto. Do lado do Spring Boot, o desligamento gracioso (padrão desde a versão 3.4) termina as requisições em andamento quando recebe o sinal de parada.</p></li>
+    </ol>
+  </div>
+
+  <div class="example">
+    <h3>Exemplo 4: o Pod não sobe. Diagnóstico pelo status</h3>
+    <p>O status do Pod já diz em que direção olhar. Comece por ele.</p>
+    <div class="tbl"><table class="stack">
+      <thead><tr><th>Status</th><th>O que significa</th><th>Onde olhar</th></tr></thead>
+      <tbody>
+        <tr><th>Pending</th><td>Nenhum nó tem recursos para os requests, ou o volume não está disponível</td><td><code>kubectl describe pod</code>, seção Events</td></tr>
+        <tr><th>ImagePullBackOff</th><td>Não conseguiu baixar a imagem: tag errada, registry sem permissão</td><td>Events; conferir a tag no ECR e a permissão do nó</td></tr>
+        <tr><th>CrashLoopBackOff</th><td>O container sobe e morre repetidamente</td><td><code>kubectl logs --previous</code>: o log da execução que morreu</td></tr>
+        <tr><th>OOMKilled (exit 137)</th><td>Passou do limite de memória</td><td><code>describe</code> mostra Last State; revisar limite e MaxRAMPercentage</td></tr>
+        <tr><th>Running, mas 0/1 READY</th><td>Readiness falhando: não recebe tráfego</td><td>Events e o endpoint <code>/actuator/health/readiness</code></td></tr>
+      </tbody>
+    </table></div>
+    <ol class="steps">
+      <li><h4>Ver o quadro geral</h4>
+        <div class="code"><div class="code-h"><span>bash · kubectl</span><button type="button">Copiar</button></div><pre><code class="language-bash">kubectl get pods -n pagamentos -l app=transferencias
+kubectl describe pod transferencias-7d9f6c-abcde -n pagamentos   # Events no final
+kubectl get events -n pagamentos --sort-by=.lastTimestamp</code></pre></div>
+      </li>
+      <li><h4>Ler o log certo</h4><p>Em CrashLoopBackOff, o container atual acabou de nascer. O erro está no anterior.</p>
+        <div class="code"><div class="code-h"><span>bash · kubectl</span><button type="button">Copiar</button></div><pre><code class="language-bash">kubectl logs transferencias-7d9f6c-abcde -n pagamentos --previous
+kubectl top pod -n pagamentos     # consumo real de CPU e memória</code></pre></div>
+      </li>
+      <li><h4>Causas mais comuns num Spring Boot</h4><p>Variável de ambiente ou Secret faltando (falha ao conectar no banco), liveness agressiva demais matando a JVM antes de subir (falta startupProbe), heap mal dimensionado levando a OOMKilled, e porta do container diferente da usada nas probes.</p></li>
+    </ol>
+  </div>
+</div></section>
+
+<section class="sec" id="armadilhas"><div class="in">
+  <h2>Armadilhas que derrubam produção</h2>
+  <div class="box warn"><span class="tag">Liveness verificando o banco</span><p>Banco lento, todas as liveness falham, todos os Pods reiniciam ao mesmo tempo e o serviço cai inteiro. Liveness responde só "o processo está vivo e não travado".</p></div>
+  <div class="box warn"><span class="tag">Sem startupProbe numa aplicação lenta</span><p>A JVM leva 60 segundos para subir, a liveness começa em 10 e reinicia o container antes de ele ficar pronto. Resultado: CrashLoopBackOff eterno. Use startupProbe com tempo suficiente.</p></div>
+  <div class="box warn"><span class="tag">Heap igual ao limite do container</span><p><code>-Xmx1g</code> num container de 1 GiB deixa zero espaço para metaspace e threads: OOMKilled sob carga. Deixe folga para a memória fora do heap.</p></div>
+  <div class="box warn"><span class="tag">Imagem rodando como root e com tag latest</span><p>Root amplia o estrago de uma invasão; latest impede saber o que está rodando e dificulta o rollback. Usuário dedicado e tag imutável sempre.</p></div>
+  <div class="box warn"><span class="tag">Achar que Secret é cofre</span><p>Secret do Kubernetes é base64, não criptografia. Ative criptografia em repouso, restrinja acesso por RBAC e, em banco, prefira integrar com um gerenciador como AWS Secrets Manager.</p></div>
+  <div class="box warn"><span class="tag">Gravar arquivo dentro do container</span><p>Comprovante gerado em disco local some quando o Pod é recriado, e cada réplica tem o seu. Estado vai para banco, S3 ou volume persistente.</p></div>
+</div></section>
+
+<section class="sec" id="checklist"><div class="in">
+  <h2>O que dominar antes da entrevista</h2>
+  <ul class="check">
+    <li>Explicar container x VM e imagem x container.</li>
+    <li>Escrever um Dockerfile multi-stage para Spring Boot, sem root.</li>
+    <li>Explicar como a ordem das instruções afeta o cache.</li>
+    <li>Usar run, ps, logs, exec e compose sem consultar.</li>
+    <li>Subir app + Postgres + Kafka com Docker Compose.</li>
+    <li>Dimensionar heap com MaxRAMPercentage e explicar OOMKilled.</li>
+    <li>Diferenciar Pod, ReplicaSet, Deployment e Service.</li>
+    <li>Configurar startup, readiness e liveness com o Actuator.</li>
+    <li>Explicar requests, limits e o HPA.</li>
+    <li>Fazer rolling update, ver o status e o rollback com kubectl.</li>
+    <li>Investigar Pending, ImagePullBackOff, CrashLoopBackOff e OOMKilled.</li>
+    <li>Argumentar ECS x EKS para um time na AWS.</li>
+  </ul>
+</div></section>
+
+<section class="sec tint" id="perguntas"><div class="in">
+  <h2>Perguntas para saber responder</h2>
+  <p class="kicker">Tente responder em voz alta antes de abrir. Marque "Sei responder" quando conseguir explicar sem olhar.</p>
+  <div class="qbar">
+    <div class="qmeter"><div class="track"><div class="fill"></div></div><p>0 de 0</p></div>
+    <button class="btn pri" id="q-random" type="button">Sortear uma pergunta</button>
+    <button class="btn" id="q-all" type="button">Abrir todas as respostas</button>
+    <button class="btn" id="q-reset" type="button">Zerar</button>
+  </div>
+  <div class="qlist">
+    <div class="q" id="q-15-1">
+      <details><summary><span class="lvl">Júnior</span><span>Qual a diferença entre um container e uma máquina virtual?</span></summary>
+        <div class="a"><p>A máquina virtual emula um computador inteiro e roda um sistema operacional completo sobre um hypervisor. O container é um processo isolado que compartilha o kernel do sistema hospedeiro, usando namespaces para isolar e cgroups para limitar recursos. Por isso containers sobem em segundos e ocupam muito menos memória e disco. Em troca, o isolamento da VM é mais forte, já que um container compartilha o kernel com os vizinhos.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-15-2">
+      <details><summary><span class="lvl">Júnior</span><span>Qual a diferença entre imagem e container?</span></summary>
+        <div class="a"><p>A imagem é um pacote imutável, em camadas, com tudo que a aplicação precisa para rodar. O container é uma instância em execução dessa imagem, com uma camada gravável por cima. Uma imagem pode gerar vários containers, como uma classe gera vários objetos. O que o container grava se perde quando ele é removido, a menos que esteja num volume.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-15-3">
+      <details><summary><span class="lvl">Júnior</span><span>Por que a ordem das instruções no Dockerfile importa?</span></summary>
+        <div class="a"><p>Cada instrução que altera o sistema de arquivos gera uma camada, e o Docker reaproveita do cache as camadas até a primeira que mudou. Se você copia o código antes de baixar as dependências, qualquer mudança de código invalida o download das dependências. Colocando o que muda pouco primeiro (imagem base, dependências) e o que muda muito por último (classes da aplicação), o build fica muito mais rápido e o push envia só a camada alterada.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-15-4">
+      <details><summary><span class="lvl">Júnior</span><span>O que é um build multi-stage e por que usar?</span></summary>
+        <div class="a"><p>É um Dockerfile com vários <code>FROM</code>: os primeiros estágios preparam o que for preciso, como compilar ou extrair camadas, e o último copia só o resultado. A imagem final não leva compilador, Maven nem arquivos intermediários. Fica menor, baixa mais rápido e tem menos pacotes com vulnerabilidades, o que importa muito em banco.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-15-5">
+      <details><summary><span class="lvl">Júnior</span><span>Para que serve o Docker Compose? Ele serve para produção?</span></summary>
+        <div class="a"><p>O Compose descreve vários serviços, redes e volumes num arquivo e sobe tudo com um comando. É ótimo para ambiente local e testes: a aplicação, o Postgres e o Kafka sobem juntos e se encontram pelo nome do serviço. Para produção falta o que um orquestrador oferece: distribuir em várias máquinas, recriar o que cai, escalar e fazer rolling update. Para isso usamos Kubernetes ou ECS.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-15-6">
+      <details><summary><span class="lvl">Júnior</span><span>Explique Pod, Deployment e Service.</span></summary>
+        <div class="a"><p>Pod é a menor unidade do Kubernetes: um ou mais containers que compartilham rede e volumes, descartável e com IP que muda. Deployment declara quantas réplicas de qual imagem você quer e gerencia, via ReplicaSets, a criação, o rolling update e o rollback desses Pods. Service dá um nome e IP estáveis que balanceiam entre os Pods prontos, encontrados por labels. Assim, outros serviços chamam o Service e não precisam saber quais Pods existem.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-15-7">
+      <details><summary><span class="lvl">Júnior</span><span>Qual a diferença entre ConfigMap e Secret? Secret é seguro?</span></summary>
+        <div class="a"><p>Os dois injetam configuração no Pod, como variável de ambiente ou arquivo. ConfigMap é para dados não sensíveis, como URLs e flags. Secret é para senhas e tokens, com controle de acesso separado. Mas por padrão o Secret é só codificado em base64 e guardado sem criptografia no etcd. Para ficar seguro é preciso ativar criptografia em repouso, restringir acesso via RBAC e, idealmente, integrar com um gerenciador externo de segredos.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-15-8">
+      <details><summary><span class="lvl p">Pleno</span><span>Qual a diferença entre liveness, readiness e startup probe?</span></summary>
+        <div class="a"><p>A readiness diz se o Pod pode receber tráfego: se falha, o Pod sai do Service, mas não reinicia. A liveness diz se o processo está saudável: se falha repetidamente, o kubelet reinicia o container. A startup protege aplicações lentas para subir: enquanto ela não passa, as outras ficam suspensas. No Spring Boot uso <code>/actuator/health/readiness</code> e <code>/actuator/health/liveness</code>, e nunca coloco o banco na liveness, para não reiniciar todos os Pods quando o banco fica lento.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-15-9">
+      <details><summary><span class="lvl p">Pleno</span><span>Explique requests e limits. O que acontece quando o container passa do limite?</span></summary>
+        <div class="a"><p>Requests são a reserva: o scheduler só coloca o Pod num nó que tem aquela sobra, e o HPA calcula a utilização em relação a eles. Limits são o teto. Se o container passa do limite de memória, o kernel o mata e o status vira OOMKilled, com exit code 137. Se passa do limite de CPU, ele não morre, mas é estrangulado e fica lento, o que pode derrubar a latência. Por isso muitos times definem limite de memória e só request de CPU.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-15-10">
+      <details><summary><span class="lvl p">Pleno</span><span>Como você dimensiona a memória de uma aplicação Java num container?</span></summary>
+        <div class="a"><p>A JVM detecta o limite do container, mas por padrão usa só 25% dele para o heap. Configuro <code>-XX:MaxRAMPercentage</code> em torno de 70 a 75%, deixando o resto para metaspace, pilhas de threads, code cache e buffers. Evito <code>-Xmx</code> igual ao limite, porque a memória fora do heap faz o processo estourar e ser morto. Depois ajusto olhando métricas reais de heap e de memória total do Pod sob carga.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-15-11">
+      <details><summary><span class="lvl p">Pleno</span><span>O que é preciso para um rolling update não derrubar nenhuma requisição?</span></summary>
+        <div class="a"><p>Readiness probe correta, para o Pod novo só receber tráfego quando estiver pronto; <code>maxUnavailable: 0</code> e <code>maxSurge</code> maior que zero, para nunca ficar abaixo da capacidade; desligamento gracioso na aplicação, que termina as requisições em andamento ao receber o sinal de parada; e compatibilidade entre versões, porque v1 e v2 convivem durante a troca, inclusive no esquema do banco e no contrato da API.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-15-12">
+      <details><summary><span class="lvl p">Pleno</span><span>Um Pod está em CrashLoopBackOff. Como você investiga?</span></summary>
+        <div class="a"><p>Começo com <code>kubectl describe pod</code> para ver os eventos, o último estado e o exit code. Se for 137, é OOMKilled e olho memória. Depois leio <code>kubectl logs --previous</code>, porque o erro está na execução que morreu, não na atual. Causas comuns: variável ou Secret faltando, falha ao conectar no banco, liveness reiniciando antes da aplicação subir por falta de startupProbe, ou porta errada nas probes. Corrijo a configuração ou o código e acompanho com <code>kubectl rollout status</code>.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-15-13">
+      <details><summary><span class="lvl p">Pleno</span><span>Como funciona o HorizontalPodAutoscaler?</span></summary>
+        <div class="a"><p>Ele consulta periodicamente métricas como o uso médio de CPU em relação ao request e ajusta o número de réplicas do Deployment entre um mínimo e um máximo para manter a métrica perto do alvo. Se o alvo é 70% e os Pods estão a 140%, ele tende a dobrar as réplicas. Precisa de requests definidos e de um servidor de métricas. Para serviços que dependem de fila, pode escalar por métricas externas, como mensagens pendentes.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-15-14">
+      <details><summary><span class="lvl p">Pleno</span><span>Como você faria rollback de um deploy ruim no Kubernetes?</span></summary>
+        <div class="a"><p>O Deployment guarda o ReplicaSet da versão anterior com zero réplicas, então <code>kubectl rollout undo deployment/nome</code> volta para a revisão anterior em segundos, e <code>--to-revision</code> escolhe uma específica. Com Helm, uso <code>helm rollback</code>. Em times com GitOps, o certo é reverter o commit no repositório de configuração para o cluster convergir. Em todos os casos, a imagem anterior precisa continuar no registry com tag imutável.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-15-15">
+      <details><summary><span class="lvl p">Pleno</span><span>ECS ou EKS: como você escolheria na AWS?</span></summary>
+        <div class="a"><p>ECS é o orquestrador próprio da AWS: mais simples, menos conceitos e bem integrado com IAM, ALB e CloudWatch. EKS é Kubernetes gerenciado: curva maior, mas portável e com todo o ecossistema, como Helm e operadores. Os dois rodam em EC2 ou Fargate. Para um time pequeno, 100% AWS, eu iria de ECS com Fargate. Se a empresa já padronizou Kubernetes, tem várias nuvens ou depende de ferramentas do ecossistema, EKS.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-15-16">
+      <details><summary><span class="lvl p">Pleno</span><span>O que é Ingress, o que é o Gateway API e o que mudou recentemente?</span></summary>
+        <div class="a"><p>Ingress é o objeto que define regras de entrada HTTP de fora do cluster para Services, executadas por um controlador. O Gateway API é a evolução recomendada pela comunidade, com papéis separados entre quem opera a infraestrutura e quem define as rotas, e recursos que o Ingress só tinha via anotações específicas. O controlador Ingress NGINX, muito usado, foi aposentado em março de 2026 e não recebe mais correções, então times estão migrando para Gateway API ou outros controladores.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec tint" id="aulas"><div class="in">
+  <h2>Aulas de universidades para ir além</h2>
+  <p class="kicker">Material aberto de cursos universitários: notas de aula, slides e listas de exercícios. Os links levam ao site de cada instituição; nada aqui é cópia do conteúdo.</p>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Material</th><th>Instituição</th><th>Formato</th><th>O que estudar ali</th></tr></thead>
+    <tbody>
+      <tr><td><a href="https://courses.cs.ut.ee/2025/kubecloud/fall/Main/Lectures">Cloud-native applications on Kubernetes (LTAT.06.025)</a></td><td>University of Tartu</td><td>Curso com vídeos e notas · 2025</td><td>Aulas em sequência: containers, arquitetura do Kubernetes, workloads e Secrets, Services e Ingress, CI/CD e observabilidade em cluster.</td></tr>
+    </tbody>
+  </table></div>
+</div></section>
+
+<section class="sec" id="fontes"><div class="in">
+  <h2>Fontes para aprofundar</h2>
+  <ol class="src">
+    <li><a href="https://docs.docker.com/build/building/best-practices/">Building best practices</a> <span>Docker, multi-stage, imagem base, versões fixas</span></li>
+    <li><a href="https://docs.spring.io/spring-boot/reference/packaging/container-images/dockerfiles.html">Dockerfiles</a> <span>Spring Boot, camadas com jarmode tools e AOT cache</span></li>
+    <li><a href="https://docs.docker.com/guides/kafka/">Developing event-driven applications with Kafka and Docker</a> <span>Docker, Kafka em KRaft com Compose</span></li>
+    <li><a href="https://kubernetes.io/docs/tasks/run-application/update-deployment-rolling/">Update a Deployment Without Downtime</a> <span>Kubernetes, rolling update, maxSurge e rollback</span></li>
+    <li><a href="https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/">Configure Liveness, Readiness and Startup Probes</a> <span>Kubernetes, as três probes</span></li>
+    <li><a href="https://docs.spring.io/spring-boot/reference/actuator/endpoints.html">Actuator endpoints</a> <span>Spring Boot, grupos de health liveness e readiness</span></li>
+    <li><a href="https://kubernetes.io/docs/tasks/run-application/horizontal-pod-autoscale/">Horizontal Pod Autoscaling</a> <span>Kubernetes, como o HPA calcula réplicas</span></li>
+    <li><a href="https://kubernetes.io/docs/concepts/security/secrets-good-practices/">Good practices for Kubernetes Secrets</a> <span>Kubernetes, criptografia em repouso e acesso mínimo</span></li>
+    <li><a href="https://kubernetes.io/blog/2025/11/11/ingress-nginx-retirement/">Ingress NGINX Retirement: What You Need to Know</a> <span>Kubernetes, aposentadoria e migração para Gateway API</span></li>
+    <li><a href="https://helm.sh/blog/helm-4-released">Helm 4 Released</a> <span>Helm, a nova versão maior</span></li>
+    <li><a href="https://docs.aws.amazon.com/decision-guides/latest/containers-on-aws-how-to-choose/choosing-aws-container-service.html">Choosing an AWS container service</a> <span>AWS, guia de decisão ECS, EKS e Fargate</span></li>
+    <li><a href="https://bugs.openjdk.org/browse/JDK-8350596">JDK-8350596</a> <span>OpenJDK, discussão sobre o padrão de 25% de heap em containers</span></li>
+  </ol>
+</div></section>
+</main>
+
+<nav class="pager" data-current="15"></nav>
+<footer class="foot">Trilha Backend Java · material de estudo. Confira versões e detalhes nas fontes oficiais.</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="trilha.js"></script>
+</body>
+</html>

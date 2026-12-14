@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trilha Backend Java</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="trilha.css">
+<style>
+.hub h1{max-width:16ch}
+.map{position:relative;height:620px}
+.map>svg{position:absolute;inset:0;width:100%;height:100%}
+.map text{paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.map a{cursor:pointer}
+.map a:focus-visible circle.st{stroke-width:6}
+.pulse{animation:pulse 1.8s ease-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes pulse{0%{opacity:.7;transform:scale(1)}100%{opacity:0;transform:scale(1.9)}}
+.legend{display:flex;flex-wrap:wrap;gap:6px 22px;font-size:14px;margin-top:6px}
+.legend span{display:inline-flex;align-items:center;gap:8px}
+.legend i{width:26px;height:5px;border-radius:3px;background:var(--green);display:inline-block}
+.legend i.l2,.grp i.l2{background:var(--line2)}
+.legend i.l3,.grp i.l3{background:var(--line3)}
+.legend i.l4,.grp i.l4{background:var(--coral)}
+.legend i.l5,.grp i.l5{background:var(--line5)}
+@media(max-width:560px){.map{height:500px}}
+</style>
+</head>
+<body>
+
+<header class="hero hub">
+  <div class="in">
+    <h1>Trilha Backend Java</h1>
+    <p class="lede">O roteiro que te passaram para backend Java em banco, estação por estação, mais os conceitos que separam júnior de pleno, uma linha com o que as vagas atuais de bancos e fintechs pedem, uma quarta com os conceitos que separam pleno de sênior e uma quinta de cibersegurança, do básico ao avançado. Cada módulo tem diagramas, exemplos práticos com código e perguntas de entrevista com resposta modelo.</p>
+    <div class="facts">
+      <div><b>41</b><span>módulos em cinco linhas</span></div>
+      <div><b id="totq">660</b><span>perguntas de entrevista</span></div>
+      <div><b id="totgot">0</b><span>que você já sabe responder</span></div>
+    </div>
+    <p style="margin:-6px 0 22px"><a class="btn pri" href="painel.html" style="display:inline-flex;align-items:center;text-decoration:none">Abrir o painel de estudos</a></p>
+    <figure class="pic">
+      <div class="map" id="map"><svg id="mapsvg" role="img" aria-label="Mapa da trilha em cinco linhas: stack da vaga, nível pleno, o que as vagas pedem, rumo ao sênior e cibersegurança"></svg></div>
+      <div class="legend"><span><i></i>Linha 1 · stack da vaga</span><span><i class="l2"></i>Linha 2 · nível pleno</span><span><i class="l3"></i>Linha 3 · o que as vagas pedem</span><span><i class="l4"></i>Linha 4 · rumo ao sênior</span><span><i class="l5"></i>Linha 5 · cibersegurança</span><span>O anel verde mostra quantas perguntas você já marcou; a estação pulsando é a próxima parada.</span></div>
+    </figure>
+  </div>
+</header>
+
+<main>
+<section class="sec" id="ritmo"><div class="in">
+  <h2>Ritmo sugerido: o essencial até o fim de fevereiro</h2>
+  <div class="split">
+    <div>
+      <p>São 12 semanas a partir de segunda, 7 de dezembro. A ordem segue dependências: SQL antes de filas, AWS antes de IaC, Docker antes de pipelines, e System Design por último, porque junta todo o resto. Da linha 3 entram no plano os módulos que servem para qualquer vaga: Git, Algoritmos e Domínio financeiro.</p>
+      <div class="box note"><span class="tag">Como estudar cada módulo</span><ol>
+        <li>Leia os conceitos e redesenhe à mão o diagrama principal.</li>
+        <li>Rode pelo menos um exemplo prático no seu computador.</li>
+        <li>Responda as perguntas em voz alta antes de abrir a resposta. Marque "Sei responder" só quando conseguir sem olhar.</li>
+        <li>No fim da semana, use "Sortear uma pergunta" dos módulos anteriores.</li>
+        <li>A partir da 3ª semana, resolva um problema de algoritmos por dia, uns 30 minutos.</li>
+      </ol></div>
+      <div class="box tip"><span class="tag">Conforme a vaga</span><p>Estude quando a vaga que você mirar pedir: <a href="16-kotlin.html">Kotlin</a> (vagas "Java/Kotlin"), <a href="17-reativo.html">WebFlux e Reactor</a>, <a href="19-sql-avancado.html">Oracle PL/SQL</a>, <a href="21-spring-batch.html">Spring Batch</a> e <a href="23-ia-backend.html">IA no backend</a>.</p></div>
+      <div class="box"><span class="tag">Linha 4, rumo ao sênior</span><p>Comece pelos módulos <a href="25-idempotencia.html">25</a> e <a href="24-consistencia.html">24</a> junto com System Design, na semana de 15 de fevereiro: eles caem em quase toda entrevista de banco. Os outros vêm depois de fevereiro, um por semana, terminando nos <a href="29-casos.html">estudos de caso</a>.</p></div>
+      <div class="box"><span class="tag">Linha 5, cibersegurança</span><p>Para quem vem do backend, o caminho mais pedido nas vagas é AppSec e DevSecOps. Comece pelo <a href="30-principios.html">30</a>, siga até o <a href="37-devsecops.html">37</a> e deixe SOC, ofensiva e GRC para depois. Cada seção tem selo de nível: Júnior, Pleno ou Sênior.</p></div>
+      <p class="small">O progresso fica salvo só neste navegador.</p>
+    </div>
+    <ol class="tl" style="margin-top:0">
+      <li><div class="v">7 dez</div><div><h4><a href="01-java.html">Java 17 a 25</a> e <a href="18-git.html">Git</a></h4></div></li>
+      <li><div class="v">14 dez</div><div><h4><a href="02-spring-micronaut.html">Spring Boot e Micronaut</a></h4></div></li>
+      <li><div class="v">21 dez</div><div><h4><a href="05-sql-nosql.html">SQL e NoSQL</a> e <a href="22-algoritmos.html">Algoritmos</a></h4></div></li>
+      <li><div class="v">28 dez</div><div><h4><a href="13-testes.html">Testes automatizados</a> e <a href="04-produto.html">Convivendo com Produto</a></h4></div></li>
+      <li><div class="v">4 jan</div><div><h4><a href="03-aws.html">AWS para backend</a></h4></div></li>
+      <li><div class="v">11 jan</div><div><h4><a href="06-filas.html">Filas e mensageria</a> e <a href="20-dominio-financeiro.html">Domínio financeiro</a></h4></div></li>
+      <li><div class="v">18 jan</div><div><h4><a href="15-containers.html">Docker e Kubernetes</a> e <a href="08-pipelines.html">Pipelines de CI/CD</a></h4></div></li>
+      <li><div class="v">25 jan</div><div><h4><a href="07-iac.html">Infraestrutura como Código</a> e <a href="09-observabilidade.html">Observabilidade</a></h4></div></li>
+      <li><div class="v">1 fev</div><div><h4><a href="12-arquitetura.html">Arquitetura e código limpo</a> e <a href="14-microsservicos.html">APIs e microsserviços</a></h4></div></li>
+      <li><div class="v">8 fev</div><div><h4><a href="11-seguranca.html">Segurança de código</a></h4></div></li>
+      <li><div class="v">15 fev</div><div><h4><a href="10-system-design.html">System Design</a></h4></div></li>
+      <li class="hot"><div class="v">22 fev</div><div><h4>Revisão geral</h4><p>Sorteie perguntas de todos os módulos e simule entrevistas.</p></div></li>
+    </ol>
+  </div>
+</div></section>
+
+<section class="sec" id="radar"><div class="in">
+  <h2>Radar das vagas: o que bancos e fintechs pedem, e onde estudar</h2>
+  <p class="kicker">Levantamento de vagas de backend Java abertas em dezembro de 2026 em bancos, fintechs e consultorias que atendem bancos. Os links levam a vagas reais e podem sair do ar quando forem preenchidas.</p>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>O que pedem</th><th>Onde apareceu</th><th>Módulos</th></tr></thead>
+    <tbody>
+      <tr><td>Java 17+, Spring Boot, Spring Data e Spring Security</td><td><a href="https://br.indeed.com/q-backend-java-vagas.html?start=10">Vagas Java pleno e sênior (Indeed)</a></td><td><a href="01-java.html">1</a>, <a href="02-spring-micronaut.html">2</a>, <a href="11-seguranca.html">11</a></td></tr>
+      <tr><td>Java ou Kotlin, Kafka, Jenkins, AWS e PostgreSQL</td><td><a href="https://br.indeed.com/q-java-backend-vagas.html?start=280">Java ou Kotlin, Faria Lima (Indeed)</a></td><td><a href="16-kotlin.html">16</a>, <a href="06-filas.html">6</a>, <a href="08-pipelines.html">8</a>, <a href="03-aws.html">3</a>, <a href="05-sql-nosql.html">5</a></td></tr>
+      <tr><td>Kotlin ou Java, testes unitários e de integração, PostgreSQL, MongoDB, Cassandra, Kafka, SQS, SNS e observabilidade</td><td><a href="https://job-boards.greenhouse.io/c6bank/jobs/4535668005">C6 Bank, Core Platforms</a></td><td><a href="16-kotlin.html">16</a>, <a href="13-testes.html">13</a>, <a href="05-sql-nosql.html">5</a>, <a href="06-filas.html">6</a>, <a href="09-observabilidade.html">9</a></td></tr>
+      <tr><td>Git e Git Flow</td><td><a href="https://job-boards.greenhouse.io/c6bank/jobs/4651145005">C6 Bank</a></td><td><a href="18-git.html">18</a></td></tr>
+      <tr><td>Kafka com schema registry, EKS e ECR, padrões do setor financeiro (BIAN)</td><td><a href="https://br.indeed.com/q-backend-java-vagas.html?start=160">Backend Java em missão crítica (Indeed)</a></td><td><a href="06-filas.html">6</a>, <a href="15-containers.html">15</a>, <a href="20-dominio-financeiro.html">20</a></td></tr>
+      <tr><td>Kafka e RabbitMQ, MongoDB e Redis, Docker e Kubernetes, Jenkins ou GitLab CI</td><td><a href="https://br.indeed.com/q-java-backend-vagas.html?start=260">Specialist Backend, Campinas (Indeed)</a></td><td><a href="06-filas.html">6</a>, <a href="05-sql-nosql.html">5</a>, <a href="15-containers.html">15</a>, <a href="08-pipelines.html">8</a></td></tr>
+      <tr><td>Spring WebFlux e Project Reactor</td><td><a href="https://br.indeed.com/q-programador-java-vagas.html?start=110">Backend sênior Spring Boot (Indeed)</a></td><td><a href="17-reativo.html">17</a></td></tr>
+      <tr><td>Oracle e PL/SQL com procedures e packages</td><td><a href="https://br.indeed.com/q-java-backend-vagas.html?start=180">Senior Java Developer (Indeed)</a></td><td><a href="19-sql-avancado.html">19</a></td></tr>
+      <tr><td>Spring Batch, SQL avançado (views, procedures), Kafka e RabbitMQ</td><td><a href="https://br.indeed.com/q-desenvolvedor-java-vagas.html?start=120">Tech Lead Java 21, Osasco (Indeed)</a></td><td><a href="21-spring-batch.html">21</a>, <a href="19-sql-avancado.html">19</a>, <a href="06-filas.html">6</a></td></tr>
+      <tr><td>Ecossistema de pagamentos e PIX; Open Finance</td><td><a href="https://br.indeed.com/q-java-vagas.html?start=170">Vagas de pagamentos (Indeed)</a></td><td><a href="20-dominio-financeiro.html">20</a></td></tr>
+      <tr><td>AWS, Docker e Terraform; CI/CD integrado à AWS; Datadog</td><td><a href="https://job-boards.greenhouse.io/zupinnovation/jobs/7662630003">Zup</a></td><td><a href="03-aws.html">3</a>, <a href="07-iac.html">7</a>, <a href="08-pipelines.html">8</a>, <a href="09-observabilidade.html">9</a></td></tr>
+      <tr><td>Kafka, SQS, SNS, EKS, GitHub Actions, Prometheus, Grafana, ELK e CloudWatch</td><td><a href="https://job-boards.greenhouse.io/ilia/jobs/5790999004">ília</a></td><td><a href="06-filas.html">6</a>, <a href="15-containers.html">15</a>, <a href="08-pipelines.html">8</a>, <a href="09-observabilidade.html">9</a></td></tr>
+      <tr><td>Orientação a objetos, SOLID, padrões de projeto e Clean Architecture</td><td><a href="https://canaltech.com.br/empregos/picpay-anuncia-110-vagas-em-tecnologia-e-outras-areas/">PicPay (Canaltech)</a></td><td><a href="12-arquitetura.html">12</a></td></tr>
+      <tr><td>Backend com foco em IA</td><td><a href="https://br.indeed.com/q-java-backend-vagas.html?start=180">Itaú, Engenharia de Software · IA (Indeed)</a></td><td><a href="23-ia-backend.html">23</a></td></tr>
+    </tbody>
+  </table></div>
+</div></section>
+
+<section class="sec" id="senior"><div class="in">
+  <h2>Do pleno ao sênior: os conceitos e onde estudar cada um</h2>
+  <p class="kicker">Lista de conceitos que costumam separar júnior de sênior em entrevistas de backend. Cache invalidation apareceu duas vezes na lista original e está numa linha só. O primeiro módulo de cada linha aprofunda o tema; os outros trazem o básico ou uma aplicação.</p>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Conceito</th><th>Onde estudar</th></tr></thead>
+    <tbody>
+      <tr><th>Idempotência</th><td><a href="25-idempotencia.html">25 · Idempotência, exactly-once e dual writes</a>; <a href="10-system-design.html">10 · System Design</a>; <a href="14-microsservicos.html">14 · APIs e microsserviços</a></td></tr>
+      <tr><th>Transações distribuídas</th><td><a href="24-consistencia.html">24 · Consistência e transações distribuídas</a>; <a href="14-microsservicos.html">14 · APIs e microsserviços</a></td></tr>
+      <tr><th>Consistência eventual</th><td><a href="24-consistencia.html">24 · Consistência e transações distribuídas</a>; <a href="05-sql-nosql.html">5 · SQL e NoSQL</a></td></tr>
+      <tr><th>Read replicas</th><td><a href="24-consistencia.html">24 · Consistência e transações distribuídas</a>; <a href="10-system-design.html">10 · System Design</a></td></tr>
+      <tr><th>Teorema CAP</th><td><a href="24-consistencia.html">24 · Consistência e transações distribuídas</a>; <a href="05-sql-nosql.html">5 · SQL e NoSQL</a></td></tr>
+      <tr><th>Exactly once</th><td><a href="25-idempotencia.html">25 · Idempotência, exactly-once e dual writes</a>; <a href="06-filas.html">6 · Filas: SQS, SNS, Kafka e RabbitMQ</a></td></tr>
+      <tr><th>Back pressure</th><td><a href="27-carga.html">27 · Sistemas sob carga: back pressure, rate limiting e cold start</a>; <a href="17-reativo.html">17 · Programação reativa: WebFlux e Reactor</a></td></tr>
+      <tr><th>Thundering herd</th><td><a href="26-cache.html">26 · Cache sob pressão: invalidação, thundering herd e hot keys</a></td></tr>
+      <tr><th>Cache invalidation</th><td><a href="26-cache.html">26 · Cache sob pressão: invalidação, thundering herd e hot keys</a>; <a href="10-system-design.html">10 · System Design</a></td></tr>
+      <tr><th>Celebrity problem / hot shards</th><td><a href="26-cache.html">26 · Cache sob pressão: invalidação, thundering herd e hot keys</a>; <a href="05-sql-nosql.html">5 · SQL e NoSQL</a></td></tr>
+      <tr><th>Circuit breaker</th><td><a href="27-carga.html">27 · Sistemas sob carga: back pressure, rate limiting e cold start</a>; <a href="14-microsservicos.html">14 · APIs e microsserviços</a></td></tr>
+      <tr><th>Feature flags</th><td><a href="28-mudancas.html">28 · Mudanças seguras: feature flags, schemas, backfill e shadow tables</a>; <a href="04-produto.html">4 · Convivendo com Produto</a>; <a href="08-pipelines.html">8 · Pipelines de CI/CD</a></td></tr>
+      <tr><th>Schema evolution</th><td><a href="28-mudancas.html">28 · Mudanças seguras: feature flags, schemas, backfill e shadow tables</a>; <a href="06-filas.html">6 · Filas: SQS, SNS, Kafka e RabbitMQ</a></td></tr>
+      <tr><th>Backfill</th><td><a href="28-mudancas.html">28 · Mudanças seguras: feature flags, schemas, backfill e shadow tables</a></td></tr>
+      <tr><th>Dual writes</th><td><a href="25-idempotencia.html">25 · Idempotência, exactly-once e dual writes</a>; <a href="28-mudancas.html">28 · Mudanças seguras: feature flags, schemas, backfill e shadow tables</a></td></tr>
+      <tr><th>Shadow tables</th><td><a href="28-mudancas.html">28 · Mudanças seguras: feature flags, schemas, backfill e shadow tables</a></td></tr>
+      <tr><th>Rate limiting</th><td><a href="27-carga.html">27 · Sistemas sob carga: back pressure, rate limiting e cold start</a>; <a href="10-system-design.html">10 · System Design</a></td></tr>
+      <tr><th>Cold start</th><td><a href="27-carga.html">27 · Sistemas sob carga: back pressure, rate limiting e cold start</a>; <a href="03-aws.html">3 · AWS para backend</a></td></tr>
+      <tr><th>System design</th><td><a href="29-casos.html">29 · System design: estudos de caso</a>; <a href="10-system-design.html">10 · System Design</a></td></tr>
+    </tbody>
+  </table></div>
+</div></section>
+
+<section class="sec tint" id="modulos"><div class="in">
+  <h2>As estações</h2>
+  <style>
+  .mods{list-style:none;padding:0;margin:0 0 30px;max-width:1100px;border-top:1.5px solid var(--ink)}
+  .mods li{display:grid;grid-template-columns:3.2em minmax(0,1fr) minmax(0,11em);gap:6px 18px;align-items:center;padding:14px 0;border-bottom:1px solid var(--rule);margin:0}
+  .mods .n{font:700 26px/1 "Space Grotesk",sans-serif;color:var(--green-ink)}
+  .mods.l2 .n{color:var(--ink)}
+  .mods.l3 .n{color:var(--line3)}
+  .mods.l4 .n{color:var(--coral)}
+  .mods.l5 .n{color:var(--line5)}
+  .mods h3{margin:0 0 2px;font-size:20px}
+  .mods h3 a{color:var(--ink);text-decoration:none}
+  .mods h3 a:hover{text-decoration:underline;text-decoration-color:var(--green)}
+  .mods p{margin:0;font-size:15px;color:var(--muted)}
+  .mods .pg{font-size:13.5px;white-space:nowrap}
+  .mods .bar{height:8px;border-radius:4px;background:var(--bg);border:1px solid var(--rule);overflow:hidden;margin-top:6px}
+  .mods .bar i{display:block;height:100%;width:0;background:var(--green)}
+  .grp{font:700 18px "Space Grotesk",sans-serif;margin:0 0 8px;display:flex;align-items:center;gap:10px}
+  .grp i{width:30px;height:6px;border-radius:3px;background:var(--green)}
+  @media(max-width:600px){.mods li{grid-template-columns:2.4em minmax(0,1fr)}.mods .pgw{grid-column:2}}
+  </style>
+  <p class="grp"><i></i>Linha 1 · a stack da vaga</p>
+  <ol class="mods">
+    <li data-id="01"><span class="n">1</span><div><h3><a href="01-java.html">Java 17 a 25</a></h3><p>JVM, coleções, concorrência e o que mudou de 17 a 25: records, sealed, pattern matching, virtual threads.</p></div><div class="pgw"><span class="pg">—</span><div class="bar"><i></i></div></div></li>
+    <li data-id="02"><span class="n">2</span><div><h3><a href="02-spring-micronaut.html">Spring Boot e Micronaut</a></h3><p>Injeção de dependência, REST, JPA, @Transactional, segurança e quando escolher Micronaut.</p></div><div class="pgw"><span class="pg">—</span><div class="bar"><i></i></div></div></li>
+    <li data-id="03"><span class="n">3</span><div><h3><a href="03-aws.html">AWS para backend</a></h3><p>IAM, VPC, ECS, Lambda, RDS, DynamoDB, S3 e a arquitetura de um serviço de transferências.</p></div><div class="pgw"><span class="pg">—</span><div class="bar"><i></i></div></div></li>
+    <li data-id="04"><span class="n">4</span><div><h3><a href="04-produto.html">Convivendo com Produto</a></h3><p>Histórias, critérios de aceite, estimativa, escopo, débito técnico e entrevista comportamental.</p></div><div class="pgw"><span class="pg">—</span><div class="bar"><i></i></div></div></li>
+    <li data-id="05"><span class="n">5</span><div><h3><a href="05-sql-nosql.html">SQL e NoSQL</a></h3><p>Modelagem, índices, transações e isolamento, locks, DynamoDB, Redis e CAP.</p></div><div class="pgw"><span class="pg">—</span><div class="bar"><i></i></div></div></li>
+    <li data-id="06"><span class="n">6</span><div><h3><a href="06-filas.html">Filas: SQS, SNS, Kafka e RabbitMQ</a></h3><p>Filas, pub/sub e streams, RabbitMQ, Schema Registry, DLQ, ordenação, idempotência, outbox e saga.</p></div><div class="pgw"><span class="pg">—</span><div class="bar"><i></i></div></div></li>
+    <li data-id="07"><span class="n">7</span><div><h3><a href="07-iac.html">Infraestrutura como Código</a></h3><p>Terraform, state, plan e apply, CloudFormation, CDK e IaC dentro do pipeline.</p></div><div class="pgw"><span class="pg">—</span><div class="bar"><i></i></div></div></li>
+    <li data-id="08"><span class="n">8</span><div><h3><a href="08-pipelines.html">Pipelines de CI/CD</a></h3><p>Anatomia de um pipeline, GitHub Actions, como investigar falhas e estratégias de deploy.</p></div><div class="pgw"><span class="pg">—</span><div class="bar"><i></i></div></div></li>
+    <li data-id="09"><span class="n">9</span><div><h3><a href="09-observabilidade.html">Observabilidade: Grafana e New Relic</a></h3><p>Logs, métricas e traces, SLO, Prometheus, Grafana, OpenTelemetry e New Relic.</p></div><div class="pgw"><span class="pg">—</span><div class="bar"><i></i></div></div></li>
+  </ol>
+  <p class="grp"><i class="l2"></i>Linha 2 · nível pleno</p>
+  <ol class="mods l2">
+    <li data-id="10"><span class="n">10</span><div><h3><a href="10-system-design.html">System Design</a></h3><p>Escala, cache, réplicas, sharding, rate limiting e o caso de um sistema de PIX.</p></div><div class="pgw"><span class="pg">—</span><div class="bar"><i></i></div></div></li>
+    <li data-id="11"><span class="n">11</span><div><h3><a href="11-seguranca.html">Segurança de código</a></h3><p>OWASP, autenticação e autorização, JWT, OAuth 2.0, segredos e LGPD.</p></div><div class="pgw"><span class="pg">—</span><div class="bar"><i></i></div></div></li>
+    <li data-id="12"><span class="n">12</span><div><h3><a href="12-arquitetura.html">Arquitetura e código limpo</a></h3><p>SOLID, padrões de projeto, arquitetura hexagonal, Clean Architecture e DDD.</p></div><div class="pgw"><span class="pg">—</span><div class="bar"><i></i></div></div></li>
+    <li data-id="13"><span class="n">13</span><div><h3><a href="13-testes.html">Testes automatizados</a></h3><p>Pirâmide de testes, JUnit, Mockito, Testcontainers, testes de contrato e TDD.</p></div><div class="pgw"><span class="pg">—</span><div class="bar"><i></i></div></div></li>
+    <li data-id="14"><span class="n">14</span><div><h3><a href="14-microsservicos.html">APIs e microsserviços</a></h3><p>Design de API REST, resiliência com Resilience4j, saga, outbox e API Gateway.</p></div><div class="pgw"><span class="pg">—</span><div class="bar"><i></i></div></div></li>
+    <li data-id="15"><span class="n">15</span><div><h3><a href="15-containers.html">Docker e Kubernetes</a></h3><p>Imagens, Dockerfile para Spring Boot, compose, Pods, Deployments, probes e HPA.</p></div><div class="pgw"><span class="pg">—</span><div class="bar"><i></i></div></div></li>
+  </ol>
+  <p class="grp"><i class="l3"></i>Linha 3 · o que as vagas pedem</p>
+  <ol class="mods l3">
+    <li data-id="16"><span class="n">16</span><div><h3><a href="16-kotlin.html">Kotlin para quem vem do Java</a></h3><p>Null safety, data e sealed classes, extension functions, corrotinas e Spring Boot com Kotlin.</p></div><div class="pgw"><span class="pg">—</span><div class="bar"><i></i></div></div></li>
+    <li data-id="17"><span class="n">17</span><div><h3><a href="17-reativo.html">Programação reativa: WebFlux e Reactor</a></h3><p>Mono, Flux, backpressure, WebClient, R2DBC e quando virtual threads resolvem o mesmo problema.</p></div><div class="pgw"><span class="pg">—</span><div class="bar"><i></i></div></div></li>
+    <li data-id="18"><span class="n">18</span><div><h3><a href="18-git.html">Git, branches e code review</a></h3><p>Modelo mental do Git, merge e rebase, Git Flow e trunk-based, pull requests e revisão de código.</p></div><div class="pgw"><span class="pg">—</span><div class="bar"><i></i></div></div></li>
+    <li data-id="19"><span class="n">19</span><div><h3><a href="19-sql-avancado.html">SQL avançado e Oracle PL/SQL</a></h3><p>Window functions, MERGE, particionamento, planos de execução, procedures, packages e BULK COLLECT.</p></div><div class="pgw"><span class="pg">—</span><div class="bar"><i></i></div></div></li>
+    <li data-id="20"><span class="n">20</span><div><h3><a href="20-dominio-financeiro.html">Domínio financeiro: PIX, Open Finance e cartões</a></h3><p>Lançamentos e partidas dobradas, SPI e DICT, Open Finance, cadeia de cartões, conciliação e PLD.</p></div><div class="pgw"><span class="pg">—</span><div class="bar"><i></i></div></div></li>
+    <li data-id="21"><span class="n">21</span><div><h3><a href="21-spring-batch.html">Processamento em lote com Spring Batch</a></h3><p>Jobs, steps, chunks, restart, skip e retry, e a conciliação de um arquivo de retorno.</p></div><div class="pgw"><span class="pg">—</span><div class="bar"><i></i></div></div></li>
+    <li data-id="22"><span class="n">22</span><div><h3><a href="22-algoritmos.html">Estruturas de dados e algoritmos</a></h3><p>Big-O, HashMap por dentro, heaps, grafos, janelas deslizantes e roteiro de live coding.</p></div><div class="pgw"><span class="pg">—</span><div class="bar"><i></i></div></div></li>
+    <li data-id="23"><span class="n">23</span><div><h3><a href="23-ia-backend.html">IA no backend: Spring AI, LLMs e RAG</a></h3><p>Chamadas a modelos, Spring AI, embeddings, pgvector, RAG, guardrails e desenvolvimento assistido por IA.</p></div><div class="pgw"><span class="pg">—</span><div class="bar"><i></i></div></div></li>
+  </ol>
+  <p class="grp"><i class="l4"></i>Linha 4 · rumo ao sênior</p>
+  <ol class="mods l4">
+    <li data-id="24"><span class="n">24</span><div><h3><a href="24-consistencia.html">Consistência e transações distribuídas</a></h3><p>Modelos de consistência, consistência eventual, read replicas e lag, CAP e PACELC, 2PC e sagas.</p></div><div class="pgw"><span class="pg">—</span><div class="bar"><i></i></div></div></li>
+    <li data-id="25"><span class="n">25</span><div><h3><a href="25-idempotencia.html">Idempotência, exactly-once e dual writes</a></h3><p>Idempotency-Key, consumidor idempotente, o que exactly-once garante de fato, outbox e CDC.</p></div><div class="pgw"><span class="pg">—</span><div class="bar"><i></i></div></div></li>
+    <li data-id="26"><span class="n">26</span><div><h3><a href="26-cache.html">Cache sob pressão</a></h3><p>Invalidação, cache stampede e thundering herd, hot keys, hot shards e o problema da celebridade.</p></div><div class="pgw"><span class="pg">—</span><div class="bar"><i></i></div></div></li>
+    <li data-id="27"><span class="n">27</span><div><h3><a href="27-carga.html">Sistemas sob carga</a></h3><p>Back pressure, load shedding, rate limiting a fundo, circuit breaker e cold start da JVM e do Lambda.</p></div><div class="pgw"><span class="pg">—</span><div class="bar"><i></i></div></div></li>
+    <li data-id="28"><span class="n">28</span><div><h3><a href="28-mudancas.html">Mudanças seguras em produção</a></h3><p>Feature flags, expand/contract, migrações sem downtime, backfill e shadow tables.</p></div><div class="pgw"><span class="pg">—</span><div class="bar"><i></i></div></div></li>
+    <li data-id="29"><span class="n">29</span><div><h3><a href="29-casos.html">System design: estudos de caso</a></h3><p>Quatro casos completos de banco que usam os 20 conceitos da lista juntos.</p></div><div class="pgw"><span class="pg">—</span><div class="bar"><i></i></div></div></li>
+  </ol>
+  <p class="grp"><i class="l5"></i>Linha 5 · cibersegurança</p>
+  <ol class="mods l5">
+    <li data-id="30"><span class="n">30</span><div><h3><a href="30-principios.html">Segurança por design: os princípios</a></h3><p>Superfície de ataque, menor privilégio, defaults seguros, criptografia de dados sensíveis e updates de segurança.</p></div><div class="pgw"><span class="pg">—</span><div class="bar"><i></i></div></div></li>
+    <li data-id="31"><span class="n">31</span><div><h3><a href="31-fundamentos-seg.html">Fundamentos de segurança: CIA, risco e NIST CSF</a></h3><p>CIA, ameaça, vulnerabilidade e risco, CVE e CVSS, NIST CSF 2.0 e carreiras em segurança.</p></div><div class="pgw"><span class="pg">—</span><div class="bar"><i></i></div></div></li>
+    <li data-id="32"><span class="n">32</span><div><h3><a href="32-redes.html">Redes e protocolos para segurança</a></h3><p>TCP/IP, DNS, TLS 1.3, firewalls, VPN, ataques de rede e Wireshark.</p></div><div class="pgw"><span class="pg">—</span><div class="bar"><i></i></div></div></li>
+    <li data-id="33"><span class="n">33</span><div><h3><a href="33-linux.html">Linux, hardening e Python para segurança</a></h3><p>Permissões, logs, SSH seguro, CIS Benchmarks e automação em Python.</p></div><div class="pgw"><span class="pg">—</span><div class="bar"><i></i></div></div></li>
+    <li data-id="34"><span class="n">34</span><div><h3><a href="34-criptografia.html">Criptografia aplicada</a></h3><p>Hash, senhas, AES-GCM, RSA e ECC, PKI, KMS e os erros comuns em Java.</p></div><div class="pgw"><span class="pg">—</span><div class="bar"><i></i></div></div></li>
+    <li data-id="35"><span class="n">35</span><div><h3><a href="35-identidade.html">Identidade e zero trust</a></h3><p>MFA e passkeys, OAuth 2.0 e OIDC a fundo, RBAC e ABAC, segredos e zero trust.</p></div><div class="pgw"><span class="pg">—</span><div class="bar"><i></i></div></div></li>
+    <li data-id="36"><span class="n">36</span><div><h3><a href="36-appsec.html">AppSec avançado</a></h3><p>ASVS, API Security Top 10, SSRF, desserialização, threat modeling e segurança de LLMs.</p></div><div class="pgw"><span class="pg">—</span><div class="bar"><i></i></div></div></li>
+    <li data-id="37"><span class="n">37</span><div><h3><a href="37-devsecops.html">DevSecOps</a></h3><p>SAST, DAST, SCA, secret scanning, SBOM, SLSA e Sigstore, segurança de Kubernetes.</p></div><div class="pgw"><span class="pg">—</span><div class="bar"><i></i></div></div></li>
+    <li data-id="38"><span class="n">38</span><div><h3><a href="38-cloud-sec.html">Segurança em nuvem AWS</a></h3><p>IAM avançado, KMS, CloudTrail, GuardDuty, Security Hub e guardrails multiconta.</p></div><div class="pgw"><span class="pg">—</span><div class="bar"><i></i></div></div></li>
+    <li data-id="39"><span class="n">39</span><div><h3><a href="39-soc.html">Defesa e SOC</a></h3><p>Logs de segurança, SIEM e SOAR, regras Sigma, MITRE ATT&amp;CK e resposta a incidentes.</p></div><div class="pgw"><span class="pg">—</span><div class="bar"><i></i></div></div></li>
+    <li data-id="40"><span class="n">40</span><div><h3><a href="40-ofensiva.html">Segurança ofensiva em laboratório</a></h3><p>Ética e lei, metodologia de pentest, Juice Shop, CTFs e relatório com CVSS.</p></div><div class="pgw"><span class="pg">—</span><div class="bar"><i></i></div></div></li>
+    <li data-id="41"><span class="n">41</span><div><h3><a href="41-grc.html">GRC e regulação bancária</a></h3><p>ISO 27001, PCI DSS, LGPD, CMN 4.893/5.274 e gestão de vulnerabilidades.</p></div><div class="pgw"><span class="pg">—</span><div class="bar"><i></i></div></div></li>
+  </ol>
+</div></section>
+</main>
+
+<footer class="foot">Trilha Backend Java · material de estudo montado a partir de documentação oficial. Cada módulo lista as fontes usadas; confira versões nelas.</footer>
+<script src="trilha.js"></script>
+<script>
+{
+const M=window.TRILHA||[];const S=window.TRILHA_STORE;
+const prog=m=>{const got=(S&&S.get('got:'+m.id)||[]).length;const tot=(S&&S.get('tot:'+m.id))||m.q||0;return {got,tot,p:tot?Math.min(1,got/tot):0}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* totals and module rows */
+let totQ=0,totGot=0;
+M.forEach(m=>{const g=prog(m);totQ+=g.tot;totGot+=g.got;
+  const li=document.querySelector(`.mods li[data-id="${m.id}"]`);if(!li)return;
+  li.querySelector('.pg').textContent=g.tot?`${g.got} de ${g.tot} perguntas`:'não iniciado';
+  li.querySelector('.bar i').style.width=(g.p*100)+'%';
+});
+if(totQ)document.getElementById('totq').textContent=totQ;
+document.getElementById('totgot').textContent=totGot;
+
+/* transit map: line 1 left to right, line 2 back right to left, line 3 left to right */
+const nextId=(M.find(m=>{const g=prog(m);const PP=window.TRILHA_PROGRESS;return !((PP&&PP.status(m.id)==='done')||(g.tot&&g.got>=g.tot))})||{}).id;
+const svg=document.getElementById('mapsvg');
+const COL={1:'var(--green)',2:'var(--line2)',3:'var(--line3)',4:'var(--coral)',5:'var(--line5)'};
+const NAME={1:'Linha 1 · stack da vaga',2:'Linha 2 · nível pleno',3:'Linha 3 · o que as vagas pedem',4:'Linha 4 · rumo ao sênior',5:'Linha 5 · cibersegurança'};
+const draw=()=>{
+  const W=svg.clientWidth,H=svg.clientHeight;if(!W||!H)return;
+  const narrow=W<560,r=narrow?12:15,bend=narrow?22:46;
+  const x0=bend+r+4,x1=W-bend-r-4;
+  const ys=narrow?[48,148,248,348,448]:[74,194,314,434,554];
+  const pos={};
+  [1,2,3,4,5].forEach((n,li)=>{
+    const ms=M.filter(m=>m.line===n);const y=ys[li];
+    ms.forEach((m,i)=>{const t=ms.length>1?i/(ms.length-1):0;pos[m.id]=[n%2===0?x1-t*(x1-x0):x0+t*(x1-x0),y]});
+  });
+  let h='';
+  [1,2,3,4,5].forEach((n,li)=>{h+=`<path d="M${x0} ${ys[li]}H${x1}" stroke="${COL[n]}" stroke-width="7" fill="none" stroke-linecap="round"/>`});
+  h+=`<path d="M${x1} ${ys[0]}C${x1+bend*1.3} ${ys[0]},${x1+bend*1.3} ${ys[1]},${x1} ${ys[1]}" stroke="${COL[2]}" stroke-width="4" fill="none" stroke-dasharray="7 6"/>`;
+  h+=`<path d="M${x0} ${ys[1]}C${x0-bend*1.3} ${ys[1]},${x0-bend*1.3} ${ys[2]},${x0} ${ys[2]}" stroke="${COL[3]}" stroke-width="4" fill="none" stroke-dasharray="7 6"/>`;
+  h+=`<path d="M${x1} ${ys[2]}C${x1+bend*1.3} ${ys[2]},${x1+bend*1.3} ${ys[3]},${x1} ${ys[3]}" stroke="${COL[4]}" stroke-width="4" fill="none" stroke-dasharray="7 6"/>`;
+  h+=`<path d="M${x0} ${ys[3]}C${x0-bend*1.3} ${ys[3]},${x0-bend*1.3} ${ys[4]},${x0} ${ys[4]}" stroke="${COL[5]}" stroke-width="4" fill="none" stroke-dasharray="7 6"/>`;
+  if(!narrow)[1,2,3,4,5].forEach((n,li)=>{h+=`<text x="${x0-r}" y="${ys[li]-r-16}" font-size="13" font-weight="600" fill="var(--muted)" font-family="Inter,sans-serif">${NAME[n]}</text>`});
+  M.forEach(m=>{
+    const [x,y]=pos[m.id];const g=prog(m);const col=COL[m.line];
+    const PP=window.TRILHA_PROGRESS;const full=(PP&&PP.status(m.id)==='done')||(g.tot&&g.got>=g.tot);const R=r+(narrow?4:6),len=2*Math.PI*R;
+    h+=`<a href="${m.file}"><title>${esc(m.name)}${g.tot?` · ${g.got} de ${g.tot}`:''}</title>`;
+    if(m.id===nextId)h+=`<circle class="pulse" cx="${x}" cy="${y}" r="${r+2}" fill="none" stroke="var(--green)" stroke-width="3"/>`;
+    if(g.p>0)h+=`<circle cx="${x}" cy="${y}" r="${R}" fill="none" stroke="var(--green-ink)" stroke-width="3.5" stroke-dasharray="${(len*g.p).toFixed(1)} ${len.toFixed(1)}" transform="rotate(-90 ${x} ${y})" stroke-linecap="round"/>`;
+    h+=`<circle class="st" cx="${x}" cy="${y}" r="${r}" fill="${full?col:'var(--bg)'}" stroke="${col}" stroke-width="4"/>`;
+    h+=`<text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="central" font-size="${narrow?12:13}" font-weight="700" font-family="'Space Grotesk',sans-serif" fill="${full?'var(--bg)':'var(--ink)'}" style="stroke:none">${+m.id}</text>`;
+    if(!narrow)h+=`<text x="${x}" y="${y+r+22}" text-anchor="middle" font-size="13.5" font-weight="500" font-family="Inter,sans-serif" fill="var(--ink)">${esc(m.short)}</text>`;
+    h+='</a>';
+  });
+  svg.innerHTML=h;
+};
+const mapObs=new ResizeObserver(draw);mapObs.observe(svg);draw();
+}
+</script>
+</body>
+</html>

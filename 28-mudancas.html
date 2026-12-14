@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mudanças seguras em produção</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="trilha.css">
+</head>
+<body data-mod="28">
+
+<header class="hero">
+  <nav class="line" data-current="28"><a href="index.html">← Trilha</a></nav>
+  <div class="in">
+    <h1>Mudanças seguras: feature flags, schemas, backfill e shadow tables</h1>
+    <p class="lede">Júnior pensa no código novo. Sênior pensa no caminho entre o sistema de hoje e o de amanhã, com as duas versões rodando juntas, milhões de linhas antigas para migrar e um botão para voltar atrás. Em banco, "parar o sistema no domingo de madrugada" quase nunca é opção: o PIX funciona 24 horas por dia.</p>
+    <div class="facts">
+      <div><b>~10 h</b><span>de estudo estimado</span></div>
+      <div><b>17</b><span>perguntas de entrevista</span></div>
+      <div><b>Expandir → contrair</b><span>o padrão que une tudo</span></div>
+    </div>
+    <figure class="pic">
+      <div class="diagram"><div class="scroll">
+        <svg viewBox="0 0 900 300" role="img" aria-label="As cinco etapas de uma mudança de schema sem parada: expandir, escrita dupla, backfill, leitura sombra e troca, contrair">
+          <defs><marker id="a28-1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="s-arrow"/></marker></defs>
+          <rect x="10" y="14" width="164" height="30" rx="8" class="s-mist"/><text x="92" y="34" text-anchor="middle" class="s-tb">Expandir</text>
+          <rect x="190" y="14" width="512" height="30" rx="8" class="s-mist"/><text x="446" y="34" text-anchor="middle" class="s-tb">Migrar</text>
+          <rect x="718" y="14" width="172" height="30" rx="8" class="s-mist"/><text x="804" y="34" text-anchor="middle" class="s-tb">Contrair</text>
+          <g text-anchor="middle">
+            <rect x="10" y="62" width="164" height="150" rx="12" class="s-box"/>
+            <text x="92" y="92" class="s-tb">1. Estrutura nova</text>
+            <text x="92" y="118" class="s-t">Cria tabela ou</text><text x="92" y="136" class="s-t">coluna nova vazia</text>
+            <text x="92" y="170" class="s-tm">app lê e escreve</text><text x="92" y="188" class="s-tm">só no antigo</text>
+
+            <rect x="190" y="62" width="164" height="150" rx="12" class="s-box"/>
+            <text x="272" y="92" class="s-tb">2. Escrita dupla</text>
+            <text x="272" y="118" class="s-t">Toda escrita nova</text><text x="272" y="136" class="s-t">vai para os dois</text>
+            <text x="272" y="170" class="s-tm">leitura ainda</text><text x="272" y="188" class="s-tm">no antigo</text>
+
+            <rect x="364" y="62" width="164" height="150" rx="12" class="s-box"/>
+            <text x="446" y="92" class="s-tb">3. Backfill</text>
+            <text x="446" y="118" class="s-t">Copia o histórico</text><text x="446" y="136" class="s-t">em lotes</text>
+            <text x="446" y="170" class="s-tm">idempotente,</text><text x="446" y="188" class="s-tm">retomável, lento</text>
+
+            <rect x="538" y="62" width="164" height="150" rx="12" class="s-hot"/>
+            <text x="620" y="92" class="s-tb s-ton">4. Leitura sombra</text>
+            <text x="620" y="118" class="s-t s-ton">Lê dos dois e</text><text x="620" y="136" class="s-t s-ton">compara; flag troca</text>
+            <text x="620" y="170" class="s-t s-ton">a leitura oficial</text><text x="620" y="188" class="s-t s-ton">para o novo</text>
+
+            <rect x="718" y="62" width="172" height="150" rx="12" class="s-box"/>
+            <text x="804" y="92" class="s-tb">5. Remove o velho</text>
+            <text x="804" y="118" class="s-t">Para de escrever</text><text x="804" y="136" class="s-t">no antigo</text>
+            <text x="804" y="170" class="s-tm">depois de um prazo,</text><text x="804" y="188" class="s-tm">apaga a estrutura</text>
+          </g>
+          <path d="M174 137H186" class="s-line" marker-end="url(#a28-1)"/>
+          <path d="M354 137H360" class="s-line" marker-end="url(#a28-1)"/>
+          <path d="M528 137H534" class="s-line" marker-end="url(#a28-1)"/>
+          <path d="M702 137H714" class="s-line" marker-end="url(#a28-1)"/>
+          <path d="M620 222V246H272V222" class="s-rline s-dash" marker-end="url(#a28-1)"/>
+          <text x="446" y="270" text-anchor="middle" class="s-tc">Divergência na comparação? Desliga a flag e volta a ler do antigo, sem deploy</text>
+        </svg>
+      </div></div>
+      <figcaption>Expandir e contrair (parallel change). Até o passo 4, voltar atrás custa só desligar uma flag. Só o passo 5 é difícil de desfazer, por isso vem por último e sem pressa.</figcaption>
+    </figure>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Seções"><div class="in scroll">
+  <a href="#porque">Júnior x sênior</a>
+  <a href="#flags">Feature flags</a>
+  <a href="#schema">Schema no banco</a>
+  <a href="#travas">Operações que travam</a>
+  <a href="#eventos">Eventos e APIs</a>
+  <a href="#backfill">Backfill</a>
+  <a href="#shadow">Shadow tables</a>
+  <a href="#sombra">Tráfego e leitura sombra</a>
+  <a href="#exemplos">Exemplos práticos</a>
+  <a href="#armadilhas">Armadilhas</a>
+  <a href="#checklist">Checklist</a>
+  <a href="#perguntas">Perguntas</a>
+  <a href="#fontes">Fontes</a>
+</div></nav>
+
+<main>
+<section class="sec" id="porque"><div class="in">
+  <h2>O que muda entre a resposta de um júnior e a de um sênior</h2>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Conceito</th><th>Júnior costuma responder</th><th>Sênior costuma responder</th></tr></thead>
+    <tbody>
+      <tr><th>Feature flag</th><td>"Um if que liga e desliga a funcionalidade."</td><td>"Depende do tipo: release, experimento, operação ou permissão. Cada um tem dono, prazo de vida e plano de remoção. E separa deploy de lançamento."</td></tr>
+      <tr><th>Schema evolution</th><td>"Escrevo a migration e subo junto com o código."</td><td>"Durante o deploy, a versão N e a N−1 do app rodam ao mesmo tempo contra o mesmo banco. Toda migration tem que servir às duas. Por isso expando antes e contraio depois."</td></tr>
+      <tr><th>Backfill</th><td>"Um UPDATE na tabela inteira."</td><td>"Em lotes por chave, idempotente, retomável, com pausa quando a réplica atrasa, e com uma reconciliação no fim provando que não faltou linha."</td></tr>
+      <tr><th>Shadow tables</th><td>"Não sei."</td><td>"Para alterar tabela gigante sem travar: cria-se a tabela fantasma com o schema novo, copia-se em lotes, acompanha-se as escritas por trigger ou binlog e troca-se no fim. É o que gh-ost e pt-online-schema-change fazem."</td></tr>
+      <tr><th>Dual writes</th><td>"Grava nos dois lugares."</td><td>"Gravar em dois sistemas sem transação comum gera divergência na primeira falha. Na migração, uso escrita dupla na mesma transação ou outbox/CDC, e verifico com leitura comparada." Ver <a href="25-idempotencia.html">módulo 25</a>.</td></tr>
+    </tbody>
+  </table></div>
+  <div class="split">
+    <div class="box analogy"><span class="tag">Analogia</span><p>Reformar o banheiro com a família morando na casa. Você instala o chuveiro novo ao lado do velho (expandir), testa a água nos dois (comparar), muda o hábito de todo mundo para o novo (trocar a leitura) e só então arranca o velho (contrair). Quebrar a parede inteira no primeiro dia deixa todo mundo sem banho.</p></div>
+    <div class="box note"><span class="tag">Anote no caderno</span><ul>
+      <li>Deploy é técnico; lançamento é decisão de negócio. A flag separa os dois.</li>
+      <li>Todo schema precisa servir à versão atual e à anterior do app.</li>
+      <li>Backfill: lote, idempotência, checkpoint, throttle, reconciliação.</li>
+      <li>Só a etapa de contrair é difícil de desfazer.</li>
+    </ul></div>
+  </div>
+</div></section>
+
+<section class="sec" id="flags"><div class="in">
+  <h2>Feature flags: quatro tipos com vidas muito diferentes</h2>
+  <p class="kicker">Pete Hodgson, no texto publicado em martinfowler.com, separa as flags pelo tempo que vivem e por quanto a decisão muda de uma requisição para outra. Tratar todas iguais é o que transforma flags em dívida.</p>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Tipo</th><th>Para quê</th><th>Quanto vive</th><th>Decisão</th><th>Exemplo no banco</th></tr></thead>
+    <tbody>
+      <tr><th>Release</th><td>Subir código incompleto ou não lançado desligado</td><td>Curta: uma ou duas semanas</td><td>Estática por versão</td><td>Nova tela de PIX agendado escondida até a data do lançamento</td></tr>
+      <tr><th>Experimento</th><td>Teste A/B</td><td>O suficiente para ter resultado estatístico, de horas a semanas</td><td>Muito dinâmica, por usuário</td><td>Dois textos de oferta de crédito para metade dos clientes cada</td></tr>
+      <tr><th>Operação (ops)</th><td>Controlar o comportamento do sistema em produção; inclui o kill switch</td><td>Em geral curta; alguns kill switches duram anos</td><td>Precisa mudar em segundos, no meio de um incidente</td><td>Desligar a consulta ao bureau de crédito quando ele cai</td></tr>
+      <tr><th>Permissão</th><td>Liberar recurso para um grupo</td><td>Longa, às vezes anos</td><td>Por requisição, conforme o usuário</td><td>Funcionalidade só para clientes do segmento alta renda ou para funcionários (beta)</td></tr>
+    </tbody>
+  </table></div>
+  <div class="split">
+    <div>
+      <h3 style="margin-top:0">Ciclo de vida de uma flag de release</h3>
+      <ol class="tl">
+        <li><div class="v">Criar<small>com dono e prazo</small></div><div><p>Nome descritivo, tipo, responsável e data para remover, registrados junto da flag.</p></div></li>
+        <li><div class="v">Ligar<small>aos poucos</small></div><div><p>Funcionários → 1% → 10% → 50% → 100%, olhando erro e latência a cada passo.</p></div></li>
+        <li class="hot"><div class="v">Remover<small>o passo esquecido</small></div><div><p>Com 100% estável, apague a flag e o caminho antigo do código. Flag que ninguém remove vira débito técnico.</p></div></li>
+      </ol>
+    </div>
+    <div>
+      <h3 style="margin-top:0">Onde avaliar</h3>
+      <p>No servidor, quando a decisão envolve dinheiro, limite ou regra de negócio: o app do cliente pode ser adulterado. No cliente só o que é puramente visual. Para não amarrar o código a um fornecedor, existe o <strong>OpenFeature</strong>: uma especificação aberta, incubada na CNCF, com uma API de avaliação única. Os "providers" fazem a ponte para a ferramenta que a empresa usa.</p>
+      <div class="code"><div class="code-h"><span>Java · OpenFeature</span><button type="button">Copiar</button></div><pre><code class="language-java">Client flags = OpenFeatureAPI.getInstance().getClient();
+
+// contexto: quem está pedindo (para rollout por porcentagem)
+EvaluationContext ctx = new ImmutableContext(clienteId);
+
+// o segundo argumento é o padrão se o provedor cair
+boolean motorNovo = flags.getBooleanValue(
+        "pix-motor-v2", false, ctx);
+
+return motorNovo ? motorV2.enviar(pix) : motorV1.enviar(pix);</code></pre></div>
+    </div>
+  </div>
+  <div class="box warn"><span class="tag">Armadilha</span><p>Padrão "ligado" quando o serviço de flags falha. Se o provedor cai e a flag de um recurso arriscado volta como <code>true</code>, você lançou sem querer. O valor padrão deve ser o comportamento seguro.</p></div>
+</div></section>
+
+<section class="sec" id="schema"><div class="in">
+  <h2>Schema no banco: a versão nova e a antiga do app rodam juntas</h2>
+  <p class="kicker">Num rolling deploy, por alguns minutos ou horas, metade dos pods roda a versão N e metade a N−1. Se a migration renomeia uma coluna, a metade antiga quebra no mesmo segundo.</p>
+  <div class="flow">
+    <div class="node bad"><b>Errado</b><small>ALTER TABLE ... RENAME COLUMN junto com o deploy</small></div>
+    <div class="arr"><span>→</span></div>
+    <div class="node bad"><b>Pods antigos</b><small>ainda pedem a coluna velha e quebram</small></div>
+    <div class="arr"><span>→</span></div>
+    <div class="node bad"><b>Rollback</b><small>também quebra: o banco já mudou</small></div>
+  </div>
+  <h3>Renomear uma coluna em cinco deploys</h3>
+  <ol class="steps">
+    <li><h4>Expandir</h4><p>Adicionar <code>chave_pix</code> nova, nula. Código ainda usa só <code>chave</code>.</p></li>
+    <li><h4>Escrita dupla</h4><p>Deploy do app que grava nas duas colunas e lê da antiga.</p></li>
+    <li><h4>Backfill</h4><p>Copiar <code>chave</code> para <code>chave_pix</code> nas linhas antigas, em lotes.</p></li>
+    <li><h4>Trocar a leitura</h4><p>Deploy que lê de <code>chave_pix</code> (pode ser atrás de flag) e continua gravando nas duas, para permitir rollback.</p></li>
+    <li><h4>Contrair</h4><p>Deploy que para de gravar em <code>chave</code>. Num deploy seguinte, depois de um prazo de segurança, a migration apaga a coluna.</p></li>
+  </ol>
+  <dl class="terms">
+    <dt>Migration versionada</dt><dd>Flyway e Liquibase guardam numa tabela do banco quais scripts já rodaram e aplicam os novos em ordem. O mesmo script roda em dev, homologação e produção.</dd>
+    <dt>DDL separado de dados</dt><dd>Mudança de estrutura numa migration curta; cópia de dados num job de backfill à parte, que pode levar horas sem segurar lock.</dd>
+    <dt>Para frente, não para trás</dt><dd>Em produção, desfazer costuma ser outra migration para frente. "Down migrations" que apagam dado novo são perigosas.</dd>
+  </dl>
+</div></section>
+
+<section class="sec" id="travas"><div class="in">
+  <h2>Operações que travam uma tabela grande e como contorná-las</h2>
+  <p class="kicker">No PostgreSQL, o ALTER TABLE pega por padrão o lock mais forte (ACCESS EXCLUSIVE), que bloqueia até leitura. Se ele demorar ou ficar na fila atrás de uma transação longa, todas as consultas à tabela ficam paradas atrás dele.</p>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Operação</th><th>Risco</th><th>Como fazer com segurança</th></tr></thead>
+    <tbody>
+      <tr><th>ADD COLUMN com DEFAULT</th><td>Com default volátil, como <code>clock_timestamp()</code>, reescreve a tabela inteira</td><td>Default não volátil (constante) não reescreve no PostgreSQL atual: o valor fica nos metadados. Para valor calculado por linha, adicione nula e faça backfill.</td></tr>
+      <tr><th>CREATE INDEX</th><td>Bloqueia INSERT, UPDATE e DELETE até terminar</td><td><code>CREATE INDEX CONCURRENTLY</code>: não bloqueia escritas, mas varre a tabela duas vezes, não roda dentro de transação e, se falhar, deixa um índice INVALID para apagar e refazer. No Oracle, <code>CREATE INDEX ... ONLINE</code>.</td></tr>
+      <tr><th>ADD CONSTRAINT (FK, CHECK)</th><td>Valida a tabela inteira segurando lock</td><td>Em dois passos: <code>ADD CONSTRAINT ... NOT VALID</code> (rápido, vale para linhas novas) e depois <code>VALIDATE CONSTRAINT</code>, que pega um lock mais fraco e não bloqueia escritas.</td></tr>
+      <tr><th>Mudar tipo de coluna</th><td>Geralmente reescreve a tabela</td><td>Coluna nova + escrita dupla + backfill + troca (expandir e contrair), ou shadow table.</td></tr>
+      <tr><th>Qualquer DDL</th><td>Fica na fila atrás de uma transação longa e bloqueia quem chega depois</td><td>Defina <code>lock_timeout</code> curto na sessão da migration e tente de novo, em vez de travar o sistema.</td></tr>
+    </tbody>
+  </table></div>
+  <div class="code"><div class="code-h"><span>SQL · PostgreSQL</span><button type="button">Copiar</button></div><pre><code class="language-sql">-- desiste em 3 s em vez de enfileirar todo mundo atrás de si
+SET lock_timeout = '3s';
+
+-- índice sem bloquear escritas (fora de transação;
+-- no Flyway, script configurado com executeInTransaction=false)
+CREATE INDEX CONCURRENTLY idx_lanc_conta_data
+    ON lancamentos (conta_id, criado_em);
+
+-- FK em dois passos
+ALTER TABLE lancamentos
+    ADD CONSTRAINT fk_lanc_conta FOREIGN KEY (conta_id)
+    REFERENCES contas (id) NOT VALID;
+ALTER TABLE lancamentos VALIDATE CONSTRAINT fk_lanc_conta;</code></pre></div>
+</div></section>
+
+<section class="sec" id="eventos"><div class="in">
+  <h2>Schema de eventos e de APIs segue a mesma regra</h2>
+  <div class="split">
+    <div>
+      <p>Evento no Kafka e contrato de API são schemas com consumidores que você não controla. Vale o mesmo raciocínio: adicionar campo opcional é seguro; remover, renomear ou trocar tipo quebra.</p>
+      <ul>
+        <li><strong>Eventos:</strong> Schema Registry com regra de compatibilidade (BACKWARD por padrão no Confluent); quebra de contrato vira tópico ou versão nova, com convivência. Detalhes no <a href="06-filas.html#schemas">módulo 6</a>.</li>
+        <li><strong>APIs:</strong> versão nova na URL ou cabeçalho, as duas no ar por um período, com aviso de descontinuação. Ver <a href="14-microsservicos.html">módulo 14</a>.</li>
+        <li><strong>Leitor tolerante:</strong> o consumidor ignora campo que não conhece, em vez de falhar.</li>
+      </ul>
+    </div>
+    <div class="box tip"><span class="tag">Na entrevista</span><p>"Como você muda um campo de um evento que cinco times consomem?" A resposta sênior tem três partes: mudança compatível sempre que possível; quando não for, publicar as duas versões por um tempo e acompanhar quem ainda lê a antiga; só desligar a antiga quando o último consumidor migrar.</p></div>
+  </div>
+</div></section>
+
+<section class="sec" id="backfill"><div class="in">
+  <h2>Backfill: preencher o passado sem derrubar o presente</h2>
+  <p class="kicker">Backfill é preencher uma estrutura nova com dados antigos: a coluna nova das 300 milhões de linhas, a tabela de lançamentos a partir do saldo, os eventos que um consumidor novo nunca viu.</p>
+  <figure class="diagram"><div class="scroll">
+    <svg viewBox="0 0 900 250" role="img" aria-label="Laço de backfill: ler lote pela chave, transformar, gravar de forma idempotente, salvar checkpoint, verificar lag e pausar">
+      <defs><marker id="a28-2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="s-arrow"/></marker></defs>
+      <g text-anchor="middle">
+        <rect x="10" y="70" width="150" height="80" rx="12" class="s-box"/><text x="85" y="102" class="s-tb">Lê 1.000 linhas</text><text x="85" y="124" class="s-tm">id &gt; último_id</text>
+        <rect x="190" y="70" width="150" height="80" rx="12" class="s-box"/><text x="265" y="102" class="s-tb">Transforma</text><text x="265" y="124" class="s-tm">regra nova</text>
+        <rect x="370" y="70" width="160" height="80" rx="12" class="s-hot"/><text x="450" y="102" class="s-tb s-ton">Grava idempotente</text><text x="450" y="124" class="s-t s-ton">UPSERT ou WHERE nulo</text>
+        <rect x="560" y="70" width="150" height="80" rx="12" class="s-box"/><text x="635" y="102" class="s-tb">Checkpoint</text><text x="635" y="124" class="s-tm">salva último_id</text>
+        <rect x="740" y="70" width="150" height="80" rx="12" class="s-warn"/><text x="815" y="102" class="s-tb">Freio</text><text x="815" y="124" class="s-tm">lag alto? pausa</text>
+      </g>
+      <path d="M160 110H186" class="s-line" marker-end="url(#a28-2)"/>
+      <path d="M340 110H366" class="s-line" marker-end="url(#a28-2)"/>
+      <path d="M530 110H556" class="s-line" marker-end="url(#a28-2)"/>
+      <path d="M710 110H736" class="s-line" marker-end="url(#a28-2)"/>
+      <path d="M815 150V190H85V154" class="s-line s-dash" marker-end="url(#a28-2)"/>
+      <text x="450" y="214" text-anchor="middle" class="s-tm">repete até acabar; se o job morrer, recomeça do checkpoint</text>
+      <text x="450" y="40" text-anchor="middle" class="s-t">No fim: reconciliação conta e compara antigo x novo</text>
+    </svg>
+  </div><figcaption>As cinco propriedades de um backfill seguro: lotes pela chave (keyset, nunca OFFSET), escrita idempotente, checkpoint para retomar, freio quando o banco ou a réplica sofrem, e verificação no final.</figcaption></figure>
+  <dl class="terms">
+    <dt>Keyset, não OFFSET</dt><dd><code>WHERE id &gt; :ultimo ORDER BY id LIMIT 1000</code> custa o mesmo no lote 1 e no lote 300 mil. Com OFFSET, cada página fica mais lenta que a anterior.</dd>
+    <dt>Idempotente</dt><dd>Rodar o mesmo lote duas vezes dá o mesmo resultado. Assim, retomar depois de uma queda é seguro.</dd>
+    <dt>Retomável</dt><dd>O progresso fica gravado (último id, ou a própria condição "coluna ainda nula"), não na memória do processo.</dd>
+    <dt>Throttle</dt><dd>Pausa entre lotes e para de vez quando o atraso de replicação ou a CPU passam de um limite. Rodar fora do horário de pico ajuda.</dd>
+    <dt>Reconciliação</dt><dd>Contagens e somas de controle comparando origem e destino. Backfill sem verificação é esperança, não migração.</dd>
+    <dt>Corrida com escritas novas</dt><dd>Enquanto o backfill roda, o app continua escrevendo. Por isso a escrita dupla começa <em>antes</em> do backfill, e o backfill não sobrescreve linha que a escrita dupla já preencheu.</dd>
+  </dl>
+  <h3>Backfill de eventos: reprocessar no Kafka</h3>
+  <p>Um consumidor novo (por exemplo, o serviço de cashback) precisa do histórico de compras. Se os eventos ainda estão dentro da retenção do tópico, cria-se um grupo de consumidores novo e lê-se desde o início, ou reposiciona-se o offset por data. O consumidor tem que ser idempotente, porque vai receber eventos que outros já processaram. Se a retenção não cobre o período, o backfill vem do banco de origem ou de um snapshot.</p>
+  <div class="code"><div class="code-h"><span>Bash · Kafka</span><button type="button">Copiar</button></div><pre><code class="language-bash"># volta o grupo do cashback para 1º de novembro (grupo parado)
+kafka-consumer-groups.sh --bootstrap-server kafka:9092 \
+  --group cashback --topic compras-cartao \
+  --reset-offsets --to-datetime 2026-11-01T00:00:00.000 \
+  --execute</code></pre></div>
+</div></section>
+
+<section class="sec" id="shadow"><div class="in">
+  <h2>Shadow tables: alterar tabela gigante sem parar o sistema</h2>
+  <p class="kicker">Quando o banco não faz a alteração online, a técnica é construir uma cópia fantasma com o schema novo, mantê-la em dia e trocar as duas num instante.</p>
+  <figure class="diagram"><div class="scroll">
+    <svg viewBox="0 0 900 270" role="img" aria-label="Fluxo de shadow table: tabela original, tabela fantasma com schema novo, cópia em lotes, captura de mudanças por trigger ou binlog e troca no final">
+      <defs><marker id="a28-3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="s-arrow"/></marker></defs>
+      <rect x="20" y="40" width="200" height="90" rx="12" class="s-box"/>
+      <text x="120" y="78" text-anchor="middle" class="s-tb">transacoes</text>
+      <text x="120" y="102" text-anchor="middle" class="s-tm">tabela original, em uso</text>
+      <rect x="520" y="40" width="220" height="90" rx="12" class="s-hot"/>
+      <text x="630" y="78" text-anchor="middle" class="s-tb s-ton">_transacoes_gho</text>
+      <text x="630" y="102" text-anchor="middle" class="s-t s-ton">fantasma com schema novo</text>
+      <path d="M220 70H514" class="s-line" marker-end="url(#a28-3)"/>
+      <text x="367" y="60" text-anchor="middle" class="s-t">1. cópia em lotes, com freio</text>
+      <path d="M220 110H514" class="s-gline s-dash" marker-end="url(#a28-3)"/>
+      <text x="367" y="132" text-anchor="middle" class="s-t">2. mudanças ao vivo</text>
+      <text x="367" y="150" text-anchor="middle" class="s-tm">trigger (pt-osc) ou binlog (gh-ost)</text>
+      <rect x="20" y="180" width="200" height="56" rx="12" class="s-mist"/>
+      <text x="120" y="213" text-anchor="middle" class="s-t">App continua escrevendo</text>
+      <path d="M120 180V136" class="s-line" marker-end="url(#a28-3)"/>
+      <rect x="520" y="180" width="220" height="56" rx="12" class="s-box"/>
+      <text x="630" y="206" text-anchor="middle" class="s-tb">3. Troca (cut-over)</text>
+      <text x="630" y="226" text-anchor="middle" class="s-tm">rename atômico das duas</text>
+      <path d="M630 130V176" class="s-line" marker-end="url(#a28-3)"/>
+      <text x="820" y="90" text-anchor="middle" class="s-tm">pode pausar,</text>
+      <text x="820" y="108" text-anchor="middle" class="s-tm">testar em réplica</text>
+    </svg>
+  </div><figcaption>As ferramentas clássicas são do mundo MySQL, mas a ideia vale para qualquer banco e para migrações feitas na mão.</figcaption></figure>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Ferramenta</th><th>Como acompanha as escritas</th><th>Destaques</th></tr></thead>
+    <tbody>
+      <tr><th>pt-online-schema-change (Percona, MySQL)</th><td>Triggers na tabela original copiam cada mudança para a cópia</td><td>Copia em pedaços pequenos e troca com <code>RENAME TABLE</code> atômico; chaves estrangeiras exigem opção especial.</td></tr>
+      <tr><th>gh-ost (GitHub, MySQL)</th><td>Sem triggers: lê o binlog e aplica as mudanças na tabela fantasma de forma assíncrona</td><td>Pode ser pausado e reconfigurado em execução, freia quando necessário, adia o cut-over e roda um teste completo numa réplica (<code>--test-on-replica</code>).</td></tr>
+      <tr><th>Oracle</th><td>Redefinição online (<code>DBMS_REDEFINITION</code>) e operações <code>ONLINE</code></td><td>A própria documentação recomenda a redefinição online quando um <code>ALTER TABLE MOVE</code> bloquearia DML.</td></tr>
+    </tbody>
+  </table></div>
+  <div class="box analogy"><span class="tag">Analogia</span><p>Trocar a ponte de um rio movimentado: constrói-se a ponte nova ao lado, com o trânsito ainda passando pela velha. No dia da troca, muda-se só a placa de desvio, em segundos.</p></div>
+</div></section>
+
+<section class="sec" id="sombra"><div class="in">
+  <h2>Tráfego e leitura sombra: provar que o novo acerta antes de confiar nele</h2>
+  <div class="split">
+    <div>
+      <dl class="terms">
+        <dt>Dark launch</dt><dd>Rodar a funcionalidade nova com usuários reais sem que eles percebam, para medir carga e desempenho antes do lançamento. O resultado não aparece na tela.</dd>
+        <dt>Shadow traffic</dt><dd>Espelhar uma cópia das requisições reais para o sistema novo e descartar a resposta. Só é seguro para leitura ou para operações sem efeito colateral: nunca espelhe um PIX de verdade.</dd>
+        <dt>Leitura comparada</dt><dd>O código lê dos dois caminhos, devolve o resultado do antigo e registra divergências. O GitHub publicou a biblioteca Scientist para isso, e a Stripe a usou na migração de assinaturas.</dd>
+      </dl>
+    </div>
+    <div>
+      <div class="code" style="margin-top:0"><div class="code-h"><span>Java · leitura comparada</span><button type="button">Copiar</button></div><pre><code class="language-java">public BigDecimal saldo(long contaId) {
+    BigDecimal oficial = contaRepo.saldoColuna(contaId);
+    if (flags.getBooleanValue("saldo-sombra", false)) {
+        try {
+            BigDecimal novo = lancRepo.somaLancamentos(contaId);
+            if (oficial.compareTo(novo) != 0) {
+                divergencias.increment();          // métrica
+                log.warn("saldo divergente conta={}", contaId);
+            }
+        } catch (Exception e) {
+            log.warn("falha na leitura sombra", e); // nunca afeta o cliente
+        }
+    }
+    return oficial;  // cliente sempre recebe o caminho antigo
+}</code></pre></div>
+    </div>
+  </div>
+  <div class="box note"><span class="tag">Anote no caderno</span><p>A Stripe descreve a migração online em quatro passos: escrita dupla, trocar as leituras, trocar as escritas, remover o modelo antigo. O backfill e a leitura comparada acontecem entre o primeiro e o segundo passo.</p></div>
+</div></section>
+
+<section class="sec tint" id="exemplos"><div class="in">
+  <h2>Exemplos práticos</h2>
+
+  <div class="example">
+    <h3>Exemplo 1: trocar a coluna saldo por uma tabela de lançamentos, sem parar</h3>
+    <p>Hoje <code>contas.saldo</code> é um NUMERIC que o código atualiza. Queremos que o saldo seja a soma de lançamentos imutáveis (partidas dobradas, ver <a href="20-dominio-financeiro.html">módulo 20</a>), sem nenhum minuto de PIX fora do ar.</p>
+    <ol class="steps">
+      <li><h4>Expandir</h4><p>Criar <code>lancamentos</code> com índice em <code>(conta_id, criado_em)</code> e chave única de idempotência. Nenhum código usa ainda.</p></li>
+      <li><h4>Escrita dupla na mesma transação</h4><p>Toda operação que muda saldo passa a fazer as duas coisas na mesma transação do banco: atualizar a coluna e inserir o lançamento. Como é o mesmo banco, não existe o risco de gravar um e perder o outro.</p>
+        <div class="code"><div class="code-h"><span>Java · Spring</span><button type="button">Copiar</button></div><pre><code class="language-java">@Transactional
+public void debitar(long contaId, BigDecimal valor, String idemKey) {
+    contaRepo.debitarSaldo(contaId, valor);          // caminho antigo
+    lancRepo.inserir(contaId, valor.negate(), idemKey); // caminho novo
+}</code></pre></div></li>
+      <li><h4>Backfill do passado com lançamento de abertura</h4><p>O histórico antigo não existe como lançamentos. Para cada conta, num lote, cria-se um lançamento de abertura que fecha a conta: <code>abertura = saldo_atual − soma(lançamentos já gravados pela escrita dupla)</code>. O cálculo é feito com a linha da conta travada (<code>SELECT ... FOR UPDATE</code>) para nenhum débito entrar no meio. A chave de idempotência <code>abertura-&lt;conta_id&gt;</code> impede duplicar se o job reiniciar.</p></li>
+      <li><h4>Leitura sombra</h4><p>Ligar a flag <code>saldo-sombra</code>: cada consulta compara a coluna com a soma dos lançamentos e conta divergências. Investigar até a métrica ficar em zero por alguns dias.</p></li>
+      <li><h4>Trocar a leitura, aos poucos</h4><p>Flag de leitura por porcentagem de contas: 1%, 10%, 100%. A escrita dupla continua, então voltar é desligar a flag.</p></li>
+      <li><h4>Contrair</h4><p>Parar de atualizar a coluna. Semanas depois, apagá-la. A partir daqui não há volta simples, por isso é o último passo.</p></li>
+    </ol>
+  </div>
+
+  <div class="example">
+    <h3>Exemplo 2: lançar um motor de PIX novo com flag e kill switch</h3>
+    <ol class="steps">
+      <li><h4>Deploy desligado</h4><p>O motor v2 vai para produção com a flag <code>pix-motor-v2</code> desligada e padrão <code>false</code>.</p></li>
+      <li><h4>Dark launch</h4><p>Em paralelo, o v2 calcula tarifas e validações das requisições reais sem enviar nada, e o resultado é comparado ao do v1.</p></li>
+      <li><h4>Rollout progressivo</h4><p>Funcionários, depois 1% dos clientes (o mesmo cliente sempre no mesmo grupo, pelo hash do id), olhando taxa de erro, p99 e reclamações a cada passo.</p></li>
+      <li><h4>Kill switch</h4><p>Uma flag de operação desliga o v2 em segundos, sem deploy, se o p99 passar do limite. Teste o desligamento antes de precisar dele.</p></li>
+      <li><h4>Limpeza</h4><p>Com 100% estável por algumas semanas, apagar o v1 e a flag de release. O kill switch pode ficar, documentado.</p></li>
+    </ol>
+  </div>
+
+  <div class="example">
+    <h3>Exemplo 3: criar índice numa tabela de 500 milhões de transações</h3>
+    <ol class="steps">
+      <li><h4>Escolher o comando certo</h4><p>PostgreSQL: <code>CREATE INDEX CONCURRENTLY</code>, numa migration que roda fora de transação. Oracle: <code>CREATE INDEX ... ONLINE</code>.</p></li>
+      <li><h4>Proteger o resto do sistema</h4><p><code>lock_timeout</code> curto, horário de menor movimento, acompanhar I/O e atraso de réplica.</p></li>
+      <li><h4>Verificar o resultado</h4><p>Se o comando falhou, o PostgreSQL deixa um índice marcado INVALID, que pesa nas escritas sem ajudar as leituras. Apague e refaça, ou use <code>REINDEX INDEX CONCURRENTLY</code>.</p></li>
+    </ol>
+  </div>
+
+  <div class="example">
+    <h3>Exemplo 4: backfill de uma coluna nova em lotes</h3>
+    <ol class="steps">
+      <li><h4>Coluna nova e nula</h4><p><code>ALTER TABLE transacoes ADD COLUMN valor_centavos BIGINT;</code> é instantâneo: não há default calculado.</p></li>
+      <li><h4>Escrita dupla primeiro</h4><p>O app passa a preencher <code>valor_centavos</code> em toda transação nova.</p></li>
+      <li><h4>Laço de lotes</h4>
+        <div class="code"><div class="code-h"><span>SQL · um lote</span><button type="button">Copiar</button></div><pre><code class="language-sql">-- idempotente: só toca linhas ainda nulas
+-- retomável: :ultimo_id vem da tabela de checkpoint
+UPDATE transacoes
+   SET valor_centavos = ROUND(valor * 100)
+ WHERE id &gt; :ultimo_id AND id &lt;= :ultimo_id + 1000
+   AND valor_centavos IS NULL;</code></pre></div>
+        <p>Entre lotes, o job salva o checkpoint, dorme alguns milissegundos e consulta o atraso da réplica. Acima do limite, espera.</p></li>
+      <li><h4>Reconciliar</h4><p><code>SELECT count(*) WHERE valor_centavos IS NULL</code> tem que dar zero, e <code>SUM(valor) * 100</code> tem que bater com <code>SUM(valor_centavos)</code>. Só então a coluna vira <code>NOT NULL</code>, em dois passos (constraint NOT VALID e depois VALIDATE).</p></li>
+    </ol>
+  </div>
+</div></section>
+
+<section class="sec" id="armadilhas"><div class="in">
+  <h2>Armadilhas que viram incidente</h2>
+  <div class="box warn"><span class="tag">Migration que quebra a versão anterior</span><p>Renomear ou apagar coluna no mesmo deploy que para de usá-la. Os pods antigos quebram durante o rolling deploy, e o rollback também.</p></div>
+  <div class="box warn"><span class="tag">UPDATE de tabela inteira</span><p>Uma transação gigante segura locks por minutos, enche o log de transações e faz a réplica atrasar. Sempre em lotes.</p></div>
+  <div class="box warn"><span class="tag">Backfill antes da escrita dupla</span><p>Linhas criadas durante o backfill ficam sem o dado novo. A escrita dupla vem primeiro; o backfill cuida só do passado.</p></div>
+  <div class="box warn"><span class="tag">Escrita dupla em dois sistemas sem garantia</span><p>Gravar no banco e depois no serviço novo, fora de uma transação: na primeira falha entre os dois, eles divergem para sempre. Use outbox ou CDC e verifique com leitura comparada (<a href="25-idempotencia.html">módulo 25</a>).</p></div>
+  <div class="box warn"><span class="tag">Flags eternas</span><p>Dezenas de flags de release que ninguém removeu multiplicam os caminhos do código e os testes necessários. Flag sem dono e sem data é débito técnico.</p></div>
+  <div class="box warn"><span class="tag">Shadow traffic com efeito colateral</span><p>Espelhar uma requisição que envia dinheiro, e-mail ou SMS faz o efeito acontecer duas vezes. Espelhe só leituras ou use destinos falsos.</p></div>
+</div></section>
+
+<section class="sec" id="checklist"><div class="in">
+  <h2>O que dominar antes da entrevista</h2>
+  <ul class="check">
+    <li>Explicar os quatro tipos de feature flag e o ciclo de vida de cada um.</li>
+    <li>Dizer por que deploy e lançamento são coisas diferentes.</li>
+    <li>Explicar expandir e contrair com o exemplo de renomear coluna.</li>
+    <li>Justificar por que toda migration precisa servir às versões N e N−1 do app.</li>
+    <li>Citar operações que travam tabela no PostgreSQL e as alternativas.</li>
+    <li>Descrever um backfill seguro: keyset, idempotência, checkpoint, throttle, reconciliação.</li>
+    <li>Explicar como gh-ost e pt-online-schema-change usam a tabela fantasma.</li>
+    <li>Diferenciar dark launch, shadow traffic e leitura comparada.</li>
+    <li>Explicar o risco de dual writes e como mitigá-lo.</li>
+    <li>Reprocessar eventos no Kafka com um grupo de consumidores novo.</li>
+  </ul>
+</div></section>
+
+<section class="sec tint" id="perguntas"><div class="in">
+  <h2>Perguntas para saber responder</h2>
+  <p class="kicker">Tente responder em voz alta antes de abrir. Marque "Sei responder" quando conseguir explicar sem olhar.</p>
+  <div class="qbar">
+    <div class="qmeter"><div class="track"><div class="fill"></div></div><p>0 de 17</p></div>
+    <button class="btn pri" id="q-random" type="button">Sortear uma pergunta</button>
+    <button class="btn" id="q-all" type="button">Abrir todas as respostas</button>
+    <button class="btn" id="q-reset" type="button">Zerar</button>
+  </div>
+  <div class="qlist">
+    <div class="q" id="q-28-1"><details><summary><span class="lvl">Júnior</span><span>O que é uma feature flag e para que serve?</span></summary>
+      <div class="a"><p>É um ponto de decisão no código, controlado de fora, que escolhe entre dois comportamentos sem novo deploy. Serve para subir código ainda não lançado desligado, liberar aos poucos para uma porcentagem de clientes, fazer teste A/B, desligar algo rapidamente num incidente ou liberar recurso só para um grupo. A grande vantagem é separar o deploy, que é técnico, do lançamento, que é decisão de negócio.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-28-2"><details><summary><span class="lvl">Júnior</span><span>Quais são os tipos de feature flag?</span></summary>
+      <div class="a"><p>Na classificação de Pete Hodgson: release (código não lançado, vida curta), experimento (A/B, decisão por usuário, dura até ter resultado), operação (controlar comportamento em produção, inclui kill switch, precisa mudar em segundos) e permissão (recurso para um grupo, pode durar anos). O tipo define quem é o dono, quanto tempo a flag vive e onde ela é avaliada.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-28-3"><details><summary><span class="lvl">Júnior</span><span>O que é backfill?</span></summary>
+      <div class="a"><p>É preencher uma estrutura nova com dados que já existiam: uma coluna nova nas linhas antigas, uma tabela nova a partir da antiga ou o histórico de eventos para um consumidor novo. Em tabela grande, é feito em lotes, de forma idempotente e retomável, com pausas para não sobrecarregar o banco, e termina com uma verificação de que nada ficou para trás.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-28-4"><details><summary><span class="lvl">Júnior</span><span>Por que não renomear uma coluna direto com ALTER TABLE no deploy?</span></summary>
+      <div class="a"><p>Porque durante o rolling deploy a versão antiga e a nova do app rodam juntas. Os pods antigos ainda usam o nome velho e quebram assim que a coluna muda. O rollback também quebra, porque o banco já está diferente. O caminho seguro é criar a coluna nova, gravar nas duas, copiar o passado, trocar a leitura e só depois remover a antiga.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-28-5"><details><summary><span class="lvl">Júnior</span><span>O que é expandir e contrair (parallel change)?</span></summary>
+      <div class="a"><p>Uma forma de fazer mudanças incompatíveis em três fases. Expandir: adicionar a versão nova ao lado da antiga, sem quebrar ninguém. Migrar: mover os usuários da versão antiga para a nova, aos poucos. Contrair: quando ninguém mais usa a antiga, removê-la. Vale para colunas, APIs, eventos e interfaces de código.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-28-6"><details><summary><span class="lvl p">Pleno</span><span>Como você renomeia uma coluna usada em produção sem downtime?</span></summary>
+      <div class="a"><p>Em cinco passos, cada um num deploy: adicionar a coluna nova nula; app grava nas duas e lê da antiga; backfill em lotes copiando o passado; app lê da nova, ainda gravando nas duas para permitir voltar; app para de gravar na antiga e, depois de um prazo, uma migration a apaga. Em cada passo, o estado do banco é compatível com a versão atual e com a anterior do app.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-28-7"><details><summary><span class="lvl p">Pleno</span><span>Quais operações de DDL travam uma tabela grande no PostgreSQL e como evitar?</span></summary>
+      <div class="a"><p>O ALTER TABLE pega por padrão o lock mais forte, que bloqueia até leitura. CREATE INDEX comum bloqueia escritas: use CREATE INDEX CONCURRENTLY, fora de transação e conferindo se não ficou índice INVALID. ADD COLUMN com default volátil reescreve a tabela: adicione nula e faça backfill. Constraint nova valida tudo segurando lock: use NOT VALID e depois VALIDATE CONSTRAINT. Mudar tipo de coluna costuma reescrever: prefira coluna nova. E sempre defina lock_timeout curto para a migration desistir em vez de enfileirar todo mundo atrás dela.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-28-8"><details><summary><span class="lvl p">Pleno</span><span>Como você desenha um backfill de 300 milhões de linhas?</span></summary>
+      <div class="a"><p>Lotes pela chave (keyset, <code>id &gt; :ultimo</code>), nunca OFFSET. Escrita idempotente, por exemplo só atualizando linhas ainda nulas. Checkpoint persistido para retomar. Pausa entre lotes e freio automático pelo atraso de réplica e pela carga do banco. A escrita dupla começa antes, para o backfill cuidar só do passado. No fim, reconciliação com contagens e somas de controle. Rodo num job separado da migration de DDL e acompanho por métricas.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-28-9"><details><summary><span class="lvl p">Pleno</span><span>O que é uma shadow table e como o gh-ost funciona?</span></summary>
+      <div class="a"><p>É uma cópia da tabela com o schema novo, construída enquanto a original continua em uso. O gh-ost cria a tabela fantasma, copia as linhas aos poucos e, em vez de triggers, lê o binlog do MySQL para aplicar as escritas que acontecem durante a cópia. No fim, troca as tabelas num rename atômico. Ele pode ser pausado, freia sob carga, adia a troca e permite um teste completo numa réplica. O pt-online-schema-change faz o mesmo com triggers.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-28-10"><details><summary><span class="lvl p">Pleno</span><span>Qual o problema de dual writes e como mitigar numa migração?</span></summary>
+      <div class="a"><p>Gravar em dois sistemas sem uma transação comum deixa os dois divergentes na primeira falha entre as escritas, e a divergência é silenciosa. Se as duas estruturas estão no mesmo banco, faço as duas escritas na mesma transação. Se estão em sistemas diferentes, gravo no principal com outbox ou uso CDC para propagar ao outro, com consumidor idempotente. E verifico com leitura comparada e reconciliação periódica antes de confiar no novo.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-28-11"><details><summary><span class="lvl p">Pleno</span><span>Qual a diferença entre dark launch, shadow traffic e leitura comparada?</span></summary>
+      <div class="a"><p>Dark launch é rodar o código novo com usuários reais sem que vejam o resultado, para medir carga e desempenho. Shadow traffic é espelhar uma cópia das requisições reais para o sistema novo e descartar a resposta. Leitura comparada é ler dos dois caminhos dentro do código, devolver o antigo e registrar divergências, como faz a biblioteca Scientist do GitHub. Nenhum deles pode disparar efeito colateral duplicado, como enviar um PIX.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-28-12"><details><summary><span class="lvl p">Pleno</span><span>Onde uma feature flag deve ser avaliada e qual o valor padrão?</span></summary>
+      <div class="a"><p>No servidor sempre que a decisão envolve dinheiro, limite, segurança ou regra de negócio, porque o app do cliente pode ser alterado. No cliente só o que é visual. O valor padrão, usado quando o serviço de flags falha, deve ser o comportamento seguro, normalmente o antigo. Um padrão "ligado" para recurso arriscado lança a funcionalidade sem querer no dia em que o provedor cair.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-28-13"><details><summary><span class="lvl p">Pleno</span><span>Como evitar que feature flags virem débito técnico?</span></summary>
+      <div class="a"><p>Toda flag nasce com tipo, dono e data prevista de remoção. Flags de release são removidas, junto com o caminho antigo do código, logo que chegam a 100% estáveis. Um painel ou relatório lista flags velhas e quem é o dono. Os testes cobrem os dois caminhos enquanto a flag existe. Usar um padrão como OpenFeature evita espalhar a API de um fornecedor pelo código.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-28-14"><details><summary><span class="lvl p">Pleno</span><span>Como trocar a coluna saldo por uma tabela de lançamentos sem parar o sistema?</span></summary>
+      <div class="a"><p>Criar a tabela de lançamentos; passar a gravar coluna e lançamento na mesma transação; fazer um backfill que cria, para cada conta, um lançamento de abertura igual ao saldo atual menos os lançamentos já gravados, com a conta travada e chave de idempotência; ligar a leitura sombra comparando coluna e soma; trocar a leitura por porcentagem de contas com flag; e por fim parar de atualizar a coluna e removê-la depois de um prazo. Até o último passo, voltar é desligar a flag.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-28-15"><details><summary><span class="lvl p">Pleno</span><span>Um consumidor novo precisa do histórico de eventos do Kafka. Como fazer o backfill?</span></summary>
+      <div class="a"><p>Se o período está dentro da retenção do tópico, crio um grupo de consumidores novo e leio desde o início ou reposiciono o offset por data com <code>kafka-consumer-groups --reset-offsets</code>, com o grupo parado. O consumidor precisa ser idempotente. Também cuido do volume: o reprocessamento pode sobrecarregar o banco de destino, então limito a vazão. Se a retenção não cobre, faço o backfill a partir do banco de origem ou de um snapshot e depois emendo com o fluxo ao vivo.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-28-16"><details><summary><span class="lvl p">Pleno</span><span>Por que migrations "para trás" (down) são perigosas em produção?</span></summary>
+      <div class="a"><p>Porque desfazer uma mudança de schema muitas vezes apaga dado que já foi gravado no formato novo, como uma coluna que recebeu valores. Em produção, o caminho seguro é corrigir com uma nova migration para frente e, na aplicação, usar flags para voltar ao comportamento anterior. Com expandir e contrair, a volta raramente precisa mexer no banco, porque o formato antigo continua lá até o fim.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-28-17"><details><summary><span class="lvl p">Pleno</span><span>Como você mudaria um campo de um evento que vários times consomem?</span></summary>
+      <div class="a"><p>Primeiro tento uma mudança compatível, como adicionar um campo opcional, validada pelo Schema Registry. Se for incompatível, publico as duas versões em paralelo (tópico ou versão nova), aviso os times, acompanho quem ainda consome a antiga e só desligo quando o último migrar. É expandir e contrair aplicado a eventos, com a convivência como parte do plano e não como improviso.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+  </div>
+</div></section>
+
+<section class="sec" id="fontes"><div class="in">
+  <h2>Fontes para aprofundar</h2>
+  <ol class="src">
+    <li><a href="https://martinfowler.com/bliki/ParallelChange.html">Parallel Change</a> <span>Martin Fowler (Danilo Sato): as fases expandir, migrar e contrair</span></li>
+    <li><a href="https://martinfowler.com/articles/feature-toggles.html">Feature Toggles (aka Feature Flags)</a> <span>Pete Hodgson, em martinfowler.com: os quatro tipos de flag, tempo de vida e dinamismo</span></li>
+    <li><a href="https://openfeature.dev/docs/reference/intro">OpenFeature: Introduction</a> <span>CNCF: API aberta de avaliação de flags e o conceito de provider</span></li>
+    <li><a href="https://www.postgresql.org/docs/current/sql-altertable.html">ALTER TABLE</a> <span>PostgreSQL: locks, ADD COLUMN com default, NOT VALID e VALIDATE CONSTRAINT</span></li>
+    <li><a href="https://www.postgresql.org/docs/current/sql-createindex.html">CREATE INDEX</a> <span>PostgreSQL: CONCURRENTLY, restrições e o índice INVALID</span></li>
+    <li><a href="https://docs.oracle.com/en/database/oracle/oracle-database/23/admin/managing-tables.html">Managing Tables</a> <span>Oracle Database 23: operações online e redefinição online de tabelas</span></li>
+    <li><a href="https://github.com/github/gh-ost">gh-ost</a> <span>GitHub: migração online sem triggers, baseada no binlog</span></li>
+    <li><a href="https://docs.percona.com/percona-toolkit/pt-online-schema-change.html">pt-online-schema-change</a> <span>Percona Toolkit: tabela cópia, triggers e troca com RENAME</span></li>
+    <li><a href="https://stripe.com/blog/online-migrations">Online migrations at scale</a> <span>Stripe Engineering: escrita dupla em quatro passos, backfill e verificação com Scientist</span></li>
+    <li><a href="https://martinfowler.com/bliki/DarkLaunching.html">Dark Launching</a> <span>Martin Fowler: rodar a funcionalidade com usuários reais sem mostrar o resultado</span></li>
+    <li><a href="https://docs.gitlab.com/development/database/iterating_tables_in_batches">Iterating tables in batches</a> <span>GitLab: guia interno de como percorrer tabelas grandes em lotes</span></li>
+    <li><a href="https://ecto-sql.hexdocs.pm/3.14.0/backfilling_data.html">Backfilling Data</a> <span>Guia do Ecto SQL: paginação por chave, lotes com pausa e migrações de dados separadas do DDL</span></li>
+  </ol>
+</div></section>
+</main>
+
+<nav class="pager" data-current="28"></nav>
+<footer class="foot">Trilha Backend Java · material de estudo. Confira versões e detalhes nas fontes oficiais.</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="trilha.js"></script>
+</body>
+</html>

@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SQL avançado e PL/SQL</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="trilha.css">
+</head>
+<body data-mod="19">
+
+<header class="hero">
+  <nav class="line" data-current="19"><a href="index.html">← Trilha</a></nav>
+  <div class="in">
+    <h1>SQL avançado e Oracle PL/SQL: quando o banco também programa</h1>
+    <p class="lede">Banco grande tem décadas de regra de negócio dentro do Oracle: packages de fechamento, procedures de tarifa, views de risco. Muitas vagas pedem PL/SQL porque o serviço Java novo vai chamar, ler e às vezes reescrever esse código. Aqui você vai além do básico do módulo 5: análise de dados com window functions, planos de execução, partições e PL/SQL que aguenta milhões de linhas.</p>
+    <div class="facts">
+      <div><b>~10 h</b><span>de estudo estimado</span></div>
+      <div><b>16</b><span>perguntas de entrevista</span></div>
+      <div><b>19c · 26ai</b><span>as versões LTS do Oracle que você vai encontrar</span></div>
+    </div>
+    <figure class="pic">
+      <div class="diagram"><div class="scroll">
+        <svg viewBox="0 0 900 340" role="img" aria-label="Fechamento diário: a aplicação Java chama um package PL/SQL, que conversa em lotes com o motor SQL, lê só a partição do mês e grava saldos com MERGE">
+          <defs>
+            <marker id="a19-1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="s-arrow"/></marker>
+            <marker id="a19-2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="s-garrow"/></marker>
+          </defs>
+          <rect x="10" y="120" width="160" height="96" rx="12" class="s-box"/>
+          <text x="90" y="152" text-anchor="middle" class="s-tb">Aplicação Java</text>
+          <text x="90" y="176" text-anchor="middle" class="s-tm">SimpleJdbcCall</text>
+          <text x="90" y="196" text-anchor="middle" class="s-tm">ou @Procedure</text>
+          <path d="M170 168H216" class="s-line" marker-end="url(#a19-1)"/>
+          <text x="193" y="158" text-anchor="middle" class="s-tm">CALL</text>
+
+          <rect x="222" y="12" width="668" height="316" rx="16" class="s-mist"/>
+          <text x="242" y="40" class="s-tb">Oracle Database</text>
+
+          <rect x="242" y="60" width="250" height="110" rx="12" class="s-box"/>
+          <text x="367" y="94" text-anchor="middle" class="s-tb">Motor PL/SQL</text>
+          <text x="367" y="120" text-anchor="middle" class="s-t">pkg_fechamento</text>
+          <text x="367" y="142" text-anchor="middle" class="s-tm">fechar_dia(data)</text>
+
+          <rect x="620" y="60" width="250" height="110" rx="12" class="s-box"/>
+          <text x="745" y="94" text-anchor="middle" class="s-tb">Motor SQL</text>
+          <text x="745" y="120" text-anchor="middle" class="s-t">otimizador escolhe</text>
+          <text x="745" y="142" text-anchor="middle" class="s-tm">o plano e executa</text>
+
+          <text x="556" y="86" text-anchor="middle" class="s-tm">BULK COLLECT</text>
+          <path d="M616 100H498" class="s-gline" marker-end="url(#a19-2)"/>
+          <text x="556" y="121" text-anchor="middle" class="s-t" style="fill:var(--green-ink);font-weight:700">lote de 1.000</text>
+          <path d="M496 134H614" class="s-gline" marker-end="url(#a19-2)"/>
+          <text x="556" y="156" text-anchor="middle" class="s-tm">FORALL</text>
+
+          <text x="242" y="208" class="s-tb">lancamentos (particionada por mês)</text>
+          <rect x="242" y="220" width="100" height="80" rx="10" class="s-box"/>
+          <text x="292" y="256" text-anchor="middle" class="s-t">out/26</text>
+          <text x="292" y="278" text-anchor="middle" class="s-tm">ignorada</text>
+          <rect x="350" y="220" width="100" height="80" rx="10" class="s-box"/>
+          <text x="400" y="256" text-anchor="middle" class="s-t">nov/26</text>
+          <text x="400" y="278" text-anchor="middle" class="s-tm">ignorada</text>
+          <rect x="458" y="220" width="120" height="80" rx="10" class="s-hot"/>
+          <text x="518" y="256" text-anchor="middle" class="s-tb s-ton">dez/26</text>
+          <text x="518" y="278" text-anchor="middle" class="s-t s-ton">só esta é lida</text>
+
+          <text x="620" y="208" class="s-tb">saldos_diarios</text>
+          <rect x="620" y="220" width="250" height="80" rx="10" class="s-box"/>
+          <text x="745" y="254" text-anchor="middle" class="s-t">MERGE: insere ou</text>
+          <text x="745" y="276" text-anchor="middle" class="s-t">atualiza o saldo do dia</text>
+
+          <path d="M690 170L560 216" class="s-line" marker-end="url(#a19-1)"/>
+          <path d="M760 170V216" class="s-line" marker-end="url(#a19-1)"/>
+        </svg>
+      </div></div>
+      <figcaption>O fechamento diário de saldos que este módulo constrói: o Java só dispara, o package faz o trabalho pesado em lotes, o otimizador lê apenas a partição de dezembro e o resultado entra com MERGE.</figcaption>
+    </figure>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Seções"><div class="in scroll">
+  <a href="#porque">Por que importa</a>
+  <a href="#conceitos">SQL avançado</a>
+  <a href="#plsql">PL/SQL</a>
+  <a href="#oracle-pg">Oracle x Postgres</a>
+  <a href="#exemplos">Exemplos práticos</a>
+  <a href="#armadilhas">Armadilhas</a>
+  <a href="#checklist">Checklist</a>
+  <a href="#perguntas">Perguntas</a>
+  <a href="#aulas">Aulas de universidades</a>
+  <a href="#fontes">Fontes</a>
+</div></nav>
+
+<main>
+<section class="sec" id="porque"><div class="in">
+  <h2>Por que um dev Java precisa saber PL/SQL num banco</h2>
+  <div class="split">
+    <div>
+      <p>Bancos tradicionais rodam Oracle há décadas. Muito do core (fechamento de saldos, cálculo de tarifas, provisões, relatórios para o regulador) vive em packages PL/SQL que ninguém vai reescrever do dia para a noite. O microsserviço Java novo convive com isso: chama procedures, lê views, depende de jobs noturnos e precisa de queries que não derrubem o banco compartilhado.</p>
+      <p>Por isso vagas de banco pedem "Oracle e PL/SQL (procedures, packages, views)" ao lado de Java e Spring. Ninguém espera que um pleno seja DBA, mas espera que ele leia um plano de execução, escreva uma procedure que não processe linha a linha e saiba quando a lógica deve ficar no banco ou na aplicação.</p>
+      <div class="box analogy"><span class="tag">Analogia</span><p>O banco de dados é a cozinha industrial do restaurante. O Java é o garçom. Dá para o garçom buscar os ingredientes um por um e montar o prato no salão (lento, muitas viagens), ou pedir para a cozinha preparar o lote inteiro onde os ingredientes já estão. PL/SQL bem escrito é a cozinha trabalhando em lote.</p></div>
+    </div>
+    <div>
+      <div class="box tip"><span class="tag">Na entrevista</span><p>Mostre que você pensa em conjuntos, não em loops: "primeiro tento resolver com um SQL só; se precisar de lógica por linha, uso BULK COLLECT com LIMIT e FORALL; e sempre confiro o plano com DISPLAY_CURSOR". Essa frase cobre metade das perguntas de PL/SQL.</p></div>
+      <div class="box note"><span class="tag">Anote no caderno</span><ul>
+        <li>Oracle AI Database 26ai é a versão de suporte longo que sucede a 19c. Quem estava na 23ai migra aplicando a atualização de outubro de 2025, sem upgrade de banco.</li>
+        <li>A partir da 23ai o Oracle aceita <code>BOOLEAN</code> em SQL, <code>SELECT</code> sem <code>FROM</code> e <code>IF [NOT] EXISTS</code> em DDL. Na 19c, ainda é <code>FROM dual</code>.</li>
+        <li>Regra de ouro: um SQL só &gt; PL/SQL em lote &gt; PL/SQL linha a linha.</li>
+      </ul></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec" id="conceitos"><div class="in">
+  <h2>SQL avançado: análise, upsert e volume</h2>
+  <p class="kicker">O módulo 5 cobriu JOINs, índices e isolamento. Aqui entram as ferramentas que aparecem em relatório regulatório, extrato e fechamento.</p>
+
+  <h3>Views e materialized views</h3>
+  <dl class="terms">
+    <dt>View</dt><dd>Uma consulta salva com nome. Não guarda dados: cada SELECT na view executa a consulta de novo. Serve para esconder JOINs complicados e para dar acesso só a algumas colunas (ex.: view sem CPF para o time de BI).</dd>
+    <dt>Materialized view</dt><dd>Guarda o resultado da consulta em disco, como uma tabela. Leitura rápida, mas os dados ficam tão atuais quanto o último refresh.</dd>
+    <dt>Refresh completo</dt><dd>Recalcula tudo do zero. Simples e caro.</dd>
+    <dt>Refresh rápido (fast)</dt><dd>Aplica só o que mudou desde o último refresh. No Oracle exige um <em>materialized view log</em> nas tabelas de origem.</dd>
+    <dt>ON COMMIT x ON DEMAND</dt><dd>ON COMMIT atualiza junto com cada transação (encarece a escrita). ON DEMAND atualiza quando alguém manda, por exemplo ao fim do fechamento noturno.</dd>
+  </dl>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Critério</th><th>View</th><th>Materialized view</th></tr></thead>
+    <tbody>
+      <tr><th>Guarda dados</th><td class="n">Não</td><td class="y">Sim</td></tr>
+      <tr><th>Dado sempre atual</th><td class="y">Sim</td><td class="n">Até o próximo refresh</td></tr>
+      <tr><th>Custo da leitura</th><td>O da consulta inteira</td><td class="y">O de ler uma tabela</td></tr>
+      <tr><th>Uso típico no banco</th><td>Esconder complexidade e colunas sensíveis</td><td>Painel de saldos mensais, relatório pesado que roda várias vezes</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>CTEs e CTEs recursivas</h3>
+  <p>Uma CTE (<code>WITH nome AS (...)</code>) dá nome a uma subconsulta e deixa a query legível. A versão recursiva chama a si mesma e percorre hierarquias: grupo econômico (empresa-mãe e controladas), plano de contas contábil, árvore de agências. No Oracle basta <code>WITH</code> com a lista de colunas; no PostgreSQL é <code>WITH RECURSIVE</code>. Código Oracle antigo usa <code>CONNECT BY</code> para a mesma coisa.</p>
+
+  <h3>Window functions avançadas</h3>
+  <p>Uma window function calcula algo olhando para outras linhas <b>sem agrupar</b>: cada lançamento continua na resposta e ganha uma coluna calculada.</p>
+  <dl class="terms">
+    <dt>ROW_NUMBER</dt><dd>Numera as linhas dentro de cada partição. Truque clássico para deduplicar: fica só a linha 1 de cada grupo.</dd>
+    <dt>RANK e DENSE_RANK</dt><dd>Empates recebem o mesmo número. RANK pula (1, 1, 3); DENSE_RANK não pula (1, 1, 2).</dd>
+    <dt>LAG e LEAD</dt><dd>Leem a linha anterior ou a seguinte. Úteis para variação de saldo, intervalo entre transações (sinal de fraude) e detecção de buracos em sequências.</dd>
+    <dt>Frame</dt><dd>A janela de linhas que entra no cálculo: <code>ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW</code> soma do início até a linha atual (saldo corrido).</dd>
+  </dl>
+  <div class="tbl"><table>
+    <thead><tr><th>data_mov</th><th>descrição</th><th style="text-align:right">valor</th><th style="text-align:right">saldo corrido (ROWS)</th><th style="text-align:right">LAG(valor)</th></tr></thead>
+    <tbody>
+      <tr><td>01/12</td><td>Salário</td><td style="text-align:right">5.000,00</td><td style="text-align:right">5.000,00</td><td style="text-align:right">—</td></tr>
+      <tr><td>02/12</td><td>PIX aluguel</td><td style="text-align:right">-1.800,00</td><td style="text-align:right">3.200,00</td><td style="text-align:right">5.000,00</td></tr>
+      <tr><td>02/12</td><td>Cartão</td><td style="text-align:right">-450,00</td><td style="text-align:right">2.750,00</td><td style="text-align:right">-1.800,00</td></tr>
+      <tr><td>05/12</td><td>PIX recebido</td><td style="text-align:right">300,00</td><td style="text-align:right">3.050,00</td><td style="text-align:right">-450,00</td></tr>
+    </tbody>
+  </table></div>
+  <p class="small">Extrato de exemplo. Com o frame padrão (RANGE), as duas linhas de 02/12 mostrariam o mesmo saldo, 2.750,00, porque linhas empatadas no ORDER BY entram juntas.</p>
+
+  <h3>MERGE: o upsert do mundo SQL</h3>
+  <p><code>MERGE</code> compara uma origem com a tabela de destino e, numa instrução só, atualiza quem casou e insere quem não casou. É o coração de cargas de fechamento e de conciliação: rodar duas vezes dá o mesmo resultado (idempotência). No PostgreSQL existe <code>MERGE</code> e também o <code>INSERT ... ON CONFLICT DO UPDATE</code>; a versão atual do MERGE no Postgres aceita até <code>RETURNING</code> e <code>WHEN NOT MATCHED BY SOURCE</code>.</p>
+
+  <h3>Sequences x identity</h3>
+  <dl class="terms">
+    <dt>Sequence</dt><dd>Objeto independente que entrega números crescentes (<code>seq.NEXTVAL</code>). Com <code>CACHE</code>, entrega rápido mas pode deixar buracos depois de um restart. Nunca use para numeração que não pode ter falha, como número de documento fiscal.</dd>
+    <dt>Identity</dt><dd>Coluna <code>GENERATED ALWAYS AS IDENTITY</code>, que usa uma sequence por baixo. Mais simples de declarar.</dd>
+    <dt>Impacto no JPA</dt><dd>Com <code>GenerationType.IDENTITY</code>, o Hibernate precisa inserir linha por linha para descobrir o id e não consegue agrupar inserts em lote. Com <code>SEQUENCE</code> e <code>allocationSize</code> igual ao <code>INCREMENT BY</code> da sequence, o batch insert funciona.</dd>
+  </dl>
+
+  <h3>Particionamento de tabelas</h3>
+  <p>Uma tabela de lançamentos com bilhões de linhas vira várias partições por faixa de data. Para a aplicação continua sendo uma tabela só, mas o otimizador pode ler só a partição que interessa (<b>partition pruning</b>) e o DBA pode apagar um mês inteiro com <code>DROP PARTITION</code> em vez de um <code>DELETE</code> de milhões de linhas.</p>
+  <div class="layers">
+    <div><b>Range</b><span>Partições por faixa de valor, geralmente data. Você cria cada faixa.</span></div>
+    <div class="hot"><b>Interval</b><span>Range em que o Oracle cria sozinho a partição do mês novo quando chega o primeiro dado.</span></div>
+    <div><b>List e hash</b><span>List agrupa por valores (ex.: UF); hash espalha por uma chave para dividir carga.</span></div>
+    <div class="dim"><b>Índice local x global</b><span>Local é particionado junto com a tabela (fácil de manter). Global cobre a tabela inteira e precisa de cuidado ao apagar partições.</span></div>
+  </div>
+  <div class="box note"><span class="tag">Anote no caderno</span><ul>
+    <li>Pruning só acontece se o WHERE filtrar a <b>coluna de partição</b> de forma direta: <code>data_mov &gt;= :ini AND data_mov &lt; :fim</code>.</li>
+    <li><code>TRUNC(data_mov) = :dia</code> aplica função na coluna e pode impedir índice e pruning. Prefira faixa de datas.</li>
+  </ul></div>
+
+  <h3>Plano de execução no Oracle</h3>
+  <p>O otimizador decide como executar cada SQL: qual índice usar, a ordem dos JOINs, se lê a tabela inteira. Você enxerga essa decisão no plano.</p>
+  <dl class="terms">
+    <dt>EXPLAIN PLAN</dt><dd>Mostra o plano <b>estimado</b>, sem executar. Lido com <code>DBMS_XPLAN.DISPLAY</code>.</dd>
+    <dt>DISPLAY_CURSOR</dt><dd>Mostra o plano que <b>de fato rodou</b>, com linhas reais (A-Rows), tempo e buffers. É o que vale para investigar lentidão.</dd>
+    <dt>E-Rows x A-Rows</dt><dd>Linhas estimadas contra linhas reais. Uma diferença grande indica que o otimizador errou a conta, geralmente por estatísticas velhas, e escolheu um plano ruim.</dd>
+    <dt>Estatísticas</dt><dd>Números sobre a tabela (quantas linhas, valores distintos) que o otimizador usa para estimar. Atualizadas com <code>DBMS_STATS</code>.</dd>
+    <dt>Hints</dt><dd>Comentários como <code>/*+ INDEX(l ix_lanc_conta_data) */</code> que forçam uma escolha. São último recurso: congelam o plano mesmo quando os dados mudam. Antes, corrija estatísticas, índice e a forma da query.</dd>
+  </dl>
+  <figure class="diagram"><div class="scroll">
+    <svg viewBox="0 0 900 345" role="img" aria-label="Plano de execução antes e depois de criar um índice composto">
+      <text x="20" y="28" class="s-tb" style="fill:var(--coral)">Antes: sem índice adequado</text>
+      <text x="470" y="28" class="s-tb" style="fill:var(--green-ink)">Depois: índice (conta_id, data_mov)</text>
+      <path d="M36 90V125M66 145V180M96 200V235" class="s-line"/>
+      <rect x="20" y="50" width="260" height="40" rx="8" class="s-box"/><text x="36" y="75" class="s-t">SELECT STATEMENT</text>
+      <rect x="50" y="105" width="260" height="40" rx="8" class="s-box"/><text x="66" y="130" class="s-t">SORT ORDER BY</text>
+      <rect x="80" y="160" width="280" height="40" rx="8" class="s-box"/><text x="96" y="185" class="s-t">PARTITION RANGE SINGLE</text>
+      <rect x="110" y="215" width="310" height="58" rx="8" class="s-warn"/><text x="126" y="240" class="s-tb">TABLE ACCESS FULL</text><text x="126" y="262" class="s-tc">LANCAMENTOS · buffers: 95 mil</text>
+      <path d="M486 90V125M516 145V180M546 200V235M576 255V290" class="s-line"/>
+      <rect x="470" y="50" width="260" height="40" rx="8" class="s-box"/><text x="486" y="75" class="s-t">SELECT STATEMENT</text>
+      <rect x="500" y="105" width="260" height="40" rx="8" class="s-box"/><text x="516" y="130" class="s-t">SORT ORDER BY</text>
+      <rect x="530" y="160" width="280" height="40" rx="8" class="s-box"/><text x="546" y="185" class="s-t">PARTITION RANGE SINGLE</text>
+      <rect x="560" y="215" width="330" height="40" rx="8" class="s-box"/><text x="576" y="240" class="s-t">TABLE ACCESS BY LOCAL INDEX ROWID</text>
+      <rect x="590" y="270" width="300" height="58" rx="8" class="s-hot"/><text x="606" y="295" class="s-tb s-ton">INDEX RANGE SCAN</text><text x="606" y="317" class="s-t s-ton">IX_LANC_CONTA_DATA · buffers: 12</text>
+    </svg>
+  </div><figcaption>Leia o plano de dentro para fora: a operação mais à direita e mais abaixo roda primeiro e entrega linhas para quem está acima. Os números de buffers são ilustrativos; o que importa é a ordem de grandeza.</figcaption></figure>
+</div></section>
+
+<section class="sec" id="plsql"><div class="in">
+  <h2>PL/SQL: código que roda dentro do banco</h2>
+  <p class="kicker">PL/SQL é a linguagem procedural do Oracle. Ela mistura SQL com variáveis, laços, condicionais e tratamento de erro, e roda no próprio servidor do banco, perto dos dados.</p>
+
+  <h3>Blocos, procedures, functions e packages</h3>
+  <dl class="terms">
+    <dt>Bloco anônimo</dt><dd><code>DECLARE ... BEGIN ... EXCEPTION ... END;</code> sem nome. Bom para script pontual e testes.</dd>
+    <dt>Procedure</dt><dd>Bloco com nome e parâmetros (<code>IN</code>, <code>OUT</code>, <code>IN OUT</code>). Executa uma ação, como fechar o dia.</dd>
+    <dt>Function</dt><dd>Devolve um valor com <code>RETURN</code> e pode ser usada dentro de um SELECT, se não alterar dados. Ex.: <code>fn_tarifa(conta_id)</code>.</dd>
+    <dt>Package</dt><dd>Agrupa procedures, functions, tipos e constantes relacionados. É o "módulo" do PL/SQL.</dd>
+  </dl>
+  <div class="layers">
+    <div class="hot"><b>Spec</b><span>O contrato público: assinaturas de procedures e functions, tipos e constantes que outros podem usar.</span></div>
+    <div><b>Body</b><span>A implementação, mais rotinas privadas que não aparecem na spec.</span></div>
+    <div class="dim"><b>Quem chama</b><span>Depende só da spec. Mudar o body não invalida os chamadores; mudar a spec, sim.</span></div>
+  </div>
+  <div class="box analogy"><span class="tag">Analogia</span><p>A spec é o cardápio; o body é a receita na cozinha. O cliente pede pelo cardápio e não precisa saber da receita. Dá para trocar a receita sem reimprimir o cardápio.</p></div>
+
+  <h3>Cursores</h3>
+  <dl class="terms">
+    <dt>Cursor implícito</dt><dd>Criado pelo Oracle a cada SELECT INTO, INSERT, UPDATE ou DELETE. Depois do comando, <code>SQL%ROWCOUNT</code> diz quantas linhas foram afetadas e <code>SQL%FOUND</code> se alguma foi.</dd>
+    <dt>Cursor explícito</dt><dd>Declarado com nome: <code>OPEN</code>, <code>FETCH</code> e <code>CLOSE</code> na mão. Dá controle para buscar em lotes.</dd>
+    <dt>Cursor FOR loop</dt><dd><code>FOR r IN (SELECT ...) LOOP</code> abre, busca e fecha sozinho. Prático, mas ainda é linha a linha na lógica.</dd>
+  </dl>
+
+  <h3>BULK COLLECT e FORALL: o maior ganho de desempenho do PL/SQL</h3>
+  <p>PL/SQL e SQL rodam em motores diferentes dentro do banco. Cada vez que o código PL/SQL manda um comando SQL, acontece uma <b>troca de contexto</b>. Num laço que processa 100 mil linhas uma por uma, são 100 mil idas e vindas. <code>BULK COLLECT</code> busca muitas linhas de uma vez para uma coleção; <code>FORALL</code> manda um único comando DML para a coleção inteira.</p>
+  <figure class="diagram"><div class="scroll">
+    <svg viewBox="0 0 900 270" role="img" aria-label="Linha a linha gera uma troca de contexto por linha; em lote, poucas trocas">
+      <defs><marker id="a19-3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="s-garrow"/></marker></defs>
+      <text x="20" y="26" class="s-tb" style="fill:var(--coral)">Linha a linha (slow-by-slow)</text>
+      <rect x="30" y="44" width="110" height="34" rx="8" class="s-box"/><text x="85" y="66" text-anchor="middle" class="s-t">PL/SQL</text>
+      <rect x="300" y="44" width="110" height="34" rx="8" class="s-box"/><text x="355" y="66" text-anchor="middle" class="s-t">SQL</text>
+      <path d="M85 78V220M355 78V220" class="s-line s-dash"/>
+      <path d="M85 90L355 102L85 114L355 126L85 138L355 150L85 162L355 174L85 186L355 198L85 210" class="s-rline"/>
+      <text x="220" y="250" text-anchor="middle" class="s-tc">100 mil linhas = 100 mil trocas de contexto</text>
+
+      <text x="480" y="26" class="s-tb" style="fill:var(--green-ink)">BULK COLLECT LIMIT 1000 + FORALL</text>
+      <rect x="490" y="44" width="110" height="34" rx="8" class="s-box"/><text x="545" y="66" text-anchor="middle" class="s-t">PL/SQL</text>
+      <rect x="760" y="44" width="110" height="34" rx="8" class="s-box"/><text x="815" y="66" text-anchor="middle" class="s-t">SQL</text>
+      <path d="M545 78V220M815 78V220" class="s-line s-dash"/>
+      <path d="M813 100H549" class="s-gline" stroke-width="6" marker-end="url(#a19-3)"/>
+      <text x="680" y="94" text-anchor="middle" class="s-tm">1.000 linhas de uma vez</text>
+      <path d="M547 140H811" class="s-gline" stroke-width="6" marker-end="url(#a19-3)"/>
+      <text x="680" y="134" text-anchor="middle" class="s-tm">1 DML para o lote</text>
+      <text x="680" y="190" text-anchor="middle" class="s-t">repete para cada lote</text>
+      <text x="680" y="250" text-anchor="middle" class="s-t" style="fill:var(--green-ink);font-weight:700">100 mil linhas = cerca de 200 trocas</text>
+    </svg>
+  </div><figcaption>Com lotes de 1.000, são cerca de 100 buscas e 100 FORALL para 100 mil linhas. A documentação da Oracle mostra o mesmo laço caindo de segundos para centésimos de segundo.</figcaption></figure>
+  <div class="box note"><span class="tag">Anote no caderno</span><ul>
+    <li>Sempre <code>BULK COLLECT ... LIMIT n</code> num cursor explícito: sem LIMIT, a coleção pode estourar a memória da sessão (PGA).</li>
+    <li>Saia do laço com <code>EXIT WHEN colecao.COUNT = 0</code> logo após o FETCH. Usar <code>%NOTFOUND</code> antes de processar faz perder o último lote incompleto.</li>
+    <li><code>FORALL</code> aceita uma única instrução DML (INSERT, UPDATE, DELETE ou MERGE). Com <code>SAVE EXCEPTIONS</code>, continua mesmo se algumas linhas falharem e guarda os erros em <code>SQL%BULK_EXCEPTIONS</code>.</li>
+  </ul></div>
+
+  <h3>Exceções</h3>
+  <p>Erros caem no bloco <code>EXCEPTION</code>. Há exceções prontas (<code>NO_DATA_FOUND</code> quando um SELECT INTO não acha nada, <code>TOO_MANY_ROWS</code> quando acha mais de uma) e você pode criar as suas com <code>RAISE_APPLICATION_ERROR(-20001, 'Saldo insuficiente')</code>, que chegam ao Java como <code>SQLException</code> com esse código. O bloco <code>WHEN OTHERS</code> pega tudo: use só para registrar o erro e relançar com <code>RAISE</code>.</p>
+
+  <h3>Triggers e autonomous transaction</h3>
+  <dl class="terms">
+    <dt>Trigger</dt><dd>Código que dispara sozinho em INSERT, UPDATE ou DELETE. Aceitável para preencher coluna de auditoria simples. Para regra de negócio é armadilha: fica escondido de quem lê o Java, roda em toda carga em lote, complica testes e pode cair no erro de tabela mutante (ORA-04091) ao consultar a própria tabela.</dd>
+    <dt>Autonomous transaction</dt><dd>Com <code>PRAGMA AUTONOMOUS_TRANSACTION</code>, a rotina roda numa transação independente da principal e precisa terminar com COMMIT ou ROLLBACK próprio. Uso legítimo: gravar log de erro que precisa sobreviver ao rollback da transação principal. Uso perigoso: "commitar no meio" para fugir de bloqueios, o que quebra a atomicidade e pode até gerar deadlock com a transação principal.</dd>
+  </dl>
+
+  <h3>Lógica no banco ou no Java?</h3>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Situação</th><th>Onde costuma ficar melhor</th><th>Por quê</th></tr></thead>
+    <tbody>
+      <tr><th>Processar milhões de linhas que já estão no banco (fechamento, agregação)</th><td class="y">Banco (SQL ou PL/SQL em lote)</td><td>Os dados não viajam pela rede; o banco faz em conjunto.</td></tr>
+      <tr><th>Regra que muda toda hora e precisa de teste unitário</th><td class="y">Java</td><td>Testes rápidos, deploy independente, revisão de código no mesmo lugar.</td></tr>
+      <tr><th>Integração com outros serviços, filas, APIs</th><td class="y">Java</td><td>O banco não deve chamar API externa no meio de uma transação.</td></tr>
+      <tr><th>Garantia de integridade (saldo nunca negativo, FK)</th><td class="y">Banco (constraints)</td><td>Vale para qualquer aplicação que escreva na tabela.</td></tr>
+      <tr><th>Código legado em package que funciona</th><td>Banco, chamado pelo Java</td><td>Reescrever sem necessidade é risco; envolva e teste a chamada.</td></tr>
+    </tbody>
+  </table></div>
+</div></section>
+
+<section class="sec" id="oracle-pg"><div class="in">
+  <h2>Vindo do PostgreSQL: o que muda no Oracle</h2>
+  <p class="kicker">Você já conhece Postgres. Estas são as diferenças que mais pegam quem chega num banco com Oracle.</p>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Tema</th><th>Oracle</th><th>PostgreSQL</th></tr></thead>
+    <tbody>
+      <tr><th>Linguagem procedural</th><td>PL/SQL, com packages</td><td>PL/pgSQL, sem packages (organize por schema)</td></tr>
+      <tr><th>Procedures</th><td>Desde sempre; chamadas em bloco ou com CALL</td><td><code>CREATE PROCEDURE</code> desde a versão 11, chamada com CALL</td></tr>
+      <tr><th>String vazia</th><td class="n"><code>''</code> vira NULL</td><td class="y"><code>''</code> é diferente de NULL</td></tr>
+      <tr><th>DDL dentro de transação</th><td class="n">Faz COMMIT implícito</td><td class="y">É transacional (dá rollback)</td></tr>
+      <tr><th>Upsert</th><td><code>MERGE</code></td><td><code>MERGE</code> e <code>INSERT ... ON CONFLICT</code></td></tr>
+      <tr><th>CTE recursiva</th><td><code>WITH</code> (ou o antigo <code>CONNECT BY</code>)</td><td><code>WITH RECURSIVE</code></td></tr>
+      <tr><th>Booleano em SQL</th><td>Só a partir da 23ai</td><td>Sempre teve</td></tr>
+      <tr><th>SELECT sem FROM</th><td>A partir da 23ai; antes, <code>FROM dual</code></td><td>Sempre funcionou</td></tr>
+      <tr><th>Texto</th><td><code>VARCHAR2</code></td><td><code>varchar</code> ou <code>text</code></td></tr>
+      <tr><th>Partição automática por mês</th><td>Nativa (INTERVAL)</td><td>Particionamento declarativo; criar partições novas fica com você ou com extensão</td></tr>
+    </tbody>
+  </table></div>
+</div></section>
+
+<section class="sec tint" id="exemplos"><div class="in">
+  <h2>Exemplos práticos</h2>
+
+  <div class="example">
+    <h3>Exemplo 1: procedure de fechamento diário de saldos</h3>
+    <p>Todo dia, depois da meia-noite, o banco consolida o movimento de cada conta em <code>saldos_diarios</code>. A tabela <code>lancamentos</code> tem bilhões de linhas e é particionada por mês.</p>
+    <ol class="steps">
+      <li><h4>Crie a tabela particionada</h4><p>Partição por intervalo mensal: o Oracle cria sozinho a partição do mês novo.</p>
+        <div class="code"><div class="code-h"><span>SQL (Oracle)</span><button type="button">Copiar</button></div><pre><code class="language-sql">CREATE TABLE lancamentos (
+  id        NUMBER GENERATED ALWAYS AS IDENTITY,
+  conta_id  NUMBER        NOT NULL,
+  data_mov  DATE          NOT NULL,
+  valor     NUMBER(15,2)  NOT NULL,
+  descricao VARCHAR2(140)
+)
+PARTITION BY RANGE (data_mov)
+INTERVAL (NUMTOYMINTERVAL(1, 'MONTH'))      -- uma partição por mês
+( PARTITION p_inicio VALUES LESS THAN (DATE '2026-01-01') );
+
+-- índice local: particionado junto com a tabela
+CREATE INDEX ix_lanc_conta_data ON lancamentos (conta_id, data_mov) LOCAL;</code></pre></div>
+      </li>
+      <li><h4>Pergunte primeiro: dá para fazer num SQL só?</h4><p>Se o fechamento é só somar e gravar, um MERGE resolve, sem laço nenhum. É a versão mais rápida.</p>
+        <div class="code"><div class="code-h"><span>SQL (Oracle)</span><button type="button">Copiar</button></div><pre><code class="language-sql">MERGE INTO saldos_diarios s
+USING (SELECT conta_id, SUM(valor) AS total
+         FROM lancamentos
+        WHERE data_mov &gt;= :dia
+          AND data_mov &lt;  :dia + 1          -- faixa: usa índice e partição
+        GROUP BY conta_id) m
+   ON (s.conta_id = m.conta_id AND s.data_ref = :dia)
+ WHEN MATCHED THEN
+   UPDATE SET s.movimento = m.total
+ WHEN NOT MATCHED THEN
+   INSERT (conta_id, data_ref, movimento) VALUES (m.conta_id, :dia, m.total);</code></pre></div>
+      </li>
+      <li><h4>Quando há regra por conta, use lote</h4><p>Se cada conta precisa passar por uma função de tarifa ou validação, vá para PL/SQL, mas em lote: BULK COLLECT com LIMIT e FORALL.</p>
+        <div class="code"><div class="code-h"><span>PL/SQL</span><button type="button">Copiar</button></div><pre><code class="language-sql">CREATE OR REPLACE PACKAGE pkg_fechamento AS
+  -- contrato público: quem chama só enxerga isto
+  PROCEDURE fechar_dia(p_data IN DATE);
+END pkg_fechamento;
+/
+CREATE OR REPLACE PACKAGE BODY pkg_fechamento AS
+
+  PROCEDURE fechar_dia(p_data IN DATE) IS
+    CURSOR c_mov IS
+      SELECT conta_id, SUM(valor) AS total
+        FROM lancamentos
+       WHERE data_mov &gt;= p_data AND data_mov &lt; p_data + 1
+       GROUP BY conta_id;
+
+    TYPE t_ids    IS TABLE OF lancamentos.conta_id%TYPE;
+    TYPE t_valores IS TABLE OF NUMBER;
+    l_contas  t_ids;
+    l_totais  t_valores;
+  BEGIN
+    OPEN c_mov;
+    LOOP
+      -- busca 1.000 contas por vez: memória sob controle
+      FETCH c_mov BULK COLLECT INTO l_contas, l_totais LIMIT 1000;
+      EXIT WHEN l_contas.COUNT = 0;
+
+      -- regra por conta, em memória, sem ir ao motor SQL
+      FOR i IN 1 .. l_contas.COUNT LOOP
+        l_totais(i) := l_totais(i) - fn_tarifa(l_contas(i), l_totais(i));
+      END LOOP;
+
+      -- um único envio ao motor SQL para o lote inteiro
+      FORALL i IN 1 .. l_contas.COUNT
+        MERGE INTO saldos_diarios s
+        USING (SELECT l_contas(i) AS conta_id, l_totais(i) AS total FROM dual) m
+           ON (s.conta_id = m.conta_id AND s.data_ref = p_data)
+         WHEN MATCHED THEN UPDATE SET s.movimento = m.total
+         WHEN NOT MATCHED THEN INSERT (conta_id, data_ref, movimento)
+                               VALUES (m.conta_id, p_data, m.total);
+    END LOOP;
+    CLOSE c_mov;
+  EXCEPTION
+    WHEN OTHERS THEN
+      IF c_mov%ISOPEN THEN CLOSE c_mov; END IF;
+      log_erro('fechar_dia', SQLERRM);   -- grava mesmo se houver rollback
+      RAISE;                             -- nunca engula o erro
+  END fechar_dia;
+
+END pkg_fechamento;
+/</code></pre></div>
+        <p>Repare: o MERGE com chave <code>(conta_id, data_ref)</code> torna a procedure idempotente. Se o job cair no meio e rodar de novo, o resultado é o mesmo.</p>
+      </li>
+      <li><h4>Registre erros com autonomous transaction</h4>
+        <div class="code"><div class="code-h"><span>PL/SQL</span><button type="button">Copiar</button></div><pre><code class="language-sql">CREATE OR REPLACE PROCEDURE log_erro(p_rotina VARCHAR2, p_msg VARCHAR2) IS
+  PRAGMA AUTONOMOUS_TRANSACTION;   -- transação independente da principal
+BEGIN
+  INSERT INTO log_erros (rotina, mensagem, criado_em)
+  VALUES (p_rotina, p_msg, SYSTIMESTAMP);
+  COMMIT;                          -- obrigatório na transação autônoma
+END log_erro;
+/</code></pre></div>
+      </li>
+    </ol>
+  </div>
+
+  <div class="example">
+    <h3>Exemplo 2: chamar a procedure a partir do Spring</h3>
+    <ol class="steps">
+      <li><h4>Com SimpleJdbcCall</h4><p>O Spring descobre os parâmetros pelos metadados do banco. No Oracle, o nome do package vai em <code>withCatalogName</code>.</p>
+        <div class="code"><div class="code-h"><span>Java</span><button type="button">Copiar</button></div><pre><code class="language-java">@Repository
+public class FechamentoDao {
+
+    private final SimpleJdbcCall fecharDia;
+
+    public FechamentoDao(JdbcTemplate jdbc) {
+        this.fecharDia = new SimpleJdbcCall(jdbc)
+                .withCatalogName("PKG_FECHAMENTO")   // package no Oracle
+                .withProcedureName("FECHAR_DIA");
+    }
+
+    public void fechar(LocalDate dia) {
+        // parâmetros IN por nome; o retorno é um Map com os OUT
+        fecharDia.execute(new MapSqlParameterSource("P_DATA", Date.valueOf(dia)));
+    }
+}</code></pre></div>
+      </li>
+      <li><h4>Com OUT parameter e Spring Data JPA</h4><p>Para uma procedure que devolve um valor, <code>@Procedure</code> no repositório resolve. Um OUT vira o retorno do método; vários OUT voltam como <code>Map</code>.</p>
+        <div class="code"><div class="code-h"><span>Java</span><button type="button">Copiar</button></div><pre><code class="language-java">public interface TarifaRepository extends JpaRepository&lt;Conta, Long&gt; {
+
+    // procedure CALCULAR_TARIFA(p_conta_id IN NUMBER, p_valor OUT NUMBER)
+    @Procedure(procedureName = "CALCULAR_TARIFA")
+    BigDecimal calcularTarifa(@Param("p_conta_id") Long contaId);
+}</code></pre></div>
+      </li>
+      <li><h4>Cuide da transação</h4><p>Se a procedure faz <code>COMMIT</code> por conta própria e você a chama dentro de um método <code>@Transactional</code>, o que ela gravou fica gravado mesmo que o Java faça rollback depois. Combine com o time quem controla a transação. Em geral: a procedure não comita, quem comita é o chamador.</p></li>
+    </ol>
+  </div>
+
+  <div class="example">
+    <h3>Exemplo 3: deduplicar notificações e montar o extrato com saldo corrido</h3>
+    <ol class="steps">
+      <li><h4>Deduplicar com ROW_NUMBER</h4><p>O mesmo PIX chegou três vezes por causa de reenvio. Fica só a notificação mais recente de cada identificador.</p>
+        <div class="code"><div class="code-h"><span>SQL (Oracle e PostgreSQL)</span><button type="button">Copiar</button></div><pre><code class="language-sql">SELECT *
+  FROM (SELECT n.*,
+               ROW_NUMBER() OVER (PARTITION BY end_to_end_id
+                                  ORDER BY recebido_em DESC) AS rn
+          FROM notificacoes_pix n) t
+ WHERE rn = 1;</code></pre></div>
+      </li>
+      <li><h4>Saldo corrido com frame explícito</h4><p>Ordene por data e por um desempate (o id) e declare <code>ROWS</code>. Assim lançamentos do mesmo dia não ficam com o mesmo saldo.</p>
+        <div class="code"><div class="code-h"><span>SQL (Oracle e PostgreSQL)</span><button type="button">Copiar</button></div><pre><code class="language-sql">SELECT data_mov, descricao, valor,
+       SUM(valor) OVER (PARTITION BY conta_id
+                        ORDER BY data_mov, id
+                        ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS saldo_corrido,
+       LAG(valor) OVER (PARTITION BY conta_id ORDER BY data_mov, id)     AS valor_anterior
+  FROM lancamentos
+ WHERE conta_id = :conta
+   AND data_mov &gt;= :inicio AND data_mov &lt; :fim
+ ORDER BY data_mov, id;</code></pre></div>
+      </li>
+      <li><h4>Hierarquia com CTE recursiva</h4><p>Exposição de crédito de um grupo econômico: a empresa-mãe e todas as controladas, em qualquer nível.</p>
+        <div class="code"><div class="code-h"><span>SQL (Oracle)</span><button type="button">Copiar</button></div><pre><code class="language-sql">WITH grupo (empresa_id, nivel) AS (          -- no PostgreSQL: WITH RECURSIVE
+  SELECT empresa_id, 1
+    FROM empresas
+   WHERE empresa_id = :controladora
+  UNION ALL
+  SELECT e.empresa_id, g.nivel + 1
+    FROM empresas e
+    JOIN grupo g ON e.controladora_id = g.empresa_id
+)
+SELECT SUM(c.limite_utilizado) AS exposicao_grupo
+  FROM grupo g
+  JOIN contratos_credito c ON c.empresa_id = g.empresa_id;</code></pre></div>
+      </li>
+    </ol>
+  </div>
+
+  <div class="example">
+    <h3>Exemplo 4: investigar o extrato lento</h3>
+    <p>O endpoint de extrato de dezembro passou a levar 8 segundos. Roteiro de investigação.</p>
+    <ol class="steps">
+      <li><h4>Veja o plano estimado</h4>
+        <div class="code"><div class="code-h"><span>SQL (Oracle)</span><button type="button">Copiar</button></div><pre><code class="language-sql">EXPLAIN PLAN FOR
+SELECT * FROM lancamentos
+ WHERE conta_id = :conta
+   AND data_mov &gt;= DATE '2026-12-01' AND data_mov &lt; DATE '2027-01-01'
+ ORDER BY data_mov;
+
+SELECT * FROM TABLE(DBMS_XPLAN.DISPLAY(format =&gt; 'ALL'));</code></pre></div>
+      </li>
+      <li><h4>Confirme com o plano real</h4><p>Execute a query de verdade pedindo estatísticas de execução e leia o cursor. Compare E-Rows com A-Rows e olhe os buffers de cada operação.</p>
+        <div class="code"><div class="code-h"><span>SQL (Oracle)</span><button type="button">Copiar</button></div><pre><code class="language-sql">SELECT /*+ GATHER_PLAN_STATISTICS */ *
+  FROM lancamentos
+ WHERE conta_id = :conta
+   AND data_mov &gt;= DATE '2026-12-01' AND data_mov &lt; DATE '2027-01-01';
+
+SELECT * FROM TABLE(DBMS_XPLAN.DISPLAY_CURSOR(format =&gt; 'ALLSTATS LAST'));</code></pre></div>
+      </li>
+      <li><h4>Diagnostique</h4><p>O plano mostra <code>PARTITION RANGE SINGLE</code> (o pruning funcionou) e <code>TABLE ACCESS FULL</code> dentro da partição: o banco lê o mês inteiro de todas as contas para achar uma. Falta um índice que comece por <code>conta_id</code>.</p></li>
+      <li><h4>Corrija e atualize estatísticas</h4>
+        <div class="code"><div class="code-h"><span>SQL (Oracle)</span><button type="button">Copiar</button></div><pre><code class="language-sql">CREATE INDEX ix_lanc_conta_data ON lancamentos (conta_id, data_mov) LOCAL;
+
+BEGIN
+  DBMS_STATS.GATHER_TABLE_STATS(ownname =&gt; USER, tabname =&gt; 'LANCAMENTOS');
+END;
+/</code></pre></div>
+        <p>Rode o DISPLAY_CURSOR de novo: o plano passa a usar <code>INDEX RANGE SCAN</code>. Só pense em hint se, com estatísticas corretas, o otimizador continuar errando.</p>
+      </li>
+    </ol>
+  </div>
+</div></section>
+
+<section class="sec" id="armadilhas"><div class="in">
+  <h2>Armadilhas que derrubam o banco compartilhado</h2>
+  <div class="box warn"><span class="tag">Laço linha a linha</span><p>Cursor FOR loop com UPDATE dentro, para milhões de linhas, faz uma troca de contexto por linha. Primeiro tente um SQL só; se não der, BULK COLLECT com LIMIT e FORALL.</p></div>
+  <div class="box warn"><span class="tag">BULK COLLECT sem LIMIT</span><p>Em homologação a tabela tem mil linhas e tudo vai bem. Em produção, com 40 milhões, a coleção estoura a memória da sessão. Sempre use LIMIT num cursor explícito.</p></div>
+  <div class="box warn"><span class="tag">WHEN OTHERS THEN NULL</span><p>Engole qualquer erro, inclusive falta de espaço e deadlock. O job termina "com sucesso" e o saldo fica errado. Registre e relance com RAISE.</p></div>
+  <div class="box warn"><span class="tag">Função na coluna do WHERE</span><p><code>WHERE TRUNC(data_mov) = :dia</code> ou <code>UPPER(nome) = :nome</code> impede o uso do índice comum e pode impedir o pruning. Filtre por faixa ou crie um índice baseado em função.</p></div>
+  <div class="box warn"><span class="tag">COMMIT escondido em procedure</span><p>Uma procedure que comita no meio quebra a atomicidade da transação do Java e deixa dados parciais quando algo falha depois. Deixe o controle da transação com o chamador.</p></div>
+  <div class="box warn"><span class="tag">Regra de negócio em trigger</span><p>O dev do Java não vê, a carga noturna paga o custo em cada linha e consultas à própria tabela dentro do trigger caem no erro de tabela mutante. Coloque a regra onde ela é visível e testável.</p></div>
+</div></section>
+
+<section class="sec" id="checklist"><div class="in">
+  <h2>O que dominar antes da entrevista</h2>
+  <ul class="check">
+    <li>Explicar view x materialized view e os tipos de refresh.</li>
+    <li>Escrever ROW_NUMBER para deduplicar e SUM OVER com ROWS para saldo corrido.</li>
+    <li>Explicar a diferença entre o frame ROWS e o RANGE padrão.</li>
+    <li>Escrever um MERGE idempotente.</li>
+    <li>Escrever uma CTE recursiva para hierarquia.</li>
+    <li>Explicar sequence x identity e o efeito no batch insert do Hibernate.</li>
+    <li>Explicar partition pruning e quando ele falha.</li>
+    <li>Ler um plano: ordem das operações, E-Rows x A-Rows, FULL x INDEX RANGE SCAN.</li>
+    <li>Escrever um package com spec e body.</li>
+    <li>Escrever BULK COLLECT com LIMIT e FORALL, e explicar por que é mais rápido.</li>
+    <li>Saber quando usar autonomous transaction e por que evitar regra em trigger.</li>
+    <li>Chamar uma procedure do Java com SimpleJdbcCall ou @Procedure.</li>
+  </ul>
+</div></section>
+
+<section class="sec tint" id="perguntas"><div class="in">
+  <h2>Perguntas para saber responder</h2>
+  <p class="kicker">Tente responder em voz alta antes de abrir. Marque "Sei responder" quando conseguir explicar sem olhar.</p>
+  <div class="qbar">
+    <div class="qmeter"><div class="track"><div class="fill"></div></div><p>0 de 16</p></div>
+    <button class="btn pri" id="q-random" type="button">Sortear uma pergunta</button>
+    <button class="btn" id="q-all" type="button">Abrir todas as respostas</button>
+    <button class="btn" id="q-reset" type="button">Zerar</button>
+  </div>
+  <div class="qlist">
+    <div class="q" id="q-19-1"><details><summary><span class="lvl">Júnior</span><span>Qual a diferença entre view e materialized view?</span></summary>
+      <div class="a"><p>A view é só uma consulta com nome: não guarda dados e executa a consulta inteira a cada leitura, então está sempre atualizada. A materialized view guarda o resultado em disco, como uma tabela, e por isso é rápida de ler, mas os dados só mudam no refresh. O refresh pode ser completo (recalcula tudo) ou rápido (aplica só as mudanças, exigindo log nas tabelas de origem) e pode rodar a cada commit ou sob demanda. Uso típico: painel de saldos mensais atualizado ao fim do fechamento noturno.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-19-2"><details><summary><span class="lvl">Júnior</span><span>O que fazem ROW_NUMBER, RANK e DENSE_RANK?</span></summary>
+      <div class="a"><p>As três numeram linhas dentro de uma janela, conforme um ORDER BY. ROW_NUMBER dá números únicos mesmo com empate (1, 2, 3). RANK dá o mesmo número aos empatados e pula os seguintes (1, 1, 3). DENSE_RANK também repete nos empates, mas não pula (1, 1, 2). ROW_NUMBER é o truque clássico para deduplicar: particiona pela chave repetida, ordena pela data e fica com a linha 1.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-19-3"><details><summary><span class="lvl">Júnior</span><span>Qual a diferença entre procedure e function em PL/SQL?</span></summary>
+      <div class="a"><p>A function sempre devolve um valor com RETURN e pode ser usada dentro de um SELECT, desde que não altere dados. A procedure executa uma ação e devolve informações, se precisar, por parâmetros OUT. Regra prática: cálculo reaproveitável em consultas (tarifa de uma conta) vira function; operação com efeito colateral (fechar o dia) vira procedure.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-19-4"><details><summary><span class="lvl">Júnior</span><span>O que é um package e por que separar spec e body?</span></summary>
+      <div class="a"><p>Package agrupa procedures, functions, tipos e constantes relacionados, como um módulo. A spec é o contrato público, com as assinaturas que outros podem chamar; o body tem a implementação e rotinas privadas. Quem chama depende só da spec, então dá para alterar o body sem invalidar os chamadores. Também ajuda a organizar permissões e a esconder detalhes internos.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-19-5"><details><summary><span class="lvl">Júnior</span><span>Para que serve o MERGE?</span></summary>
+      <div class="a"><p>MERGE compara uma origem com uma tabela de destino por uma condição e, numa instrução só, atualiza as linhas que casam e insere as que não casam (pode também apagar, conforme o banco). É o upsert do SQL. Num banco, é base de cargas de fechamento e conciliação porque deixa o processo idempotente: rodar duas vezes com a mesma origem dá o mesmo resultado. No PostgreSQL também existe INSERT ... ON CONFLICT.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-19-6"><details><summary><span class="lvl">Júnior</span><span>Sequence ou identity? E sequence pode ter buracos?</span></summary>
+      <div class="a"><p>Identity é uma coluna que gera o valor sozinha, usando uma sequence por baixo; sequence é um objeto independente que você chama com NEXTVAL e pode compartilhar. Sim, sequences têm buracos: valores em cache se perdem num restart, e um rollback não devolve o número. Por isso nunca use sequence quando a numeração não pode falhar. No JPA, SEQUENCE com allocationSize igual ao INCREMENT BY permite batch insert; IDENTITY obriga o Hibernate a inserir linha por linha.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-19-7"><details><summary><span class="lvl p">Pleno</span><span>Por que BULK COLLECT e FORALL são mais rápidos? E por que usar LIMIT?</span></summary>
+      <div class="a"><p>PL/SQL e SQL rodam em motores diferentes, e cada comando SQL dentro de um laço é uma troca de contexto. Linha a linha, 100 mil linhas são 100 mil trocas. BULK COLLECT traz muitas linhas de uma vez para uma coleção e FORALL envia um único DML para a coleção inteira, reduzindo as trocas para algumas centenas. O LIMIT controla o tamanho de cada lote: sem ele, a coleção inteira fica em memória da sessão e pode estourar em produção. Saia do laço com COUNT = 0 logo após o FETCH para não perder o último lote.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-19-8"><details><summary><span class="lvl p">Pleno</span><span>Como você investiga uma query lenta no Oracle?</span></summary>
+      <div class="a"><p>Primeiro vejo o plano real, não só o estimado: executo com o hint GATHER_PLAN_STATISTICS e leio com DBMS_XPLAN.DISPLAY_CURSOR no formato ALLSTATS LAST. Leio de dentro para fora, procurando a operação com mais buffers e tempo e comparando E-Rows com A-Rows. Diferença grande aponta estatísticas velhas; TABLE ACCESS FULL numa tabela grande para buscar poucas linhas aponta índice faltando; funções na coluna do WHERE podem impedir o índice. Corrijo nessa ordem: forma da query, índice, estatísticas. Hint só no fim.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-19-9"><details><summary><span class="lvl p">Pleno</span><span>O que é partition pruning e como garantir que ele aconteça?</span></summary>
+      <div class="a"><p>É o otimizador descartar as partições que não podem conter o resultado e ler só as relevantes. Numa tabela de lançamentos particionada por mês, uma consulta de dezembro lê só a partição de dezembro. Para acontecer, o WHERE precisa filtrar a coluna de partição de forma direta, de preferência por faixa (data_mov &gt;= :ini AND data_mov &lt; :fim). Funções sobre a coluna ou conversões implícitas de tipo podem impedir. No plano, aparece como PARTITION RANGE SINGLE ou ITERATOR com as colunas Pstart e Pstop.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-19-10"><details><summary><span class="lvl p">Pleno</span><span>Por que evitar regra de negócio em trigger?</span></summary>
+      <div class="a"><p>Porque fica invisível para quem lê o código da aplicação, roda em cada linha de qualquer carga (inclusive em lote), é difícil de testar e de versionar junto com o serviço, e consultar a própria tabela dentro de um trigger de linha cai no erro de tabela mutante (ORA-04091). Também cria efeitos em cascata difíceis de depurar. Trigger é aceitável para coisas mecânicas, como preencher data de alteração; regra de negócio fica no serviço ou numa procedure chamada explicitamente.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-19-11"><details><summary><span class="lvl p">Pleno</span><span>O que é autonomous transaction e quando usar?</span></summary>
+      <div class="a"><p>É uma transação independente iniciada de dentro de outra, declarada com PRAGMA AUTONOMOUS_TRANSACTION, que precisa terminar com seu próprio COMMIT ou ROLLBACK. O uso legítimo clássico é log de erro e auditoria: o registro precisa ficar gravado mesmo que a transação principal faça rollback. Usar para "comitar no meio" de uma regra de negócio é erro: quebra a atomicidade e, se a autônoma tentar mexer em linhas bloqueadas pela principal, gera deadlock.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-19-12"><details><summary><span class="lvl p">Pleno</span><span>Uma procedure faz COMMIT e é chamada de um método @Transactional. Qual o problema?</span></summary>
+      <div class="a"><p>O COMMIT dentro da procedure confirma tudo o que a conexão fez até ali, inclusive as alterações anteriores do próprio Java na mesma transação. Se algo falhar depois e o Spring fizer rollback, a parte comitada não volta, e você fica com dados parciais, como débito sem crédito. A regra saudável é a procedure não controlar a transação: quem chama decide quando comitar. Se ela precisa mesmo comitar, isso tem de estar documentado e a chamada fica fora de uma transação maior.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-19-13"><details><summary><span class="lvl p">Pleno</span><span>O saldo corrido saiu igual para dois lançamentos do mesmo dia. Por quê?</span></summary>
+      <div class="a"><p>Quando a window function tem ORDER BY e nenhum frame declarado, o frame padrão é RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW. RANGE trata linhas empatadas no ORDER BY como uma só, então os dois lançamentos do mesmo dia entram juntos na soma e mostram o mesmo saldo. A correção é ordenar por data e por um desempate único (o id) e declarar ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-19-14"><details><summary><span class="lvl p">Pleno</span><span>Quando faz sentido deixar lógica no banco e quando no Java?</span></summary>
+      <div class="a"><p>No banco faz sentido o processamento de grandes volumes de dados que já estão lá (agregações, fechamento), porque evita trafegar milhões de linhas pela rede, e as garantias de integridade, como constraints, que valem para qualquer aplicação. No Java ficam regras que mudam com frequência e precisam de teste unitário e deploy independente, integrações com APIs e filas, e orquestração. Código legado em package que funciona costuma ser envolvido e chamado, não reescrito sem motivo.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-19-15"><details><summary><span class="lvl p">Pleno</span><span>O que há de errado com WHEN OTHERS THEN NULL?</span></summary>
+      <div class="a"><p>Ele engole qualquer erro, de dado inválido a falta de espaço ou deadlock, e a rotina termina como se tivesse dado certo. Num fechamento, isso vira saldo errado sem nenhum alerta. O certo é tratar as exceções esperadas pelo nome (NO_DATA_FOUND, por exemplo) e, no WHEN OTHERS, registrar o erro com contexto e relançar com RAISE para quem chamou saber que falhou.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-19-16"><details><summary><span class="lvl p">Pleno</span><span>Você vem do PostgreSQL. O que muda ao trabalhar com Oracle?</span></summary>
+      <div class="a"><p>Alguns pontos pegam logo: no Oracle string vazia vira NULL; DDL faz commit implícito, enquanto no Postgres é transacional; a linguagem procedural é PL/SQL, com packages, que o PL/pgSQL não tem; CTE recursiva usa só WITH (no Postgres é WITH RECURSIVE) e código antigo usa CONNECT BY. Até a 19c não há BOOLEAN em SQL nem SELECT sem FROM (usa-se dual), o que mudou na 23ai. Em compensação, o Oracle cria partições mensais automaticamente com INTERVAL.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+  </div>
+</div></section>
+
+<section class="sec tint" id="aulas"><div class="in">
+  <h2>Aulas de universidades para ir além</h2>
+  <p class="kicker">Material aberto de cursos universitários: notas de aula, slides e listas de exercícios. Os links levam ao site de cada instituição; nada aqui é cópia do conteúdo.</p>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Material</th><th>Instituição</th><th>Formato</th><th>O que estudar ali</th></tr></thead>
+    <tbody>
+      <tr><td><a href="https://15445.courses.cs.cmu.edu/fall2024/schedule.html">CMU 15-445/645 Intro to Database Systems: agenda com slides e notas</a></td><td>Carnegie Mellon University</td><td>Slides e PDF de notas · Fall 2024</td><td>Como o banco executa a consulta por dentro: índices, execução e otimização de queries e controle de concorrência. Base para ler planos de execução no Oracle.</td></tr>
+    </tbody>
+  </table></div>
+</div></section>
+
+<section class="sec" id="fontes"><div class="in">
+  <h2>Fontes para aprofundar</h2>
+  <ol class="src">
+    <li><a href="https://docs.oracle.com/en/database/oracle/oracle-database/23/lnpls/bulk-sql-and-bulk-binding.html">Bulk SQL and Bulk Binding</a> <span>Oracle PL/SQL Language Reference. BULK COLLECT, FORALL, SAVE EXCEPTIONS e a comparação de tempo com FOR LOOP.</span></li>
+    <li><a href="https://docs.oracle.com/en/database/oracle/oracle-database/26/lnpls/FORALL-statement.html">FORALL Statement</a> <span>Oracle AI Database 26ai. Sintaxe e semântica do FORALL.</span></li>
+    <li><a href="https://blogs.oracle.com/connect/on-bulk-collect">On BULK COLLECT: knowing your LIMIT</a> <span>Steven Feuerstein, Oracle. LIMIT, memória da sessão e como sair do laço.</span></li>
+    <li><a href="https://docs.oracle.com/en/database/oracle/oracle-database/23/tgsql/generating-and-displaying-execution-plans.html">Generating and Displaying Execution Plans</a> <span>Oracle SQL Tuning Guide. EXPLAIN PLAN, DBMS_XPLAN e leitura de E-Rows x A-Rows.</span></li>
+    <li><a href="https://docs.oracle.com/en/database/oracle/oracle-database/23/vldbg/partition-create-tables-indexes.html">Creating Partitions</a> <span>Oracle VLDB and Partitioning Guide. Range, interval e índices locais e globais.</span></li>
+    <li><a href="https://docs.oracle.com/en/database/oracle/oracle-database/23/sqlrf/Changes-in-This-Release-for-Oracle-Database-SQL-Language-Reference.html">Changes in This Release: SQL Language Reference</a> <span>Oracle. BOOLEAN em SQL, SELECT sem FROM e outras novidades da 23ai.</span></li>
+    <li><a href="https://www.oracle.com/news/announcement/ai-world-database-26ai-powers-the-ai-for-data-revolution-2025-10-14/">Oracle AI Database 26ai</a> <span>Anúncio oficial da Oracle, outubro de 2025.</span></li>
+    <li><a href="https://www.postgresql.org/docs/current/sql-merge.html">MERGE</a> <span>Documentação do PostgreSQL. Sintaxe, RETURNING e WHEN NOT MATCHED BY SOURCE.</span></li>
+    <li><a href="https://docs.spring.io/spring-framework/reference/data-access/jdbc/simple.html">Simplifying JDBC Operations with the SimpleJdbc Classes</a> <span>Spring Framework. SimpleJdbcCall, parâmetros IN e OUT.</span></li>
+    <li><a href="https://docs.spring.io/spring-data/jpa/reference/jpa/stored-procedures.html">Stored Procedures</a> <span>Spring Data JPA. @Procedure, @NamedStoredProcedureQuery e vários OUT em Map.</span></li>
+  </ol>
+</div></section>
+</main>
+
+<nav class="pager" data-current="19"></nav>
+<footer class="foot">Trilha Backend Java · material de estudo. Confira versões e detalhes nas fontes oficiais.</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="trilha.js"></script>
+</body>
+</html>

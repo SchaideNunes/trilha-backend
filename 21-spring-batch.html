@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spring Batch</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="trilha.css">
+</head>
+<body data-mod="21">
+
+<header class="hero">
+  <nav class="line" data-current="21"><a href="index.html">← Trilha</a></nav>
+  <div class="in">
+    <h1>Processamento em lote com Spring Batch</h1>
+    <p class="lede">Enquanto o app do banco responde em milissegundos, de madrugada outra máquina trabalha: concilia arquivos de retorno, fecha saldos, gera cobranças e relatórios regulatórios. Spring Batch é o framework Java para esse trabalho pesado e repetitivo, com a parte que mais importa em banco: se cair no meio, recomeça de onde parou sem duplicar nada.</p>
+    <div class="facts">
+      <div><b>~9 h</b><span>de estudo estimado</span></div>
+      <div><b>15</b><span>perguntas de entrevista</span></div>
+      <div><b>6.x</b><span>versão do Spring Batch no Spring Boot 4</span></div>
+    </div>
+    <figure class="pic">
+      <div class="diagram"><div class="scroll">
+        <svg viewBox="0 0 900 300" role="img" aria-label="Um job de conciliação com dois steps: o primeiro lê o arquivo em chunks, valida e grava; o segundo roda um SQL de conciliação. O JobRepository guarda o estado para restart.">
+          <defs><marker id="a21-1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="s-arrow"/></marker></defs>
+          <rect x="10" y="40" width="150" height="64" rx="12" class="s-box"/>
+          <text x="85" y="68" text-anchor="middle" class="s-tb">Arquivo</text>
+          <text x="85" y="90" text-anchor="middle" class="s-tm">de retorno .csv</text>
+          <rect x="190" y="14" width="700" height="190" rx="16" class="s-mist"/>
+          <text x="208" y="40" class="s-tb">Job conciliacaoRetorno</text>
+          <rect x="205" y="54" width="440" height="136" rx="12" class="s-box"/>
+          <text x="221" y="80" class="s-tb">Step importar · chunk de 500</text>
+          <rect x="221" y="94" width="122" height="62" rx="10" class="s-box"/>
+          <text x="282" y="120" text-anchor="middle" class="s-tb">Reader</text>
+          <text x="282" y="142" text-anchor="middle" class="s-tm">lê linha a linha</text>
+          <rect x="363" y="94" width="122" height="62" rx="10" class="s-box"/>
+          <text x="424" y="120" text-anchor="middle" class="s-tb">Processor</text>
+          <text x="424" y="142" text-anchor="middle" class="s-tm">valida e converte</text>
+          <rect x="505" y="94" width="126" height="62" rx="10" class="s-hot"/>
+          <text x="568" y="120" text-anchor="middle" class="s-tb s-ton">Writer</text>
+          <text x="568" y="142" text-anchor="middle" class="s-t s-ton">grava 500 de vez</text>
+          <path d="M343 125H359" class="s-line" marker-end="url(#a21-1)"/>
+          <path d="M485 125H501" class="s-line" marker-end="url(#a21-1)"/>
+          <text x="425" y="178" text-anchor="middle" class="s-tm">commit a cada 500 itens, e a posição no arquivo é salva junto</text>
+          <path d="M160 72C190 72 192 125 217 125" class="s-line" marker-end="url(#a21-1)"/>
+          <path d="M645 122H661" class="s-line" marker-end="url(#a21-1)"/>
+          <rect x="665" y="54" width="210" height="136" rx="12" class="s-box"/>
+          <text x="770" y="88" text-anchor="middle" class="s-tb">Step conciliar</text>
+          <text x="770" y="116" text-anchor="middle" class="s-t">tasklet: um SQL que</text>
+          <text x="770" y="136" text-anchor="middle" class="s-t">compara retorno com</text>
+          <text x="770" y="156" text-anchor="middle" class="s-t">pagamentos e grava</text>
+          <text x="770" y="176" text-anchor="middle" class="s-t">divergências</text>
+          <rect x="10" y="226" width="200" height="60" rx="12" class="s-box"/>
+          <text x="110" y="252" text-anchor="middle" class="s-tb">Agendador</text>
+          <text x="110" y="272" text-anchor="middle" class="s-tm">dispara com parâmetros</text>
+          <path d="M210 240L238 208" class="s-line" marker-end="url(#a21-1)"/>
+          <rect x="330" y="230" width="330" height="58" rx="12" class="s-ink"/>
+          <text x="495" y="255" text-anchor="middle" class="s-tb s-tinv">JobRepository (tabelas BATCH_*)</text>
+          <text x="495" y="277" text-anchor="middle" class="s-t s-tinv">status, parâmetros e posição para restart</text>
+          <path d="M425 190V226" class="s-line s-dash" marker-end="url(#a21-1)"/>
+          <path d="M770 190V259H664" class="s-line s-dash" marker-end="url(#a21-1)"/>
+        </svg>
+      </div></div>
+      <figcaption>Anatomia de um job: steps em sequência, o step de chunk lendo, processando e gravando em blocos, e o JobRepository anotando tudo para poder retomar.</figcaption>
+    </figure>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Seções"><div class="in scroll">
+  <a href="#porque">Por que importa</a>
+  <a href="#conceitos">Conceitos</a>
+  <a href="#chunk">Chunk</a>
+  <a href="#leitores">Readers e writers</a>
+  <a href="#restart">Restart</a>
+  <a href="#falhas">Skip e retry</a>
+  <a href="#escala">Escala</a>
+  <a href="#operacao">Operação</a>
+  <a href="#exemplos">Exemplos práticos</a>
+  <a href="#armadilhas">Armadilhas</a>
+  <a href="#checklist">Checklist</a>
+  <a href="#perguntas">Perguntas</a>
+  <a href="#aulas">Aulas de universidades</a>
+  <a href="#fontes">Fontes</a>
+</div></nav>
+
+<main>
+<section class="sec" id="porque"><div class="in">
+  <h2>Banco vive de lote, mesmo na era do PIX</h2>
+  <div class="split">
+    <div>
+      <p>Muita coisa num banco ainda acontece em arquivos e janelas noturnas: arquivos de remessa e retorno de cobrança e pagamentos (os layouts posicionais CNAB, padronizados pela Febraban e adaptados por cada banco), conciliação com adquirentes e parceiros, fechamento diário de saldos, cálculo de juros e tarifas, geração de extratos e envio de relatórios a órgãos reguladores.</p>
+      <p>Esse trabalho tem três características: volume grande (milhões de registros), sem pessoa esperando na tela, e zero tolerância a processar duas vezes. Escrever isso "na mão" com um <code>for</code> funciona até o dia em que o processo cai no registro 3.412.087. O Spring Batch resolve exatamente essa parte: transação em blocos, estado salvo, restart, skip, retry e métricas.</p>
+      <div class="box analogy"><span class="tag">Analogia</span><p>Pense numa equipe contando cédulas no cofre. Ela conta em maços de 100, confere, cinta e anota no livro "maço 342 fechado". Se a luz cair, ninguém recomeça do zero: abre o livro, vê o último maço fechado e continua do 343. O maço é o chunk, o livro é o JobRepository.</p></div>
+    </div>
+    <div>
+      <div class="box tip"><span class="tag">Na entrevista</span><p>O que querem ouvir: você entende a diferença entre JobInstance e JobExecution, sabe que restart depende do estado salvo pelos readers, desenha o job para ser idempotente (rodar duas vezes não duplica nada) e sabe quando lote não é a resposta, porque o evento precisa ser tratado em tempo real.</p></div>
+      <div class="box note"><span class="tag">Anote no caderno</span><ul>
+        <li>Job tem steps. Step é chunk (ler, processar, gravar) ou tasklet (uma tarefa).</li>
+        <li>Commit acontece por chunk, não por item nem pelo job inteiro.</li>
+        <li>Mesmos parâmetros identificam a mesma JobInstance: é isso que permite o restart.</li>
+        <li>Spring Batch 6 acompanha o Spring Boot 4 e o Spring Framework 7.</li>
+      </ul></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec" id="conceitos"><div class="in">
+  <h2>O vocabulário do domínio de batch</h2>
+  <p class="kicker">Quase toda pergunta de entrevista sobre Spring Batch é sobre estes termos e como eles se relacionam.</p>
+  <dl class="terms">
+    <dt>Job</dt><dd>O processo inteiro, como "conciliação do retorno de pagamentos". É uma sequência (ou fluxo com decisões) de steps.</dd>
+    <dt>Step</dt><dd>Uma fase independente do job, com sua própria transação e estado. Pode ser orientado a chunk ou um tasklet.</dd>
+    <dt>JobParameters</dt><dd>Os parâmetros da execução, como o arquivo e a data de referência. Os parâmetros identificadores definem qual JobInstance está sendo executada.</dd>
+    <dt>JobInstance</dt><dd>Uma execução lógica: "conciliação de 07/12/2026". Nome do job + parâmetros identificadores. Só pode ser concluída com sucesso uma vez.</dd>
+    <dt>JobExecution</dt><dd>Uma tentativa de rodar a JobInstance. Se a primeira falhou e você relançou, a mesma instância tem duas execuções.</dd>
+    <dt>StepExecution</dt><dd>Uma tentativa de rodar um step, com contadores: lidos, gravados, filtrados, pulados, commits e rollbacks.</dd>
+    <dt>ExecutionContext</dt><dd>Mapa de chave e valor salvo pelo framework a cada commit, por step e por job. É onde o reader guarda "já li até a linha 12.000".</dd>
+    <dt>JobRepository</dt><dd>O guardião do estado. Em JDBC, grava nas tabelas <code>BATCH_JOB_INSTANCE</code>, <code>BATCH_JOB_EXECUTION</code>, <code>BATCH_STEP_EXECUTION</code> e nos contextos de execução. No Spring Batch 6, a configuração padrão sem Boot usa um repositório sem recurso (em memória); para restart real você precisa de um repositório persistente.</dd>
+    <dt>JobOperator</dt><dd>A interface para iniciar, parar, reiniciar e, desde a versão 6, recuperar execuções que falharam de forma abrupta. Também na 6, ela passou a estender o JobLauncher.</dd>
+  </dl>
+
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Cenário</th><th>JobInstance</th><th>JobExecution</th></tr></thead>
+    <tbody>
+      <tr><th>Roda a conciliação de 07/12 e termina bem</th><td>1 (data=07/12)</td><td>1, COMPLETED</td></tr>
+      <tr><th>Roda 07/12, cai no meio, relança com os mesmos parâmetros</th><td>A mesma</td><td>2: FAILED e depois COMPLETED</td></tr>
+      <tr><th>Tenta rodar 07/12 de novo depois de concluída</th><td>A mesma</td><td class="n">Recusado: a instância já está completa</td></tr>
+      <tr><th>Roda a conciliação de 08/12</th><td>Nova (data=08/12)</td><td>1</td></tr>
+    </tbody>
+  </table></div>
+
+  <div class="layers">
+    <div class="hot"><b>Job</b><span>conciliacaoRetorno: definido uma vez no código</span></div>
+    <div><b>JobInstance</b><span>conciliacaoRetorno + dataRef=2026-12-07</span></div>
+    <div><b>JobExecution</b><span>tentativa 1 FAILED às 02:10, tentativa 2 COMPLETED às 02:40</span></div>
+    <div class="dim"><b>StepExecution</b><span>importar: 120.000 lidos, 119.950 gravados, 50 pulados, 240 commits</span></div>
+  </div>
+  <p class="small">Números ilustrativos.</p>
+</div></section>
+
+<section class="sec" id="chunk"><div class="in">
+  <h2>Chunk: ler um por um, gravar em bloco, confirmar em bloco</h2>
+  <p class="kicker">O modelo orientado a chunk é o coração do framework. O tamanho do chunk é o intervalo de commit.</p>
+  <div class="flow">
+    <div class="node"><b>1. Ler</b><small>O reader devolve um item por vez, até juntar N itens ou acabar a fonte</small></div>
+    <div class="arr"><span>→</span></div>
+    <div class="node"><b>2. Processar</b><small>Cada item passa pelo processor: valida, converte, enriquece. Devolver null filtra o item</small></div>
+    <div class="arr"><span>→</span></div>
+    <div class="node hot"><b>3. Gravar</b><small>O writer recebe a lista inteira do chunk e grava de uma vez (batch insert)</small></div>
+    <div class="arr"><span>→</span></div>
+    <div class="node"><b>4. Commit</b><small>Confirma a transação e salva o ExecutionContext. Repete até o reader devolver null</small></div>
+  </div>
+  <div class="split">
+    <div>
+      <dl class="terms">
+        <dt>ItemReader</dt><dd>Fonte dos dados. Devolve um item por chamada e <code>null</code> quando acaba.</dd>
+        <dt>ItemProcessor</dt><dd>Opcional. Transforma um item em outro. Devolver <code>null</code> marca o item como filtrado (não vai para o writer nem conta como erro).</dd>
+        <dt>ItemWriter</dt><dd>Recebe um <code>Chunk</code> com todos os itens processados e grava em lote.</dd>
+        <dt>ItemStream</dt><dd>Contrato de readers e writers que guardam estado: <code>open</code>, <code>update</code> (a cada commit) e <code>close</code>. É o que torna o restart possível.</dd>
+        <dt>Tasklet</dt><dd>Um step de tarefa única: apagar arquivo temporário, rodar um SQL de conciliação, chamar uma procedure. Devolve <code>RepeatStatus.FINISHED</code>.</dd>
+      </dl>
+    </div>
+    <div>
+      <div class="box analogy"><span class="tag">Analogia</span><p>Chunk é o carrinho do supermercado. Você pega produto por produto da prateleira (reader), confere a validade (processor) e só passa no caixa quando o carrinho enche (writer e commit). Passar no caixa a cada produto seria lento; passar só no fim do mês seria arriscado.</p></div>
+      <div class="box note"><span class="tag">Anote no caderno</span><ul>
+        <li>Chunk grande: menos commits, mais rápido, mas um erro desfaz mais trabalho e segura locks por mais tempo.</li>
+        <li>Chunk pequeno: mais seguro, mais lento. Valores na casa das centenas a poucos milhares são um ponto de partida comum; meça.</li>
+        <li>No Spring Batch 6 há uma nova implementação do modelo de chunk (ChunkOrientedStep), e o retry passou a usar o suporte de retry do Spring Framework 7.</li>
+      </ul></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec" id="leitores"><div class="in">
+  <h2>Readers e writers prontos cobrem quase tudo</h2>
+  <p class="kicker">Antes de escrever um reader, procure na lista oficial: arquivos, JDBC, JPA, Kafka, AMQP, MongoDB e outros já vêm prontos e com restart.</p>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Componente</th><th>Para quê</th><th>Detalhe que cai em entrevista</th></tr></thead>
+    <tbody>
+      <tr><th>FlatFileItemReader</th><td>Arquivo texto delimitado (CSV) ou de largura fixa (posicional, como CNAB)</td><td>Guarda a linha atual no contexto; não é thread-safe</td></tr>
+      <tr><th>JdbcPagingItemReader</th><td>Lê do banco em páginas, com ORDER BY por chave</td><td>Precisa de uma chave de ordenação única para paginar e reiniciar com segurança</td></tr>
+      <tr><th>JdbcCursorItemReader</th><td>Lê do banco com um cursor aberto</td><td>Rápido, mas mantém conexão e cursor abertos o step inteiro</td></tr>
+      <tr><th>JpaPagingItemReader</th><td>Lê entidades JPA em páginas</td><td>Mais pesado que JDBC para volumes grandes</td></tr>
+      <tr><th>JdbcBatchItemWriter</th><td>INSERT ou UPDATE em lote via JDBC batch</td><td>Um round-trip por chunk em vez de um por linha</td></tr>
+      <tr><th>FlatFileItemWriter</th><td>Gera arquivos (remessa, relatório)</td><td>Pode ser transacional: só grava o buffer no commit</td></tr>
+      <tr><th>CompositeItemWriter / ClassifierCompositeItemWriter</th><td>Gravar em mais de um destino, ou escolher o destino por item</td><td>Útil para separar "conciliados" de "divergentes"</td></tr>
+    </tbody>
+  </table></div>
+  <div class="box warn"><span class="tag">Armadilha</span><p>Paginar com <code>ORDER BY data</code> quando várias linhas têm a mesma data. Linhas empatadas podem pular de uma página para outra: algumas são lidas duas vezes, outras nunca. Ordene sempre por uma chave única, como o id.</p></div>
+</div></section>
+
+<section class="sec" id="restart"><div class="in">
+  <h2>Restart: o motivo de usar Spring Batch em vez de um for</h2>
+  <p class="kicker">Quando um job falha e você relança com os mesmos parâmetros identificadores, o framework encontra a mesma JobInstance, pula os steps já concluídos e reabre o step que falhou a partir do último commit.</p>
+  <ol class="tl">
+    <li><div class="v">02:00<small>execução 1</small></div><div><h4>Começa o step importar</h4><p>Commit a cada 500 linhas. A cada commit, o reader salva "linha atual" no ExecutionContext.</p></div></li>
+    <li><div class="v">02:10<small>execução 1</small></div><div><h4>Banco fica indisponível na linha 12.340</h4><p>O chunk 12.001–12.500 sofre rollback. O último estado salvo diz 12.000. Status: FAILED.</p></div></li>
+    <li class="hot"><div class="v">02:30<small>execução 2</small></div><div><h4>Relança com os mesmos parâmetros</h4><p>Mesma JobInstance, nova JobExecution. O reader abre o arquivo e pula direto para a linha 12.001.</p></div></li>
+    <li><div class="v">02:40<small>execução 2</small></div><div><h4>Termina importar e roda conciliar</h4><p>Status COMPLETED. Uma nova tentativa com os mesmos parâmetros agora é recusada.</p></div></li>
+  </ol>
+  <div class="split">
+    <div>
+      <h3 style="margin-top:0">O que precisa ser verdade para o restart funcionar</h3>
+      <ul>
+        <li>JobRepository persistente (JDBC ou MongoDB), não em memória.</li>
+        <li>Readers que salvam estado (os prontos salvam; os seus precisam implementar <code>ItemStream</code>) e com nome único no step.</li>
+        <li>Fonte estável: o arquivo não pode mudar entre as execuções; a consulta precisa de ordenação determinística.</li>
+        <li>Writer idempotente para o chunk que estava em andamento na hora da falha.</li>
+      </ul>
+    </div>
+    <div>
+      <div class="box note"><span class="tag">Anote no caderno</span><ul>
+        <li>Restart é por JobInstance: mesmos parâmetros identificadores.</li>
+        <li>Steps COMPLETED são pulados no restart, salvo configuração explícita.</li>
+        <li>Spring Batch 6 trouxe <code>JobOperator.recover</code> para recuperar execuções que morreram de forma abrupta e ficaram presas como STARTED, sem precisar editar as tabelas na mão.</li>
+      </ul></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec" id="falhas"><div class="in">
+  <h2>Skip e retry: separar o erro passageiro do registro podre</h2>
+  <div class="split">
+    <div>
+      <dl class="terms">
+        <dt>Retry</dt><dd>Tenta de novo o mesmo chunk quando a falha é transitória: deadlock, timeout, banco ocupado. No Spring Batch 6 é configurado com um <code>RetryPolicy</code> do Spring Framework.</dd>
+        <dt>Skip</dt><dd>Pula um item com defeito permanente (linha mal formatada, conta inexistente) e segue, até um limite. Acima do limite, o step falha.</dd>
+        <dt>SkipListener</dt><dd>Recebe cada item pulado. Use para gravar o registro e o motivo numa tabela de rejeitados, para alguém tratar depois.</dd>
+        <dt>faultTolerant()</dt><dd>Liga o modo tolerante a falhas no builder do step, onde se configuram skip e retry.</dd>
+      </dl>
+    </div>
+    <div>
+      <div class="box analogy"><span class="tag">Analogia</span><p>Retry é ligar de novo quando a linha deu ocupado. Skip é separar a carta com endereço ilegível numa caixa à parte e continuar entregando as outras. Ninguém liga cinco vezes para um número que não existe.</p></div>
+      <div class="box warn"><span class="tag">Armadilha</span><p>Skip sem limite e sem listener. O job termina "com sucesso" e 30 mil pagamentos ficaram fora da conciliação sem ninguém saber. Todo skip precisa de limite, registro e alerta.</p></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec" id="escala"><div class="in">
+  <h2>Escalar: primeiro meça, depois paralelize</h2>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Técnica</th><th>Como funciona</th><th>Quando usar</th><th>Cuidado</th></tr></thead>
+    <tbody>
+      <tr><th>Step multi-thread</th><td>Vários chunks do mesmo step em threads diferentes</td><td>Ganho rápido quando o gargalo é processar ou gravar</td><td>Reader precisa ser thread-safe; perde ordem e o restart fica difícil</td></tr>
+      <tr><th>Steps paralelos (split)</th><td>Steps independentes rodam ao mesmo tempo</td><td>Importar dois arquivos que não dependem um do outro</td><td>Os dois precisam terminar para o próximo step</td></tr>
+      <tr><th>Particionamento</th><td>Um Partitioner divide os dados (por faixa de id, agência, data) e cada partição vira um step com estado próprio</td><td>Volumes grandes com divisão natural</td><td>Partições devem ter tamanho parecido</td></tr>
+      <tr><th>Remote chunking / partitioning</th><td>Os chunks ou partições vão para outras máquinas via mensageria</td><td>Quando uma máquina não basta</td><td>Mais peças para operar</td></tr>
+    </tbody>
+  </table></div>
+  <figure class="diagram"><div class="scroll">
+    <svg viewBox="0 0 900 230" role="img" aria-label="Particionamento: um step gerente divide os pagamentos por faixa de id em quatro partições processadas em paralelo">
+      <defs><marker id="a21-2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="s-arrow"/></marker></defs>
+      <rect x="20" y="80" width="200" height="72" rx="12" class="s-hot"/>
+      <text x="120" y="110" text-anchor="middle" class="s-tb s-ton">Step gerente</text>
+      <text x="120" y="132" text-anchor="middle" class="s-t s-ton">Partitioner</text>
+      <rect x="330" y="10" width="300" height="42" rx="10" class="s-box"/><text x="480" y="36" text-anchor="middle" class="s-t">partição 1: ids 1 a 250 mil</text>
+      <rect x="330" y="64" width="300" height="42" rx="10" class="s-box"/><text x="480" y="90" text-anchor="middle" class="s-t">partição 2: ids 250 a 500 mil</text>
+      <rect x="330" y="118" width="300" height="42" rx="10" class="s-box"/><text x="480" y="144" text-anchor="middle" class="s-t">partição 3: ids 500 a 750 mil</text>
+      <rect x="330" y="172" width="300" height="42" rx="10" class="s-box"/><text x="480" y="198" text-anchor="middle" class="s-t">partição 4: ids 750 mil a 1 mi</text>
+      <path d="M220 116C280 116 270 31 326 31" class="s-line" marker-end="url(#a21-2)"/>
+      <path d="M220 116C280 116 280 85 326 85" class="s-line" marker-end="url(#a21-2)"/>
+      <path d="M220 116C280 116 280 139 326 139" class="s-line" marker-end="url(#a21-2)"/>
+      <path d="M220 116C280 116 270 193 326 193" class="s-line" marker-end="url(#a21-2)"/>
+      <text x="760" y="100" text-anchor="middle" class="s-tb">Cada partição</text>
+      <text x="760" y="124" text-anchor="middle" class="s-t">tem ExecutionContext</text>
+      <text x="760" y="146" text-anchor="middle" class="s-t">próprio e reinicia sozinha</text>
+    </svg>
+  </div><figcaption>Particionamento por faixa de id. Se a partição 3 falhar, só ela é refeita no restart.</figcaption></figure>
+</div></section>
+
+<section class="sec" id="operacao"><div class="in">
+  <h2>Operação: quem dispara, quem vigia</h2>
+  <div class="split">
+    <div>
+      <h3 style="margin-top:0">Disparo</h3>
+      <ul>
+        <li><b>Spring Boot:</b> com Spring Batch no classpath e um único Job, o Boot roda o job na subida da aplicação. Com vários, escolha com <code>spring.batch.job.name</code>; desligue com <code>spring.batch.job.enabled=false</code>.</li>
+        <li><b>Linha de comando:</b> parâmetros vão sem <code>--</code>, por exemplo <code>dataRef=2026-12-07</code>. No Spring Batch 6, o <code>CommandLineJobOperator</code> substitui o antigo <code>CommandLineJobRunner</code>.</li>
+        <li><b>Agendamento:</b> Kubernetes CronJob subindo um container por execução, o agendador da nuvem, ou o orquestrador corporativo que o banco já usa. Evite <code>@Scheduled</code> em várias réplicas sem trava: o job roda em cada uma.</li>
+      </ul>
+    </div>
+    <div>
+      <h3 style="margin-top:0">Monitoramento</h3>
+      <ul>
+        <li>Métricas via Micrometer (job, step, itens lidos e gravados, duração) para o Grafana ou New Relic; o Spring Batch 6 adicionou suporte a Java Flight Recorder.</li>
+        <li>As tabelas <code>BATCH_*</code> são o histórico: status, contadores, início, fim e mensagem de erro de cada execução.</li>
+        <li>Alertas para: job que falhou, job que não começou no horário, job que passou do tempo habitual e skip acima do normal.</li>
+        <li>Listeners (<code>JobExecutionListener</code>, <code>StepExecutionListener</code>, <code>SkipListener</code>) para notificar e registrar.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="box tip"><span class="tag">Na entrevista</span><p>Se perguntarem como saber que o batch noturno rodou, a resposta madura não é "olho o log de manhã". É: métrica de status e duração, alerta de falha e de ausência de execução, contagem de itens comparada com o esperado e um relatório de rejeitados.</p></div>
+</div></section>
+
+<section class="sec tint" id="exemplos"><div class="in">
+  <h2>Exemplos práticos</h2>
+
+  <div class="example">
+    <h3>Exemplo 1: conciliar um arquivo de retorno de pagamentos com restart seguro</h3>
+    <p>Todo dia chega um CSV de um parceiro com os pagamentos liquidados. O job importa as linhas, valida, grava numa tabela de retorno e depois compara com os pagamentos que o banco enviou, gravando as divergências. Os exemplos usam a API do Spring Batch 6 (imports omitidos: vários pacotes mudaram na versão 6).</p>
+    <ol class="steps">
+      <li><h4>Defina o formato da linha</h4>
+        <div class="code"><div class="code-h"><span>CSV</span><button type="button">Copiar</button></div><pre><code class="language-plaintext">id_pagamento;valor;data_liquidacao;status
+PG000981;1250.00;2026-12-07;LIQUIDADO
+PG000982;89.90;2026-12-07;RECUSADO</code></pre></div>
+        <div class="code"><div class="code-h"><span>Java</span><button type="button">Copiar</button></div><pre><code class="language-java">// linha crua do arquivo
+public record LinhaRetorno(String idPagamento, String valor,
+                           String dataLiquidacao, String status) {}
+
+// item já validado, pronto para gravar
+public record Retorno(String idPagamento, BigDecimal valor,
+                      LocalDate dataLiquidacao, String status) {}</code></pre></div>
+      </li>
+      <li><h4>Reader com nome e parâmetro do job</h4><p><code>@StepScope</code> cria o bean na hora do step, para ler o parâmetro <code>arquivo</code>. O <code>name</code> é a chave com que o reader salva a posição no ExecutionContext.</p>
+        <div class="code"><div class="code-h"><span>Java</span><button type="button">Copiar</button></div><pre><code class="language-java">@Bean
+@StepScope
+FlatFileItemReader&lt;LinhaRetorno&gt; retornoReader(
+        @Value("#{jobParameters['arquivo']}") String arquivo) {
+    return new FlatFileItemReaderBuilder&lt;LinhaRetorno&gt;()
+        .name("retornoReader")            // chave do estado para restart
+        .resource(new FileSystemResource(arquivo))
+        .linesToSkip(1)                   // pula o cabeçalho
+        .delimited().delimiter(";")
+        .names("idPagamento", "valor", "dataLiquidacao", "status")
+        .targetType(LinhaRetorno.class)
+        .build();
+}</code></pre></div>
+      </li>
+      <li><h4>Processor que valida e converte</h4><p>Erro de formato vira exceção que o step vai pular; status que não interessa é filtrado devolvendo <code>null</code>.</p>
+        <div class="code"><div class="code-h"><span>Java</span><button type="button">Copiar</button></div><pre><code class="language-java">@Bean
+ItemProcessor&lt;LinhaRetorno, Retorno&gt; validador() {
+    return linha -&gt; {
+        if ("CANCELADO".equals(linha.status())) {
+            return null;                  // filtrado: não vai para o writer
+        }
+        BigDecimal valor = new BigDecimal(linha.valor()); // dinheiro é BigDecimal
+        if (valor.signum() &lt;= 0) {
+            throw new RetornoInvalidoException("valor inválido: " + linha.idPagamento());
+        }
+        return new Retorno(linha.idPagamento(), valor,
+                LocalDate.parse(linha.dataLiquidacao()), linha.status());
+    };
+}</code></pre></div>
+      </li>
+      <li><h4>Writer idempotente</h4><p>Se o job cair no meio de um chunk e reprocessar algumas linhas, o <code>ON CONFLICT</code> garante que nada duplica (sintaxe do PostgreSQL; no Oracle seria um MERGE).</p>
+        <div class="code"><div class="code-h"><span>Java</span><button type="button">Copiar</button></div><pre><code class="language-java">@Bean
+JdbcBatchItemWriter&lt;Retorno&gt; retornoWriter(DataSource ds) {
+    return new JdbcBatchItemWriterBuilder&lt;Retorno&gt;()
+        .dataSource(ds)
+        .sql("""
+            INSERT INTO retorno_pagamento
+                   (id_pagamento, valor, data_liquidacao, status)
+            VALUES (:id, :valor, :data, :status)
+            ON CONFLICT (id_pagamento) DO NOTHING
+            """)
+        .itemSqlParameterSourceProvider(r -&gt; new MapSqlParameterSource()
+            .addValue("id", r.idPagamento())
+            .addValue("valor", r.valor())
+            .addValue("data", r.dataLiquidacao())
+            .addValue("status", r.status()))
+        .build();
+}</code></pre></div>
+      </li>
+      <li><h4>Monte os steps e o job</h4>
+        <div class="code"><div class="code-h"><span>Java</span><button type="button">Copiar</button></div><pre><code class="language-java">@Bean
+Step importar(JobRepository repo, PlatformTransactionManager tx,
+              FlatFileItemReader&lt;LinhaRetorno&gt; retornoReader,
+              ItemProcessor&lt;LinhaRetorno, Retorno&gt; validador,
+              JdbcBatchItemWriter&lt;Retorno&gt; retornoWriter,
+              RejeitadosListener rejeitados) {
+    return new StepBuilder("importar", repo)
+        .&lt;LinhaRetorno, Retorno&gt;chunk(500).transactionManager(tx)
+        .reader(retornoReader)
+        .processor(validador)
+        .writer(retornoWriter)
+        .faultTolerant()
+        .skip(FlatFileParseException.class)   // linha mal formatada
+        .skip(RetornoInvalidoException.class) // regra de negócio
+        .skipLimit(50)                        // passou disso, o step falha
+        .listener(rejeitados)                 // grava cada item pulado
+        .build();
+}
+
+@Bean
+Step conciliar(JobRepository repo, PlatformTransactionManager tx, JdbcTemplate jdbc) {
+    return new StepBuilder("conciliar", repo)
+        .tasklet((contribution, ctx) -&gt; {
+            // pagamentos enviados sem retorno, ou com valor diferente
+            jdbc.update("""
+                INSERT INTO divergencia (id_pagamento, motivo)
+                SELECT p.id, CASE WHEN r.id_pagamento IS NULL
+                                  THEN 'SEM_RETORNO' ELSE 'VALOR_DIFERENTE' END
+                  FROM pagamento p
+                  LEFT JOIN retorno_pagamento r ON r.id_pagamento = p.id
+                 WHERE p.data_envio = CURRENT_DATE - 1
+                   AND (r.id_pagamento IS NULL OR r.valor &lt;&gt; p.valor)
+                ON CONFLICT (id_pagamento) DO NOTHING
+                """);
+            return RepeatStatus.FINISHED;
+        }, tx)
+        .build();
+}
+
+@Bean
+Job conciliacaoRetorno(JobRepository repo, Step importar, Step conciliar) {
+    return new JobBuilder("conciliacaoRetorno", repo)
+        .start(importar)
+        .next(conciliar)
+        .build();
+}</code></pre></div>
+      </li>
+      <li><h4>Rode, derrube e rode de novo</h4><p>Com um JobRepository JDBC configurado, rode passando os parâmetros. Mate o processo no meio do step importar e rode exatamente o mesmo comando: o log mostra a mesma JobInstance, uma nova execução e o reader retomando da última linha confirmada. Rode uma terceira vez depois do sucesso e veja a execução ser recusada.</p>
+        <div class="code"><div class="code-h"><span>Terminal</span><button type="button">Copiar</button></div><pre><code class="language-bash"># parâmetros sem "--": o Boot repassa para o job
+java -jar conciliacao.jar arquivo=/dados/retorno-2026-12-07.csv dataRef=2026-12-07</code></pre></div>
+      </li>
+    </ol>
+  </div>
+
+  <div class="example">
+    <h3>Exemplo 2: ler do banco em páginas para gerar a remessa</h3>
+    <p>O inverso: ler os pagamentos agendados para hoje e gerar o arquivo de remessa para o parceiro.</p>
+    <ol class="steps">
+      <li><h4>Reader paginado por chave única</h4>
+        <div class="code"><div class="code-h"><span>Java</span><button type="button">Copiar</button></div><pre><code class="language-java">@Bean
+@StepScope
+JdbcPagingItemReader&lt;Pagamento&gt; agendadosReader(DataSource ds,
+        @Value("#{jobParameters['dataRef']}") LocalDate dataRef) {
+    return new JdbcPagingItemReaderBuilder&lt;Pagamento&gt;()
+        .name("agendadosReader")
+        .dataSource(ds)
+        .selectClause("SELECT id, conta_destino, valor")
+        .fromClause("FROM pagamento")
+        .whereClause("WHERE data_agendada = :data AND status = 'AGENDADO'")
+        .parameterValues(Map.of("data", dataRef))
+        .sortKeys(Map.of("id", Order.ASCENDING)) // chave única e estável
+        .pageSize(1000)
+        .rowMapper(new DataClassRowMapper&lt;&gt;(Pagamento.class))
+        .build();
+}</code></pre></div>
+      </li>
+      <li><h4>Writer de arquivo</h4><p>Use <code>FlatFileItemWriter</code>, que também guarda estado e pode reiniciar. Para layouts posicionais, um formatador de largura fixa por campo; o layout exato vem do manual do parceiro.</p></li>
+      <li><h4>Marque como enviado de forma idempotente</h4><p>Num step seguinte, atualize o status para ENVIADO apenas dos ids que entraram no arquivo. Atualizar no mesmo writer que gera o arquivo mistura duas transações diferentes (arquivo e banco) e cria o risco de um sem o outro.</p></li>
+    </ol>
+  </div>
+
+  <div class="example">
+    <h3>Exemplo 3: testar um job</h3>
+    <ol class="steps">
+      <li><h4>Banco real em container</h4><p>Use Testcontainers com o mesmo banco de produção para criar as tabelas <code>BATCH_*</code> e as tabelas de negócio.</p></li>
+      <li><h4>Teste o job inteiro e o step isolado</h4><p>O módulo <code>spring-batch-test</code> traz <code>@SpringBatchTest</code> e utilitários para lançar um job ou um único step e verificar o <code>ExitStatus</code> e os contadores do <code>StepExecution</code>.</p></li>
+      <li><h4>Teste os cenários que importam</h4><p>Arquivo vazio, linha mal formatada (deve ser pulada e registrada), limite de skip estourado (step falha), e restart: falhe de propósito no meio e confira que a segunda execução não duplica linhas.</p></li>
+    </ol>
+  </div>
+</div></section>
+
+<section class="sec" id="armadilhas"><div class="in">
+  <h2>Armadilhas que viram incidente de madrugada</h2>
+  <div class="box warn"><span class="tag">Writer que não é idempotente</span><p>Na falha, o chunk em andamento é desfeito no banco, mas efeitos externos (e-mail, chamada a outra API, mensagem publicada) não. Grave com upsert ou chave única e deixe efeitos externos para um step ou fila com deduplicação.</p></div>
+  <div class="box warn"><span class="tag">Parâmetro que muda a cada execução</span><p>Passar um timestamp "agora" como parâmetro identificador cria uma JobInstance nova toda vez. Resultado: não existe restart, e o mesmo dia pode ser processado duas vezes. O parâmetro identificador deve ser o que define o lote, como a data de referência.</p></div>
+  <div class="box warn"><span class="tag">Reader de arquivo em step multi-thread</span><p>O <code>FlatFileItemReader</code> não é thread-safe. Em várias threads, linhas são lidas duas vezes ou perdidas e o estado salvo não faz sentido. Envolva num reader sincronizado, ou prefira particionamento.</p></div>
+  <div class="box warn"><span class="tag">JobRepository em memória em produção</span><p>Tudo funciona até a primeira falha: sem estado persistido, não há restart nem histórico. Em produção, JobRepository em banco.</p></div>
+  <div class="box warn"><span class="tag">Lógica pesada no processor com chamada remota por item</span><p>Uma chamada HTTP por item em 1 milhão de itens é 1 milhão de chamadas. Agrupe (consulta em lote por chunk), use cache ou traga os dados de referência antes, num step próprio.</p></div>
+  <div class="box warn"><span class="tag">Batch para o que deveria ser evento</span><p>Se o cliente precisa ver o resultado em segundos (um PIX recebido, por exemplo), lote noturno é a resposta errada. Lote é para o que tolera atraso e ganha com volume.</p></div>
+</div></section>
+
+<section class="sec" id="checklist"><div class="in">
+  <h2>O que dominar antes da entrevista</h2>
+  <ul class="check">
+    <li>Explicar Job, Step, JobInstance, JobExecution e StepExecution com um exemplo.</li>
+    <li>Desenhar o ciclo de um chunk e dizer onde acontece o commit.</li>
+    <li>Diferenciar chunk de tasklet e saber quando usar cada um.</li>
+    <li>Explicar o que torna o restart possível e o que o quebra.</li>
+    <li>Configurar skip com limite e listener, e retry só para erros transitórios.</li>
+    <li>Escrever um writer idempotente com upsert ou MERGE.</li>
+    <li>Escolher entre reader paginado e de cursor.</li>
+    <li>Comparar multi-thread, steps paralelos e particionamento.</li>
+    <li>Dizer como o job é disparado e monitorado em produção.</li>
+    <li>Citar o que mudou no Spring Batch 6 com o Spring Boot 4.</li>
+    <li>Testar o job com banco real e um cenário de restart.</li>
+  </ul>
+</div></section>
+
+<section class="sec tint" id="perguntas"><div class="in">
+  <h2>Perguntas para saber responder</h2>
+  <p class="kicker">Tente responder em voz alta antes de abrir. Marque "Sei responder" quando conseguir explicar sem olhar.</p>
+  <div class="qbar">
+    <div class="qmeter"><div class="track"><div class="fill"></div></div><p>0 de 15</p></div>
+    <button class="btn pri" id="q-random" type="button">Sortear uma pergunta</button>
+    <button class="btn" id="q-all" type="button">Abrir todas as respostas</button>
+    <button class="btn" id="q-reset" type="button">Zerar</button>
+  </div>
+  <div class="qlist">
+    <div class="q" id="q-21-1"><details><summary><span class="lvl">Júnior</span><span>O que é processamento em lote e por que bancos ainda usam tanto?</span></summary>
+      <div class="a"><p>É processar um grande volume de registros de uma vez, sem interação de usuário, geralmente em janelas agendadas. Bancos usam para conciliação de arquivos com parceiros, remessa e retorno de cobrança, fechamento diário de saldos, cálculo de juros e tarifas, extratos e relatórios regulatórios. Faz sentido quando o resultado tolera atraso e o volume é grande, porque gravar em blocos é muito mais eficiente que item a item. O que precisa de resposta imediata vai por API ou evento.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-21-2"><details><summary><span class="lvl">Júnior</span><span>Qual a diferença entre Job e Step?</span></summary>
+      <div class="a"><p>O Job é o processo completo, como "conciliação do retorno". Ele é formado por um ou mais Steps, que são fases independentes, cada uma com sua transação e seu estado: importar o arquivo, conciliar, gerar o relatório. Steps podem ser sequenciais, paralelos ou condicionais. Se um step falha, o restart retoma a partir dele, sem refazer os anteriores que já concluíram.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-21-3"><details><summary><span class="lvl">Júnior</span><span>Como funciona um step orientado a chunk?</span></summary>
+      <div class="a"><p>O reader lê item por item até juntar o tamanho do chunk; cada item passa pelo processor (que pode transformar ou filtrar devolvendo null); a lista resultante vai inteira para o writer, que grava em lote; então a transação é confirmada e o estado do reader é salvo. O ciclo se repete até o reader devolver null. O tamanho do chunk é o intervalo de commit.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-21-4"><details><summary><span class="lvl">Júnior</span><span>Quando usar tasklet em vez de chunk?</span></summary>
+      <div class="a"><p>Tasklet é para uma tarefa única que não se divide em itens: rodar um SQL de conciliação com INSERT SELECT, chamar uma procedure, apagar arquivos temporários, mover um arquivo para a pasta de processados. Chunk é para quando há muitos itens a ler, processar e gravar, e você quer commit em blocos, skip, retry e restart por posição.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-21-5"><details><summary><span class="lvl">Júnior</span><span>Para que serve o JobRepository?</span></summary>
+      <div class="a"><p>Guarda os metadados das execuções: instâncias, execuções de job e de step, parâmetros, status, contadores e os ExecutionContexts com a posição dos readers. Em JDBC, isso fica nas tabelas BATCH_*. É ele que permite restart, impede rodar duas vezes uma instância já concluída e serve de histórico para a operação. Em produção precisa ser persistente; um repositório em memória perde tudo ao cair.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-21-6"><details><summary><span class="lvl">Júnior</span><span>O que acontece se o processor devolver null?</span></summary>
+      <div class="a"><p>O item é filtrado: não vai para o writer e é contado como filtrado no StepExecution, não como erro nem como skip. É a forma de descartar itens que não interessam, como um status que o job ignora. Se o item tem defeito e precisa de atenção, o certo é lançar exceção e tratar como skip, com registro do motivo.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-21-7"><details><summary><span class="lvl p">Pleno</span><span>Qual a diferença entre JobInstance e JobExecution?</span></summary>
+      <div class="a"><p>A JobInstance é a execução lógica, identificada pelo nome do job e pelos parâmetros identificadores, como "conciliação de 07/12". A JobExecution é cada tentativa de rodar essa instância. Se a primeira tentativa falhou e você relança com os mesmos parâmetros, é a mesma instância com uma segunda execução, que retoma de onde parou. Uma instância só pode ser concluída com sucesso uma vez, o que protege contra processar o mesmo dia duas vezes.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-21-8"><details><summary><span class="lvl p">Pleno</span><span>Como o restart funciona e o que pode quebrá-lo?</span></summary>
+      <div class="a"><p>A cada commit, readers e writers que implementam ItemStream salvam o estado no ExecutionContext. No restart com os mesmos parâmetros, o framework pula os steps concluídos, reabre o step que falhou e o reader volta para a última posição confirmada. Quebra quando: o JobRepository não é persistente, o parâmetro identificador muda a cada execução, o reader não salva estado ou não tem nome único, a fonte muda entre as execuções, a paginação não tem ordenação estável, ou o step é multi-thread com reader que não é thread-safe.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-21-9"><details><summary><span class="lvl p">Pleno</span><span>Como você garante que reprocessar um lote não duplica dados?</span></summary>
+      <div class="a"><p>Desenhando o job para ser idempotente. O writer usa upsert ou MERGE com chave única de negócio (como o id do pagamento), então reprocessar o chunk que estava em andamento não duplica. Os parâmetros identificadores representam o lote (a data de referência), para que a mesma data não vire duas instâncias. Efeitos externos, como notificações ou chamadas a outras APIs, ficam em step separado ou em fila com deduplicação, porque o rollback do banco não desfaz um e-mail já enviado.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-21-10"><details><summary><span class="lvl p">Pleno</span><span>Skip ou retry: quando usar cada um?</span></summary>
+      <div class="a"><p>Retry para falhas transitórias que podem dar certo na próxima tentativa: deadlock, timeout, indisponibilidade momentânea. Skip para defeitos permanentes de um item: linha mal formatada, valor inválido, conta inexistente. Retry em erro permanente só desperdiça tempo; skip em erro transitório perde dados à toa. Todo skip precisa de limite (acima dele o step falha, porque algo maior está errado) e de um listener que registre o item e o motivo para tratamento posterior.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-21-11"><details><summary><span class="lvl p">Pleno</span><span>Como escolher o tamanho do chunk?</span></summary>
+      <div class="a"><p>É um equilíbrio. Chunk maior significa menos commits e menos idas ao banco, logo mais vazão, mas cada erro desfaz mais trabalho, a transação segura locks por mais tempo e consome mais memória. Chunk menor é mais seguro e mais lento. Começo com algumas centenas, meço vazão, tempo de commit e impacto no banco compartilhado, e ajusto. Com skip, lembre que um erro no writer pode exigir reprocessar o chunk item a item para achar o culpado, o que custa mais em chunks grandes.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-21-12"><details><summary><span class="lvl p">Pleno</span><span>Como você escalaria um job que não cabe mais na janela noturna?</span></summary>
+      <div class="a"><p>Primeiro meço onde está o tempo: leitura, processamento (chamadas remotas por item são o suspeito comum), escrita ou o banco. Depois ataco o gargalo: gravação em lote, consultas em bloco em vez de por item, índices. Se ainda não bastar, paralelizo: steps independentes em paralelo, e para volume grande, particionamento por faixa de id ou agência, em que cada partição tem estado próprio e reinicia sozinha. Step multi-thread é o mais simples, mas exige reader thread-safe e complica o restart. Remote partitioning quando uma máquina não basta.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-21-13"><details><summary><span class="lvl p">Pleno</span><span>Paginação ou cursor para ler do banco?</span></summary>
+      <div class="a"><p>O reader de cursor mantém uma consulta aberta e vai buscando linhas: é rápido, mas segura conexão e cursor durante todo o step, o que pesa em steps longos. O paginado faz várias consultas com ORDER BY e limite: libera recursos entre páginas e combina bem com particionamento, mas exige uma chave de ordenação única e estável, senão linhas empatadas são lidas duas vezes ou perdidas. Para jobs longos em banco compartilhado, costumo preferir paginação por id.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-21-14"><details><summary><span class="lvl p">Pleno</span><span>Como o job é disparado e monitorado em produção?</span></summary>
+      <div class="a"><p>Disparo por um agendador externo: Kubernetes CronJob, o agendador da nuvem ou o orquestrador corporativo, passando a data de referência como parâmetro. Evito @Scheduled em várias réplicas sem trava distribuída. Para monitorar: métricas do Micrometer no Grafana ou New Relic (status, duração, itens lidos, gravados e pulados), alertas de falha, de job que não começou e de duração fora do normal, e as tabelas BATCH_* como histórico. Itens pulados vão para uma tabela de rejeitados com alguém responsável por tratá-los.</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+
+    <div class="q" id="q-21-15"><details><summary><span class="lvl p">Pleno</span><span>O que mudou no Spring Batch 6?</span></summary>
+      <div class="a"><p>Ele acompanha o Spring Framework 7 e o Spring Boot 4. Trouxe uma nova implementação do modelo de chunk, com retry baseado no suporte do próprio Spring Framework; anotações separadas para o repositório (como @EnableJdbcJobRepository), com repositório sem recurso como padrão da configuração base; JobOperator estendendo JobLauncher; o método recover para execuções que morreram de forma abrupta; CommandLineJobOperator no lugar do CommandLineJobRunner; e mudanças de pacote. No builder, chunk(tamanho, transactionManager) foi depreciado em favor de chunk(tamanho).transactionManager(tx).</p></div></details>
+      <label class="got"><input type="checkbox"> Sei responder</label></div>
+  </div>
+</div></section>
+
+<section class="sec tint" id="aulas"><div class="in">
+  <h2>Aulas de universidades para ir além</h2>
+  <p class="kicker">Material aberto de cursos universitários: notas de aula, slides e listas de exercícios. Os links levam ao site de cada instituição; nada aqui é cópia do conteúdo.</p>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Material</th><th>Instituição</th><th>Formato</th><th>O que estudar ali</th></tr></thead>
+    <tbody>
+      <tr><td><a href="https://pdos.csail.mit.edu/6.824/schedule.html">6.5840 Distributed Systems, Lecture 1 e o artigo do MapReduce</a></td><td>MIT</td><td>Notas de aula e artigo em PDF · Spring 2026</td><td>MapReduce como modelo de processamento em lote em larga escala: divisão em partes, reexecução após falha e por que tarefas precisam ser idempotentes.</td></tr>
+    </tbody>
+  </table></div>
+</div></section>
+
+<section class="sec" id="fontes"><div class="in">
+  <h2>Fontes para aprofundar</h2>
+  <ol class="src">
+    <li><a href="https://docs.spring.io/spring-batch/reference/">Spring Batch Reference Documentation</a> <span>Spring: arquitetura, domínio, configuração de jobs e steps, testes</span></li>
+    <li><a href="https://docs.spring.io/spring-batch/reference/6.0/whatsnew.html">What's new in Spring Batch 6</a> <span>Spring: novo modelo de chunk, repositório, recover, CommandLineJobOperator</span></li>
+    <li><a href="https://github.com/spring-projects/spring-batch/wiki/Spring-Batch-6.0-Migration-Guide">Spring Batch 6.0 Migration Guide</a> <span>Spring: mudanças de pacote e APIs depreciadas</span></li>
+    <li><a href="https://spring.io/blog/2025/11/19/spring-batch-6-0-0-ga/">Spring Batch 6.0.0 GA</a> <span>Blog do Spring: lançamento junto do Spring Boot 4</span></li>
+    <li><a href="https://docs.spring.io/spring-batch/reference/step/chunk-oriented-processing/configuring-skip.html">Configuring Skip Logic</a> <span>Spring: skip, skipLimit e SkipPolicy</span></li>
+    <li><a href="https://docs.spring.io/spring-batch/reference/step/chunk-oriented-processing/retry-logic.html">Configuring Retry Logic</a> <span>Spring: RetryPolicy no Spring Batch 6</span></li>
+    <li><a href="https://docs.spring.io/spring-boot/reference/io/spring-batch.html">Spring Boot: Spring Batch</a> <span>Spring: execução na subida, repositórios em memória e JDBC, propriedades</span></li>
+  </ol>
+</div></section>
+</main>
+
+<nav class="pager" data-current="21"></nav>
+<footer class="foot">Trilha Backend Java · material de estudo. Confira versões e detalhes nas fontes oficiais.</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="trilha.js"></script>
+</body>
+</html>

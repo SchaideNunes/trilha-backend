@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DevSecOps</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="trilha.css">
+</head>
+<body data-mod="37">
+
+<header class="hero">
+  <nav class="line" data-current="37"><a href="index.html">← Trilha</a></nav>
+  <div class="in">
+    <h1>DevSecOps: segurança que roda em cada commit</h1>
+    <p class="lede">SAST, DAST, SCA e segurança na esteira foram os temas mais pedidos nas vagas de segurança levantadas para esta trilha. A ideia é simples: cada etapa do pipeline ganha um controle automático, para que vulnerabilidade seja encontrada em minutos, no PR, e não meses depois, num pentest ou num incidente.</p>
+    <div class="facts">
+      <div><b>~12 h</b><span>de estudo estimado</span></div>
+      <div><b>16</b><span>perguntas de entrevista</span></div>
+      <div><b>Júnior → Sênior</b><span>nível coberto</span></div>
+    </div>
+    <figure class="pic">
+      <div class="diagram"><div class="scroll">
+        <svg viewBox="0 0 900 260" role="img" aria-label="Esteira DevSecOps com um controle de segurança em cada etapa">
+          <defs><marker id="a37-1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="s-garrow"/></marker></defs>
+          <path d="M40 90H860" class="s-gline" stroke-width="6"/>
+          <g text-anchor="middle">
+            <circle cx="70" cy="90" r="14" class="s-hot"/><text x="70" y="56" class="s-tb">Commit</text>
+            <circle cx="200" cy="90" r="14" class="s-hot"/><text x="200" y="56" class="s-tb">Build</text>
+            <circle cx="330" cy="90" r="14" class="s-hot"/><text x="330" y="56" class="s-tb">Testes</text>
+            <circle cx="460" cy="90" r="14" class="s-hot"/><text x="460" y="56" class="s-tb">Imagem</text>
+            <circle cx="590" cy="90" r="14" class="s-hot"/><text x="590" y="56" class="s-tb">Infra</text>
+            <circle cx="720" cy="90" r="14" class="s-hot"/><text x="720" y="56" class="s-tb">Homologação</text>
+            <circle cx="840" cy="90" r="14" class="s-hot"/><text x="840" y="56" class="s-tb">Produção</text>
+            <rect x="12" y="124" width="116" height="84" rx="10" class="s-box"/><text x="70" y="150" class="s-t">pre-commit</text><text x="70" y="170" class="s-tm">gitleaks</text><text x="70" y="190" class="s-tm">segredos</text>
+            <rect x="142" y="124" width="116" height="84" rx="10" class="s-box"/><text x="200" y="150" class="s-t">SAST + SCA</text><text x="200" y="170" class="s-tm">SonarQube</text><text x="200" y="190" class="s-tm">Dependabot</text>
+            <rect x="272" y="124" width="116" height="84" rx="10" class="s-box"/><text x="330" y="150" class="s-t">Quality gate</text><text x="330" y="170" class="s-tm">bloqueia o</text><text x="330" y="190" class="s-tm">merge</text>
+            <rect x="402" y="124" width="116" height="84" rx="10" class="s-box"/><text x="460" y="150" class="s-t">Trivy, SBOM</text><text x="460" y="170" class="s-tm">assinatura</text><text x="460" y="190" class="s-tm">cosign</text>
+            <rect x="532" y="124" width="116" height="84" rx="10" class="s-box"/><text x="590" y="150" class="s-t">IaC scan</text><text x="590" y="170" class="s-tm">Checkov</text><text x="590" y="190" class="s-tm">tfsec</text>
+            <rect x="662" y="124" width="116" height="84" rx="10" class="s-box"/><text x="720" y="150" class="s-t">DAST</text><text x="720" y="170" class="s-tm">OWASP ZAP</text><text x="720" y="190" class="s-tm">na app rodando</text>
+            <rect x="792" y="124" width="96" height="84" rx="10" class="s-box"/><text x="840" y="150" class="s-t">WAF</text><text x="840" y="170" class="s-tm">monitorar</text><text x="840" y="190" class="s-tm">e corrigir</text>
+          </g>
+          <text x="450" y="244" text-anchor="middle" class="s-tm">quanto mais à esquerda o problema é achado, mais barato é corrigir: "shift-left"</text>
+        </svg>
+      </div></div>
+      <figcaption>O princípio 5 do vídeo, "updates de segurança" (Dependabot, SAST com SonarQube, WAF), aparece aqui como etapas da esteira.</figcaption>
+    </figure>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Seções"><div class="in scroll">
+  <a href="#porque">Por que importa</a>
+  <a href="#ferramentas">SAST, DAST, SCA</a>
+  <a href="#segredos">Segredos</a>
+  <a href="#gate">Quality gates</a>
+  <a href="#supply">Cadeia de suprimentos</a>
+  <a href="#k8s">Containers e Kubernetes</a>
+  <a href="#metricas">Métricas</a>
+  <a href="#exemplos">Exemplos práticos</a>
+  <a href="#armadilhas">Armadilhas</a>
+  <a href="#checklist">Checklist</a>
+  <a href="#perguntas">Perguntas</a>
+  <a href="#aulas">Aulas de universidades</a>
+  <a href="#fontes">Fontes</a>
+</div></nav>
+
+<main>
+<section class="sec" id="porque"><div class="in">
+  <h2>Por que a segurança mudou de lugar no pipeline</h2>
+  <div class="niveis"><span class="lvl">Júnior</span><span class="lvl p">Pleno</span><span class="lvl s">Sênior</span></div>
+  <div class="split">
+    <div>
+      <p>Um time de banco faz deploy várias vezes por dia. Um pentest anual não acompanha esse ritmo. DevSecOps põe controles automáticos em cada etapa e deixa para pessoas o que máquina não faz bem: threat modeling, revisão de lógica de negócio e triagem.</p>
+      <ul>
+        <li><b>Júnior</b> sabe o que é SAST e por que o Dependabot abriu um PR.</li>
+        <li><b>Pleno</b> monta a esteira com SAST, SCA, scan de imagem e quality gate, e trata falso positivo.</li>
+        <li><b>Sênior</b> define política de exceções, SBOM e assinatura de artefatos, e mede tempo de correção por severidade.</li>
+      </ul>
+      <div class="box analogy"><span class="tag">Analogia</span><p>Uma fábrica de carros não testa os freios só na concessionária. Cada estação da linha confere uma coisa. DevSecOps é colocar inspetores em cada estação da esteira de software.</p></div>
+    </div>
+    <div>
+      <div class="box tip"><span class="tag">Na entrevista</span><p>Fale de fluxo, não de ferramenta: "no PR rodam SAST e SCA com gate para críticos; a imagem é escaneada e assinada; em homologação roda DAST; exceções têm dono e prazo". Ferramentas mudam de empresa para empresa.</p></div>
+      <div class="box note"><span class="tag">Anote no caderno</span><ul>
+        <li>SAST lê o código. DAST ataca a aplicação rodando. SCA olha as dependências.</li>
+        <li>Toda exceção tem dono, justificativa e prazo.</li>
+      </ul></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec" id="ferramentas"><div class="in">
+  <h2>SAST, DAST e SCA enxergam coisas diferentes</h2>
+  <div class="niveis"><span class="lvl">Júnior</span><span class="lvl p">Pleno</span></div>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Tipo</th><th>O que analisa</th><th>Acha bem</th><th>Não acha</th><th>Ferramentas</th></tr></thead>
+    <tbody>
+      <tr><th>SAST</th><td>Código-fonte, sem executar</td><td>SQL injection, uso de API insegura, segredo no código</td><td>Erro de configuração em produção, falha de lógica de negócio</td><td>SonarQube, Semgrep, CodeQL</td></tr>
+      <tr><th>SCA</th><td>Dependências e suas versões</td><td>Biblioteca com CVE conhecida, licença proibida</td><td>Falha no seu próprio código</td><td>Dependabot, OWASP Dependency-Check, Snyk</td></tr>
+      <tr><th>DAST</th><td>A aplicação rodando, de fora</td><td>Cabeçalhos ausentes, XSS refletido, endpoints expostos</td><td>Onde no código está o problema</td><td>OWASP ZAP</td></tr>
+      <tr><th>Secret scanning</th><td>Histórico do Git</td><td>Chaves, senhas e tokens commitados</td><td>Segredo fora do repositório</td><td>gitleaks, secret scanning do GitHub</td></tr>
+      <tr><th>IaC scan</th><td>Terraform, CloudFormation, Kubernetes</td><td>Bucket público, porta aberta para a internet</td><td>Mudança feita à mão no console</td><td>Checkov, tfsec</td></tr>
+      <tr><th>Container scan</th><td>Imagem e pacotes do sistema</td><td>CVE no sistema base da imagem</td><td>Configuração do cluster</td><td>Trivy</td></tr>
+    </tbody>
+  </table></div>
+  <div class="box analogy"><span class="tag">Analogia</span><p>SAST é ler a planta da casa procurando falhas. DAST é tentar abrir as portas da casa pronta. SCA é conferir se as fechaduras compradas não estão num recall.</p></div>
+</div></section>
+
+<section class="sec" id="segredos"><div class="in">
+  <h2>Segredo commitado é segredo vazado</h2>
+  <div class="niveis"><span class="lvl">Júnior</span><span class="lvl p">Pleno</span></div>
+  <div class="split">
+    <div>
+      <p>Apagar o arquivo num commit novo não resolve: a chave continua no histórico e em todos os clones. O protocolo quando um segredo vaza é sempre o mesmo:</p>
+      <ol>
+        <li>Revogar e trocar a credencial imediatamente.</li>
+        <li>Verificar nos logs se ela foi usada.</li>
+        <li>Só depois limpar o histórico, se a política exigir.</li>
+        <li>Ligar o bloqueio na origem: hook de pre-commit com gitleaks e push protection do GitHub.</li>
+      </ol>
+      <p>Segredos ficam num cofre (AWS Secrets Manager, Vault) e chegam à aplicação em tempo de execução. Ver <a href="35-identidade.html">Identidade e zero trust</a>.</p>
+    </div>
+    <div>
+      <div class="code" style="margin-top:0"><div class="code-h"><span>YAML · .pre-commit-config.yaml</span><button type="button">Copiar</button></div><pre><code class="language-yaml">repos:
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.24.0   # fixe uma versão
+    hooks:
+      - id: gitleaks   # bloqueia o commit com segredo</code></pre></div>
+      <div class="box warn"><span class="tag">Armadilha</span><p>Hook local é conveniência, não controle: o dev pode pular. O controle real é rodar o mesmo scan no CI e no servidor de Git.</p></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec" id="gate"><div class="in">
+  <h2>Quality gate decide o que bloqueia, e exceção tem prazo</h2>
+  <div class="niveis"><span class="lvl p">Pleno</span><span class="lvl s">Sênior</span></div>
+  <div class="layers">
+    <div class="hot"><b>Bloqueia o merge</b><span>Crítico novo de SAST ou SCA com correção disponível; segredo detectado; imagem com CVE crítica explorável.</span></div>
+    <div><b>Bloqueia o deploy em produção</b><span>Alto sem exceção aprovada; imagem não assinada; IaC com recurso público não autorizado.</span></div>
+    <div class="dim"><b>Vira tarefa com prazo</b><span>Médio e baixo: entram no backlog com SLA por severidade.</span></div>
+  </div>
+  <h3>Política de exceções</h3>
+  <p>Toda exceção registra: o achado, por que não dá para corrigir agora, o controle que compensa o risco (ex.: WAF bloqueando o padrão), quem aprovou e quando expira. Exceção sem data vira débito eterno.</p>
+  <h3>Falso positivo</h3>
+  <p>Ferramenta que grita demais é ignorada. Triagem marca o falso positivo na própria ferramenta com justificativa, e as regras são ajustadas para o código do time. "Novo código limpo" (só bloquear o que o PR introduz) é o jeito de começar num legado sem travar todo mundo.</p>
+</div></section>
+
+<section class="sec" id="supply"><div class="in">
+  <h2>Cadeia de suprimentos: saber o que roda e provar de onde veio</h2>
+  <div class="niveis"><span class="lvl p">Pleno</span><span class="lvl s">Sênior</span></div>
+  <dl class="terms">
+    <dt>SBOM</dt><dd>Software Bill of Materials: a lista de componentes e versões de um artefato. Formatos padrão: CycloneDX (OWASP) e SPDX (Linux Foundation). Quando sai uma CVE nova, o SBOM responde em minutos "quais serviços usam essa biblioteca?".</dd>
+    <dt>Proveniência</dt><dd>Registro de como, onde e a partir de qual código o artefato foi construído.</dd>
+    <dt>SLSA</dt><dd>Framework de níveis para builds confiáveis (especificação atual 1.2). L1: processo de build consistente e proveniência publicada. L2: build em plataforma hospedada e proveniência assinada. L3: plataforma endurecida, execuções isoladas e chave de assinatura inacessível aos passos do usuário.</dd>
+    <dt>Sigstore e cosign</dt><dd>Assinatura de imagens e artefatos com identidade do pipeline (OIDC) e registro público de transparência. O cluster só aceita imagem assinada pelo pipeline oficial.</dd>
+    <dt>Dependency confusion e typosquatting</dt><dd>Pacote malicioso com nome igual ao interno ou parecido com um popular. Defesa: repositório interno (Nexus, Artifactory, CodeArtifact) e escopos fixos.</dd>
+  </dl>
+  <div class="flow">
+    <div class="node"><b>Código revisado</b><small>PR aprovado, branch protegida</small></div>
+    <div class="arr"><span>→</span></div>
+    <div class="node"><b>Build no CI</b><small>Ambiente efêmero, dependências do repositório interno</small></div>
+    <div class="arr"><span>→</span></div>
+    <div class="node hot"><b>SBOM + assinatura</b><small>CycloneDX e cosign com identidade do pipeline</small></div>
+    <div class="arr"><span>→</span></div>
+    <div class="node"><b>Admissão no cluster</b><small>Só roda imagem assinada e sem CVE crítica</small></div>
+  </div>
+</div></section>
+
+<section class="sec" id="k8s"><div class="in">
+  <h2>Containers e Kubernetes: menor privilégio também vale para o pod</h2>
+  <div class="niveis"><span class="lvl p">Pleno</span><span class="lvl s">Sênior</span></div>
+  <div class="split">
+    <div>
+      <dl class="terms">
+        <dt>Imagem mínima</dt><dd>Base enxuta (distroless ou JRE slim), sem shell e sem ferramentas: menos pacotes, menos CVEs.</dd>
+        <dt>Pod Security Standards</dt><dd>Três perfis: Privileged, Baseline e Restricted. Para serviços de negócio, mire o Restricted (não-root, sem escalada de privilégio, capabilities removidas).</dd>
+        <dt>RBAC</dt><dd>Contas de serviço com permissão só no que usam; nada de cluster-admin para aplicação.</dd>
+        <dt>Network policies</dt><dd>Por padrão, todo pod fala com todo pod. Uma política de "negar tudo" por namespace e liberações explícitas impedem o movimento lateral.</dd>
+      </dl>
+      <p>Mais em <a href="15-containers.html">Docker e Kubernetes</a>.</p>
+    </div>
+    <div>
+      <div class="code" style="margin-top:0"><div class="code-h"><span>YAML · trecho do Deployment</span><button type="button">Copiar</button></div><pre><code class="language-yaml">securityContext:
+  runAsNonRoot: true
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop: ["ALL"]
+  seccompProfile:
+    type: RuntimeDefault</code></pre></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec" id="metricas"><div class="in">
+  <h2>Métricas mostram se o programa funciona</h2>
+  <div class="niveis"><span class="lvl s">Sênior</span></div>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Métrica</th><th>O que mostra</th><th>Cuidado</th></tr></thead>
+    <tbody>
+      <tr><th>Tempo médio de correção por severidade</th><td>Quanto tempo uma vulnerabilidade fica aberta</td><td>Separe por severidade e por exposição (internet ou rede interna)</td></tr>
+      <tr><th>Vulnerabilidades fora do SLA</th><td>Risco acumulado</td><td>Mostre tendência, não só o número do mês</td></tr>
+      <tr><th>Cobertura da esteira</th><td>Quantos repositórios têm SAST, SCA e scan de imagem</td><td>Serviço sem dono costuma ficar fora</td></tr>
+      <tr><th>Taxa de falso positivo</th><td>Confiança do time nas ferramentas</td><td>Alta demais faz o time ignorar alertas</td></tr>
+      <tr><th>Exceções vencidas</th><td>Disciplina do processo</td><td>Exceção vencida é risco sem dono</td></tr>
+    </tbody>
+  </table></div>
+</div></section>
+
+<section class="sec tint" id="exemplos"><div class="in">
+  <h2>Exemplos práticos</h2>
+  <div class="niveis"><span class="lvl">Júnior</span><span class="lvl p">Pleno</span><span class="lvl s">Sênior</span></div>
+
+  <div class="example">
+    <h3>Exemplo 1: workflow GitHub Actions com segurança em cada etapa</h3>
+    <p>Serviço Java de transferências. Versões das actions ilustrativas: fixe por SHA no projeto real.</p>
+    <div class="code"><div class="code-h"><span>YAML · .github/workflows/ci.yml</span><button type="button">Copiar</button></div><pre><code class="language-yaml">name: ci
+on: [pull_request]
+permissions:
+  contents: read          # menor privilégio para o token do workflow
+  security-events: write  # para publicar resultados do CodeQL
+jobs:
+  seguranca:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with: { fetch-depth: 0 }      # histórico para o gitleaks
+      - uses: gitleaks/gitleaks-action@v2       # segredos
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: '25' }
+      - uses: github/codeql-action/init@v3       # SAST
+        with: { languages: java-kotlin }
+      - run: ./mvnw -B verify                    # build e testes
+      - uses: github/codeql-action/analyze@v3
+      - run: ./mvnw -B org.owasp:dependency-check-maven:check -DfailBuildOnCVSS=9  # SCA
+      - run: docker build -t transferencias:${{ github.sha }} .
+      - uses: aquasecurity/trivy-action@0.28.0    # scan da imagem
+        with:
+          image-ref: transferencias:${{ github.sha }}
+          severity: CRITICAL,HIGH
+          exit-code: '1'
+          ignore-unfixed: true</code></pre></div>
+    <ol class="steps">
+      <li><h4>Leia de cima para baixo</h4><p>Segredos, SAST, testes, SCA e imagem. Cada passo que falha bloqueia o PR.</p></li>
+      <li><h4>Ajuste o limiar</h4><p>Começar bloqueando só crítico com correção disponível evita travar o time no primeiro dia.</p></li>
+      <li><h4>Complete fora do PR</h4><p>DAST com ZAP roda em homologação; assinatura com cosign e SBOM rodam no build de release.</p></li>
+    </ol>
+  </div>
+
+  <div class="example">
+    <h3>Exemplo 2: a CVE crítica de sexta-feira à noite</h3>
+    <ol class="steps">
+      <li><h4>Descubra onde está</h4><p>Consulte os SBOMs: quais serviços usam a biblioteca afetada e em qual versão.</p></li>
+      <li><h4>Avalie a exposição</h4><p>O serviço é exposto à internet? O caminho vulnerável é usado? Isso define a urgência.</p></li>
+      <li><h4>Contenha</h4><p>Regra no WAF para o padrão do ataque enquanto a correção não sai.</p></li>
+      <li><h4>Corrija e verifique</h4><p>Atualize a dependência, rode a esteira, faça deploy gradual e confirme pelo scan que a versão nova está em todos os serviços.</p></li>
+    </ol>
+  </div>
+
+  <div class="example">
+    <h3>Exemplo 3: implantar SAST num legado sem travar o time</h3>
+    <ol class="steps">
+      <li><h4>Rode em modo relatório</h4><p>Uma semana só medindo, sem bloquear.</p></li>
+      <li><h4>Gate só para código novo</h4><p>O PR não pode introduzir crítico ou alto. O legado vira backlog priorizado.</p></li>
+      <li><h4>Afine as regras</h4><p>Desligue regras com falso positivo alto e escreva regras próprias (Semgrep) para padrões do time, como "nunca logar o objeto Cliente inteiro".</p></li>
+    </ol>
+  </div>
+</div></section>
+
+<section class="sec" id="armadilhas"><div class="in">
+  <h2>Armadilhas que viram incidente</h2>
+  <div class="niveis"><span class="lvl p">Pleno</span><span class="lvl s">Sênior</span></div>
+  <div class="box warn"><span class="tag">Ferramenta demais, triagem de menos</span><p>Cinco scanners gerando mil alertas que ninguém lê é pior que um scanner bem ajustado.</p></div>
+  <div class="box warn"><span class="tag">Action por tag móvel</span><p>Usar <code>@main</code> ou uma tag que pode mudar entrega ao autor da action o controle do seu pipeline. Fixe por SHA.</p></div>
+  <div class="box warn"><span class="tag">Token do pipeline com permissão de escrita em tudo</span><p>Declare <code>permissions</code> mínimas no workflow e use OIDC com role temporária na nuvem, sem chave fixa.</p></div>
+  <div class="box warn"><span class="tag">Ignorar dependências transitivas</span><p>A biblioteca vulnerável costuma vir junto de outra. SCA e SBOM precisam olhar a árvore toda.</p></div>
+  <div class="box warn"><span class="tag">Dependabot sem testes</span><p>PR automático de atualização só é seguro de aceitar quando a suíte de testes dá confiança.</p></div>
+</div></section>
+
+<section class="sec" id="checklist"><div class="in">
+  <h2>O que dominar antes da entrevista</h2>
+  <ul class="check">
+    <li>Diferenciar SAST, DAST, SCA, secret scanning, IaC scan e container scan.</li>
+    <li>Desenhar a esteira com um controle por etapa.</li>
+    <li>Explicar o que fazer quando um segredo vaza.</li>
+    <li>Definir um quality gate e uma política de exceções.</li>
+    <li>Explicar SBOM, CycloneDX e SPDX.</li>
+    <li>Citar os níveis do SLSA e o que é proveniência.</li>
+    <li>Explicar assinatura de imagem com cosign.</li>
+    <li>Configurar securityContext restrito num pod.</li>
+    <li>Explicar network policy de negar por padrão.</li>
+    <li>Propor métricas de um programa de DevSecOps.</li>
+  </ul>
+</div></section>
+
+<section class="sec tint" id="perguntas"><div class="in">
+  <h2>Perguntas para saber responder</h2>
+  <p class="kicker">Tente responder em voz alta antes de abrir. Marque "Sei responder" quando conseguir explicar sem olhar.</p>
+  <div class="qbar">
+    <div class="qmeter"><div class="track"><div class="fill"></div></div><p>0 de 16</p></div>
+    <button class="btn pri" id="q-random" type="button">Sortear uma pergunta</button>
+    <button class="btn" id="q-all" type="button">Abrir todas as respostas</button>
+    <button class="btn" id="q-reset" type="button">Zerar</button>
+  </div>
+  <div class="qlist">
+    <div class="q" id="q-37-1"><details><summary><span class="lvl">Júnior</span><span>Qual a diferença entre SAST, DAST e SCA?</span></summary><div class="a"><p>SAST analisa o código-fonte sem executar e acha padrões inseguros, como SQL concatenado. DAST testa a aplicação rodando, de fora, como um atacante faria, e acha problemas de configuração e de comportamento. SCA analisa as dependências e encontra bibliotecas com vulnerabilidades conhecidas ou licenças proibidas. Eles se complementam: nenhum substitui o outro.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-37-2"><details><summary><span class="lvl">Júnior</span><span>O que significa shift-left?</span></summary><div class="a"><p>É trazer os controles de segurança para mais cedo no ciclo de desenvolvimento, para a esquerda da linha do tempo: no PR, no build, até no editor. Achar uma vulnerabilidade no PR custa minutos; achar em produção custa incidente, correção urgente e às vezes notificação a regulador. Shift-left não elimina controles em produção, como WAF e monitoramento.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-37-3"><details><summary><span class="lvl">Júnior</span><span>Você commitou uma chave da AWS por engano. O que faz?</span></summary><div class="a"><p>Primeiro revogo a chave e gero outra, imediatamente, porque o histórico do Git já foi copiado e bots varrem repositórios públicos em minutos. Depois aviso o time de segurança e verifico no CloudTrail se a chave foi usada. Só então limpo o histórico, se a política pedir. Para não repetir, ligo scan de segredos no pre-commit e no CI e passo a usar roles temporárias em vez de chaves fixas.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-37-4"><details><summary><span class="lvl">Júnior</span><span>Para que serve o Dependabot?</span></summary><div class="a"><p>Ele monitora as dependências do repositório, avisa quando uma versão usada tem vulnerabilidade conhecida e abre PRs de atualização. É uma forma de SCA integrada ao GitHub. Só é seguro aceitar esses PRs rapidamente se a suíte de testes for confiável.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-37-5"><details><summary><span class="lvl">Júnior</span><span>O que é um WAF e o que ele não resolve?</span></summary><div class="a"><p>Web Application Firewall é um filtro na frente da aplicação que bloqueia requisições com padrões de ataque, como SQL injection e XSS conhecidos, e ajuda com limitação de taxa. Ele ganha tempo, por exemplo enquanto uma correção não sai, mas não corrige o código, não entende regra de negócio e pode ser contornado com variações. É uma camada a mais, não a principal.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-37-6"><details><summary><span class="lvl">Júnior</span><span>O que é um quality gate?</span></summary><div class="a"><p>É uma regra automática que decide se o código pode seguir na esteira: por exemplo, o PR não pode introduzir vulnerabilidade crítica ou alta, segredo, nem baixar a cobertura de testes. Se a regra falha, o merge ou o deploy é bloqueado. Bons gates começam só com o que é grave e novo, para não travar o time.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-37-7"><details><summary><span class="lvl p">Pleno</span><span>Monte uma esteira segura para um serviço Spring Boot.</span></summary><div class="a"><p>No PR: scan de segredos, SAST, build com testes, SCA com gate para crítico e scan da imagem. No release: SBOM e assinatura da imagem. No deploy de infraestrutura: scan de IaC. Em homologação: DAST. Em produção: admissão só de imagens assinadas, WAF e monitoramento. O token do pipeline tem permissões mínimas e a nuvem é acessada por OIDC, sem chaves fixas.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-37-8"><details><summary><span class="lvl p">Pleno</span><span>Como lidar com falsos positivos do SAST?</span></summary><div class="a"><p>Com triagem: quem conhece o código analisa e marca o falso positivo na própria ferramenta, com justificativa, para não reaparecer. Regras com muito ruído são desligadas ou ajustadas, e regras específicas do time são criadas. O objetivo é manter a confiança: se o time aprende que a ferramenta erra muito, passa a ignorar também os acertos.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-37-9"><details><summary><span class="lvl p">Pleno</span><span>O que é um SBOM e para que serve num incidente?</span></summary><div class="a"><p>É a lista de componentes e versões de um artefato, em formatos padrão como CycloneDX ou SPDX. Num incidente como uma CVE crítica nova, ele responde rapidamente quais serviços e quais versões em produção usam a biblioteca afetada, sem depender de alguém lembrar. Também é cada vez mais pedido por clientes e reguladores.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-37-10"><details><summary><span class="lvl p">Pleno</span><span>Como endurecer um pod que roda sua API?</span></summary><div class="a"><p>Imagem mínima e sem root, <code>runAsNonRoot</code>, <code>allowPrivilegeEscalation: false</code>, sistema de arquivos somente leitura, todas as capabilities removidas e perfil seccomp padrão, que é o que o perfil Restricted dos Pod Security Standards exige. Somo a isso uma conta de serviço com RBAC mínimo, network policy que nega por padrão, limites de CPU e memória e segredos vindos de um cofre.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-37-11"><details><summary><span class="lvl p">Pleno</span><span>Por que fixar actions do GitHub por SHA?</span></summary><div class="a"><p>Porque uma tag ou branch pode ser movida pelo autor ou por quem comprometer a conta dele, e o código novo roda dentro do seu pipeline com acesso aos seus segredos. Fixar pelo SHA do commit garante que você roda exatamente o que revisou. Ferramentas como o Dependabot conseguem atualizar esses SHAs de forma controlada.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-37-12"><details><summary><span class="lvl p">Pleno</span><span>Onde você colocaria DAST e por que não no PR?</span></summary><div class="a"><p>Em homologação ou num ambiente efêmero com a aplicação de pé, porque o DAST precisa de algo rodando para atacar e costuma levar mais tempo. No PR, uma varredura completa deixaria o feedback lento. Um meio-termo é um scan rápido (baseline) por PR em ambiente efêmero e o scan completo agendado ou antes do release.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-37-13"><details><summary><span class="lvl s">Sênior</span><span>Explique os níveis do SLSA e qual você buscaria primeiro.</span></summary><div class="a"><p>No build track da especificação atual: L1 exige processo de build consistente e proveniência publicada; L2 exige build numa plataforma hospedada e proveniência assinada e verificável; L3 exige plataforma endurecida, com execuções isoladas e chave de assinatura fora do alcance dos passos do usuário. Buscaria L2 primeiro, que vem quase de graça com CI hospedado e assinatura, e L3 para os artefatos mais críticos.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-37-14"><details><summary><span class="lvl s">Sênior</span><span>Como você desenharia uma política de exceções de vulnerabilidade?</span></summary><div class="a"><p>Cada exceção registra o achado, a justificativa, o controle compensatório, o dono, quem aprovou de acordo com a severidade e a data de expiração. Exceções críticas exigem aprovação de segurança e prazo curto. Um painel mostra exceções vencidas e por time. Sem prazo e dono, a exceção vira risco aceito sem ninguém saber.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-37-15"><details><summary><span class="lvl s">Sênior</span><span>Como você mostraria à diretoria que o programa de DevSecOps funciona?</span></summary><div class="a"><p>Com poucas métricas de tendência: tempo médio de correção por severidade, vulnerabilidades fora do SLA, cobertura da esteira por repositório, exceções vencidas e incidentes ligados a vulnerabilidades conhecidas. Mostro a evolução trimestral e ligo ao risco do negócio, por exemplo serviços expostos à internet sem vulnerabilidade crítica aberta.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+    <div class="q" id="q-37-16"><details><summary><span class="lvl s">Sênior</span><span>Como se proteger de dependency confusion?</span></summary><div class="a"><p>Usando um repositório interno de artefatos como única fonte de dependências, com proxy para os públicos e regras que impedem um pacote público de sobrepor um nome interno. Somo escopos ou prefixos reservados para pacotes internos, verificação de checksums no lockfile e SCA alertando sobre pacotes novos ou com nomes parecidos com os populares.</p></div></details><label class="got"><input type="checkbox"> Sei responder</label></div>
+  </div>
+</div></section>
+
+<section class="sec tint" id="aulas"><div class="in">
+  <h2>Aulas de universidades para ir além</h2>
+  <p class="kicker">Material aberto de cursos universitários. Os links levam ao site de cada instituição.</p>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Material</th><th>Instituição</th><th>Formato</th><th>O que estudar ali</th></tr></thead>
+    <tbody>
+      <tr><td><a href="https://css.csail.mit.edu/6.5660/2024/">6.5660 Computer Systems Security</a></td><td>MIT</td><td>Notas de aula e labs · 2024</td><td>Isolamento, privilégio mínimo e segurança de sistemas que sustentam a esteira.</td></tr>
+      <tr><td><a href="https://cs155.stanford.edu/syllabus.html">CS155 Computer and Network Security</a></td><td>Stanford University</td><td>Slides em PDF · 2026</td><td>Aulas sobre segurança de sistemas e cadeia de suprimentos de software.</td></tr>
+    </tbody>
+  </table></div>
+</div></section>
+
+<section class="sec" id="fontes"><div class="in">
+  <h2>Fontes para aprofundar</h2>
+  <ol class="src">
+    <li><a href="https://slsa.dev/spec/v1.2/levels">SLSA: níveis do build track</a> <span>Especificação 1.2</span></li>
+    <li><a href="https://cyclonedx.org/">CycloneDX</a> <span>Padrão de SBOM da OWASP</span></li>
+    <li><a href="https://spdx.dev/">SPDX</a> <span>Padrão de SBOM da Linux Foundation</span></li>
+    <li><a href="https://docs.sigstore.dev/">Sigstore</a> <span>Assinatura de artefatos e cosign</span></li>
+    <li><a href="https://owasp.org/www-project-dependency-check/">OWASP Dependency-Check</a> <span>SCA para Java</span></li>
+    <li><a href="https://www.zaproxy.org/">ZAP</a> <span>DAST de código aberto</span></li>
+    <li><a href="https://github.com/gitleaks/gitleaks">gitleaks</a> <span>Detecção de segredos no Git</span></li>
+    <li><a href="https://trivy.dev/">Trivy</a> <span>Scan de imagens, IaC e SBOM</span></li>
+    <li><a href="https://www.checkov.io/">Checkov</a> <span>Scan de IaC</span></li>
+    <li><a href="https://docs.github.com/en/code-security">GitHub Code Security</a> <span>CodeQL, secret scanning e Dependabot</span></li>
+    <li><a href="https://kubernetes.io/docs/concepts/security/pod-security-standards/">Pod Security Standards</a> <span>Kubernetes: Privileged, Baseline e Restricted</span></li>
+    <li><a href="https://cheatsheetseries.owasp.org/cheatsheets/CI_CD_Security_Cheat_Sheet.html">CI/CD Security Cheat Sheet</a> <span>OWASP</span></li>
+  </ol>
+</div></section>
+</main>
+
+<nav class="pager" data-current="37"></nav>
+<footer class="foot">Trilha Backend Java · material de estudo. Confira versões e detalhes nas fontes oficiais.</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="trilha.js"></script>
+</body>
+</html>

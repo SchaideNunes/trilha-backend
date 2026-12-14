@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Infraestrutura como Código</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="trilha.css">
+</head>
+<body data-mod="07">
+
+<header class="hero">
+  <nav class="line" data-current="07"><a href="index.html">← Trilha</a></nav>
+  <div class="in">
+    <h1>Infraestrutura como Código: a nuvem descrita em arquivos revisados</h1>
+    <p class="lede">Num banco, ninguém deveria criar uma fila de PIX clicando no console. Com IaC, cada fila, bucket e permissão vira código versionado no Git, revisado em pull request, aplicado por pipeline e auditável depois. É assim que se recria um ambiente inteiro em outra região numa tarde, em vez de numa semana.</p>
+    <div class="facts">
+      <div><b>~8 h</b><span>de estudo estimado</span></div>
+      <div><b>16</b><span>perguntas de entrevista</span></div>
+      <div><b>Júnior → Pleno</b><span>nível coberto</span></div>
+    </div>
+    <figure class="pic">
+      <div class="diagram"><div class="scroll">
+        <svg viewBox="0 0 960 420" style="min-width:820px" role="img" aria-label="Ciclo do Terraform: código no Git, plan, revisão no pull request, apply, recursos reais na AWS e state remoto no S3 com trava; mudanças manuais no console geram drift">
+          <defs>
+            <marker id="a07-1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="s-arrow"/></marker>
+            <marker id="a07-2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="s-garrow"/></marker>
+            <marker id="a07-3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--coral)"/></marker>
+          </defs>
+          <rect x="20" y="60" width="180" height="90" rx="12" class="s-box"/>
+          <text x="110" y="98" text-anchor="middle" class="s-tb">Código HCL</text>
+          <text x="110" y="122" text-anchor="middle" class="s-tm">no Git, versionado</text>
+          <path d="M200 105H248" class="s-line" marker-end="url(#a07-1)"/>
+
+          <rect x="250" y="60" width="210" height="90" rx="12" class="s-box"/>
+          <text x="355" y="98" text-anchor="middle" class="s-tb">terraform plan</text>
+          <text x="355" y="122" text-anchor="middle" class="s-tm">o que vai mudar?</text>
+          <path d="M460 105H498" class="s-line" marker-end="url(#a07-1)"/>
+
+          <rect x="500" y="60" width="200" height="90" rx="12" class="s-box"/>
+          <text x="600" y="98" text-anchor="middle" class="s-tb">Revisão no PR</text>
+          <text x="600" y="122" text-anchor="middle" class="s-tm">pessoas leem o plan</text>
+          <path d="M700 105H738" class="s-line" marker-end="url(#a07-1)"/>
+
+          <rect x="740" y="60" width="200" height="90" rx="12" class="s-hot"/>
+          <text x="840" y="98" text-anchor="middle" class="s-tb s-ton">terraform apply</text>
+          <text x="840" y="122" text-anchor="middle" class="s-tm s-ton">executa o plano</text>
+
+          <path d="M380 150L450 268" class="s-line" marker-end="url(#a07-1)"/>
+          <text x="404" y="222" text-anchor="end" class="s-tm">lê e trava o state</text>
+          <path d="M760 150L602 268" class="s-line" marker-end="url(#a07-1)"/>
+          <text x="735" y="200" class="s-tm">grava o novo state</text>
+          <path d="M860 150V268" class="s-gline" marker-end="url(#a07-2)"/>
+          <text x="852" y="245" text-anchor="end" class="s-tm">cria e altera</text>
+
+          <rect x="360" y="270" width="260" height="80" rx="12" class="s-mist"/>
+          <text x="490" y="304" text-anchor="middle" class="s-tb">State remoto</text>
+          <text x="490" y="328" text-anchor="middle" class="s-tm">S3 versionado + lockfile</text>
+
+          <rect x="680" y="270" width="260" height="80" rx="12" class="s-box"/>
+          <text x="810" y="304" text-anchor="middle" class="s-tb">Recursos reais na AWS</text>
+          <text x="810" y="328" text-anchor="middle" class="s-tm">filas, buckets, roles</text>
+          <path d="M680 310H622" class="s-line s-dash" marker-end="url(#a07-1)"/>
+          <text x="651" y="372" text-anchor="middle" class="s-tm">refresh</text>
+
+          <path d="M906 404V354" class="s-rline s-dash" marker-end="url(#a07-3)"/>
+          <text x="894" y="400" text-anchor="end" class="s-tc">mudança manual no console = drift</text>
+        </svg>
+      </div></div>
+      <figcaption>O ciclo do Terraform. O código descreve o estado desejado; o plan compara com o state e com o que existe de fato; pessoas revisam; o apply executa e grava o novo state. Mudança feita à mão no console vira drift e aparece no próximo plan.</figcaption>
+    </figure>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Seções"><div class="in scroll">
+  <a href="#porque">Por que importa</a>
+  <a href="#conceitos">Conceitos</a>
+  <a href="#exemplos">Exemplos práticos</a>
+  <a href="#armadilhas">Armadilhas</a>
+  <a href="#checklist">Checklist</a>
+  <a href="#perguntas">Perguntas</a>
+  <a href="#fontes">Fontes</a>
+</div></nav>
+
+<main>
+<section class="sec" id="porque"><div class="in">
+  <h2>Por que isso importa num banco</h2>
+  <div class="split">
+    <div>
+      <p>Infra criada no clique ("ClickOps") tem três problemas que um banco não aceita: ninguém sabe exatamente como ela está configurada, ninguém revisou a mudança antes de ir para produção e não dá para recriar igual em outro lugar. IaC resolve os três: a configuração está no Git, toda mudança passa por pull request e o mesmo código sobe dev, homologação, produção e o ambiente de contingência.</p>
+      <p>Para auditoria e compliance isso vale ouro: "quem abriu a porta 5432 para a internet?" vira uma busca no histórico do repositório, com autor, revisor e data.</p>
+      <div class="box analogy"><span class="tag">Analogia</span><p>IaC é a planta do prédio, não o prédio. Se um andar pega fogo, você reconstrói a partir da planta e ele sai igual. Quem faz reforma "por fora da planta" (mudança manual) cria um prédio que ninguém sabe reconstruir: isso é o drift.</p></div>
+    </div>
+    <div>
+      <div class="box tip"><span class="tag">Na entrevista</span><p>Para uma vaga de backend, ninguém espera que você seja especialista em Terraform. Esperam que você saiba <b>ler um plan</b>, alterar uma variável ou criar uma fila num módulo existente, entender <b>state e trava</b>, e saber que o apply roda <b>no pipeline</b>, não no seu notebook. Se citar drift, módulos e segurança do state, você se destaca.</p></div>
+      <div class="box note"><span class="tag">Anote no caderno</span><ul>
+        <li>Declarativo: descrevo o <b>resultado</b>; a ferramenta calcula os passos.</li>
+        <li><code>plan</code> mostra, <code>apply</code> executa. Nunca aplique sem ler o plan.</li>
+        <li>State remoto + trava. Na AWS hoje: S3 com <code>use_lockfile = true</code>.</li>
+        <li>O state pode conter segredos em texto: proteja como dado sensível.</li>
+      </ul></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec" id="conceitos"><div class="in">
+  <h2>Conceitos fundamentais</h2>
+  <p class="kicker">Primeiro as ideias que valem para qualquer ferramenta; depois o Terraform em detalhe; por fim CloudFormation, CDK, Pulumi e como tudo entra no pipeline com segurança.</p>
+
+  <h3>1. As ideias por trás da IaC</h3>
+  <dl class="terms">
+    <dt>Declarativo</dt><dd>Você descreve o estado final ("quero uma fila chamada pix-confirmados com DLQ") e a ferramenta descobre o que criar, alterar ou apagar. Terraform, CloudFormation e CDK funcionam assim.</dd>
+    <dt>Imperativo</dt><dd>Você escreve os passos ("crie a fila, depois crie a DLQ, depois ligue uma na outra"). Um script de AWS CLI é imperativo: rodar duas vezes pode criar duas filas ou falhar na segunda.</dd>
+    <dt>Idempotência</dt><dd>Aplicar o mesmo código várias vezes leva ao mesmo resultado. Se nada mudou no código nem na nuvem, o plan diz "No changes".</dd>
+    <dt>Drift</dt><dd>Diferença entre o que o código diz e o que existe de fato, quase sempre causada por mudança manual. O próximo plan tenta desfazê-la, o que pode surpreender quem mexeu.</dd>
+    <dt>Infra imutável</dt><dd>Em vez de entrar no servidor e alterar, você cria uma versão nova (nova imagem de contêiner, nova task definition) e troca. Menos "funciona na máquina X", rollback mais simples.</dd>
+  </dl>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Aspecto</th><th>Declarativo</th><th>Imperativo</th></tr></thead>
+    <tbody>
+      <tr><th>O que você escreve</th><td>O estado desejado</td><td>A sequência de comandos</td></tr>
+      <tr><th>Rodar de novo</th><td class="y">Seguro: só aplica a diferença</td><td class="n">Depende de como o script foi escrito</td></tr>
+      <tr><th>Prévia da mudança</th><td class="y">Nativa (plan, change set, diff)</td><td class="n">Geralmente não existe</td></tr>
+      <tr><th>Exemplos</th><td>Terraform, OpenTofu, CloudFormation, CDK, Pulumi</td><td>Scripts bash com AWS CLI, SDK chamado em sequência</td></tr>
+    </tbody>
+  </table></div>
+  <div class="box analogy"><span class="tag">Analogia</span><p>Declarativo é dizer ao GPS "quero chegar na agência da Paulista": ele calcula a rota a partir de onde você está. Imperativo é seguir uma lista de "vire à esquerda, ande 200 m": se você começar de outro ponto, chega no lugar errado.</p></div>
+
+  <h3>2. Terraform: os blocos que você vai ler no dia a dia</h3>
+  <p>O Terraform usa a linguagem HCL. Um projeto é uma pasta com arquivos <code>.tf</code>; o Terraform lê todos juntos.</p>
+  <dl class="terms">
+    <dt>terraform</dt><dd>Configura a própria ferramenta: versão mínima, providers exigidos e o <b>backend</b> (onde o state fica).</dd>
+    <dt>provider</dt><dd>Plugin que conversa com uma API: <code>hashicorp/aws</code>, Kubernetes, GitHub, Datadog. A versão 6 do provider AWS saiu em junho de 2025, com suporte a várias regiões na mesma configuração. Fixe a versão para evitar surpresas.</dd>
+    <dt>resource</dt><dd>Algo que o Terraform cria e gerencia: <code>aws_sqs_queue</code>, <code>aws_s3_bucket</code>. Endereço no formato <code>tipo.nome</code>, como <code>aws_sqs_queue.pix</code>.</dd>
+    <dt>data</dt><dd>Algo que o Terraform só <b>lê</b>, sem gerenciar: a VPC que outro time criou, o ID da conta, uma AMI.</dd>
+    <dt>variable</dt><dd>Entrada configurável (ambiente, tamanho, região), com tipo, valor padrão e validação.</dd>
+    <dt>output</dt><dd>Valor exposto ao final (URL da fila, nome do bucket), usado por pessoas, pipelines ou outros módulos.</dd>
+    <dt>locals</dt><dd>Valores calculados dentro do módulo para evitar repetição, como um prefixo de nomes.</dd>
+    <dt>module</dt><dd>Um conjunto de recursos empacotado e reutilizável, com variáveis de entrada e outputs. Ex.: um módulo "fila-com-dlq" usado por todos os serviços.</dd>
+  </dl>
+
+  <h3>3. O ciclo de comandos</h3>
+  <div class="flow">
+    <div class="node"><b>init</b><small>baixa providers e módulos, configura o backend</small></div>
+    <div class="arr"><span>→</span></div>
+    <div class="node"><b>fmt e validate</b><small>formata e checa a sintaxe</small></div>
+    <div class="arr"><span>→</span></div>
+    <div class="node hot"><b>plan</b><small>calcula a diferença; salve com -out</small></div>
+    <div class="arr"><span>→</span></div>
+    <div class="node"><b>apply</b><small>executa exatamente o plano salvo</small></div>
+    <div class="arr"><span>→</span></div>
+    <div class="node dim"><b>destroy</b><small>apaga tudo que o state gerencia; cuidado</small></div>
+  </div>
+  <p>Comandos de apoio que aparecem em incidentes: <code>terraform state list</code> e <code>state show</code> (o que está no state), <code>terraform output</code>, <code>plan -refresh-only</code> (só sincroniza o state com o real) e o bloco <code>import</code> para adotar recursos criados à mão.</p>
+  <div class="box note"><span class="tag">Anote no caderno</span><ul>
+    <li><code>+</code> criar, <code>~</code> alterar no lugar, <code>-</code> destruir, <code>-/+</code> destruir e recriar.</li>
+    <li>"forces replacement" no plan = o recurso será recriado. Em banco de dados, isso é perda de dados.</li>
+    <li><code>plan -out=arquivo</code> + <code>apply arquivo</code> garante que o aplicado é o revisado.</li>
+  </ul></div>
+
+  <h3>4. State: a memória do Terraform</h3>
+  <p>O state é um arquivo JSON que liga cada endereço do código ao recurso real (por exemplo, <code>aws_sqs_queue.pix</code> → URL da fila) e guarda os atributos conhecidos. Sem ele, o Terraform não saberia que aquela fila já existe e tentaria criá-la de novo.</p>
+  <dl class="terms">
+    <dt>State remoto</dt><dd>Em equipe, o state fica num backend compartilhado. Na AWS, o padrão é um bucket S3 com versionamento ligado (para recuperar versões após erro) e criptografia.</dd>
+    <dt>Trava (lock)</dt><dd>Impede duas pessoas ou dois pipelines de aplicarem ao mesmo tempo e corromperem o state. Durante anos isso exigia uma tabela no DynamoDB. A partir do Terraform 1.10 surgiu a trava nativa no S3 (<code>use_lockfile = true</code>), que ficou estável na 1.11; a trava via DynamoDB foi marcada como obsoleta e deve ser removida numa versão futura.</dd>
+    <dt>Dados sensíveis</dt><dd>Valores marcados como <code>sensitive</code> somem da saída do terminal, mas continuam gravados no state e no plan. Versões recentes oferecem valores <b>efêmeros</b> (1.10+) e argumentos <b>write-only</b> (1.11+, como <code>password_wo</code>) que não vão para o state. Mesmo assim: restrinja quem lê o bucket do state.</dd>
+    <dt>Raio de explosão</dt><dd>Um state gigante com a empresa inteira deixa todo plan lento e todo erro perigoso. Separe por componente e ambiente (rede, banco, serviço de PIX), cada um com o seu state.</dd>
+  </dl>
+  <div class="layers">
+    <div class="hot"><b>Código (.tf)</b><span>O que você quer. Revisado em PR.</span></div>
+    <div><b>State</b><span>O que o Terraform acha que existe, com os IDs reais. Fica no S3, travado durante o uso.</span></div>
+    <div class="dim"><b>Nuvem real</b><span>O que existe de fato. Lido pela API do provider a cada plan (refresh).</span></div>
+  </div>
+  <div class="box analogy"><span class="tag">Analogia</span><p>O state é o inventário do almoxarifado: liga cada etiqueta do sistema ao equipamento físico. A trava é a chave do almoxarifado: só uma pessoa confere e mexe por vez, senão o inventário sai errado.</p></div>
+
+  <h3>5. Módulos e ambientes</h3>
+  <p>Módulos evitam copiar e colar: o time de plataforma publica "fila-com-dlq", "servico-ecs", "bucket-seguro", com boas práticas embutidas, e cada serviço só preenche as variáveis. Versione os módulos (tag no Git ou registro) para que uma mudança não quebre todo mundo de uma vez.</p>
+  <p>Para separar dev, homologação e produção, há duas abordagens. <b>Pastas ou configurações separadas por ambiente</b>, cada uma com seu backend e suas credenciais, dão isolamento forte e são a escolha comum em bancos. <b>Workspaces da CLI</b> usam o mesmo código e o mesmo backend com states diferentes; a própria documentação do Terraform diz que eles não são um mecanismo adequado de isolamento quando os ambientes exigem credenciais e controles de acesso diferentes.</p>
+  <div class="flow">
+    <div class="node"><b>modules/fila-com-dlq</b><small>código reutilizável, versionado</small></div>
+    <div class="arr"><span>→</span></div>
+    <div class="node"><b>envs/dev</b><small>state próprio, conta de dev</small></div>
+    <div class="node"><b>envs/hml</b><small>state próprio, conta de homologação</small></div>
+    <div class="node hot"><b>envs/prod</b><small>state próprio, conta de produção, aprovação obrigatória</small></div>
+  </div>
+
+  <h3>6. Licença: BSL, IBM e OpenTofu</h3>
+  <ol class="tl">
+    <li><div class="v">2014<small>MPL 2.0</small></div><div><h4>Terraform nasce open source</h4><p>Licença Mozilla Public License 2.0.</p></div></li>
+    <li><div class="v">2023<small>10 de agosto</small></div><div><h4>HashiCorp muda para BSL 1.1</h4><p>Business Source License, que não é considerada open source. O uso interno nas empresas continua permitido; a restrição mira quem oferece produto concorrente com base no Terraform.</p></div></li>
+    <li><div class="v">2023<small>setembro</small></div><div><h4>Nasce o OpenTofu</h4><p>Fork da última versão MPL, mantido sob a Linux Foundation. A primeira versão estável, 1.6.0, saiu em janeiro de 2024. É compatível com a mesma HCL e os mesmos providers, e trouxe recursos próprios, como criptografia do state.</p></div></li>
+    <li class="hot"><div class="v">2025<small>27 de fevereiro</small></div><div><h4>IBM conclui a compra da HashiCorp</h4><p>Terraform passa a ser uma divisão da IBM Software. Para quem estuda, os conceitos são os mesmos nas duas ferramentas.</p></div></li>
+  </ol>
+
+  <h3>7. CloudFormation, CDK e Pulumi</h3>
+  <dl class="terms">
+    <dt>CloudFormation</dt><dd>IaC nativa da AWS, em templates YAML ou JSON. Os recursos são agrupados em <b>stacks</b>; o state é gerenciado pela própria AWS. <b>Change sets</b> mostram a prévia da mudança (o "plan"), há rollback automático em caso de falha e detecção de drift. StackSets levam a mesma stack para várias contas e regiões.</dd>
+    <dt>AWS CDK</dt><dd>Você escreve a infraestrutura em TypeScript, JavaScript, Python, <b>Java</b>, C# ou Go, e o CDK gera templates do CloudFormation. Trabalha com <b>constructs</b> em três níveis: L1 (<code>CfnBucket</code>, espelho de um recurso do CloudFormation), L2 (<code>Bucket</code>, com padrões seguros e métodos de ajuda) e L3, os padrões que juntam vários recursos, como <code>ApplicationLoadBalancedFargateService</code>.</dd>
+    <dt>Pulumi</dt><dd>IaC em linguagens de programação (TypeScript, Python, Go, .NET, Java e YAML), multi-cloud, com state no serviço da Pulumi ou num backend próprio, como S3.</dd>
+  </dl>
+  <div class="tbl"><table class="stack">
+    <thead><tr><th>Ferramenta</th><th>Linguagem</th><th>Nuvens</th><th>Onde fica o state</th><th>Prévia</th></tr></thead>
+    <tbody>
+      <tr><th>Terraform / OpenTofu</th><td>HCL</td><td>Qualquer uma com provider</td><td>Backend que você escolhe (S3, HCP Terraform)</td><td><code>plan</code></td></tr>
+      <tr><th>CloudFormation</th><td>YAML ou JSON</td><td>Só AWS</td><td>Gerenciado pela AWS</td><td>Change set</td></tr>
+      <tr><th>AWS CDK</th><td>TS, Python, Java, C#, Go</td><td>Só AWS (gera CloudFormation)</td><td>Gerenciado pela AWS</td><td><code>cdk diff</code></td></tr>
+      <tr><th>Pulumi</th><td>TS, Python, Go, .NET, Java, YAML</td><td>Qualquer uma com provider</td><td>Pulumi Cloud ou backend próprio</td><td><code>pulumi preview</code></td></tr>
+    </tbody>
+  </table></div>
+  <div class="box tip"><span class="tag">Como escolher, em uma frase</span><p>Empresa multi-cloud ou com muitas integrações (GitHub, Datadog, Kubernetes): Terraform ou OpenTofu. Só AWS e o time prefere ferramenta nativa: CloudFormation. Só AWS e o time quer escrever infraestrutura em Java com abstrações prontas: CDK. Na dúvida, siga o padrão que a empresa já usa: consistência vale mais que a "melhor" ferramenta.</p></div>
+
+  <h3>8. IaC no pipeline (GitOps)</h3>
+  <p>A regra é simples: <b>o Git é a fonte da verdade e só o pipeline aplica</b>. Pessoas propõem mudança por pull request; o pipeline mostra o plan; alguém aprova; o merge dispara o apply.</p>
+  <div class="flow">
+    <div class="node"><b>Pull request</b><small>mudança no .tf</small></div>
+    <div class="arr"><span>→</span></div>
+    <div class="node"><b>Checks</b><small>fmt, validate, tflint, Checkov ou Trivy</small></div>
+    <div class="arr"><span>→</span></div>
+    <div class="node"><b>Plan no PR</b><small>comentado para revisão</small></div>
+    <div class="arr"><span>→</span></div>
+    <div class="node"><b>Aprovação</b><small>revisor e, em prod, ambiente protegido</small></div>
+    <div class="arr"><span>→</span></div>
+    <div class="node hot"><b>Apply no merge</b><small>com o plano salvo</small></div>
+  </div>
+  <p>Complementos que bancos costumam exigir: credenciais do pipeline via <b>OIDC</b> (o GitHub Actions assume uma role na AWS, sem access key guardada); <b>policy as code</b> (OPA ou Sentinel) barrando, por exemplo, bucket público; e um <b>plan agendado</b> que roda todo dia só para detectar drift.</p>
+
+  <h3>9. Segurança de IaC</h3>
+  <dl class="terms">
+    <dt>Segredos fora do código</dt><dd>Nada de senha em <code>.tf</code> ou <code>terraform.tfvars</code> no Git. Gere a senha no Secrets Manager (ou deixe o RDS gerenciar a senha mestra) e referencie; prefira argumentos write-only quando o provider oferecer.</dd>
+    <dt>Proteção do state</dt><dd>Bucket com versionamento, criptografia, bloqueio de acesso público e acesso restrito ao pipeline e a poucas pessoas.</dd>
+    <dt>Scanners</dt><dd><b>Checkov</b> e <b>Trivy</b> (que incorporou o antigo tfsec) apontam configurações inseguras antes do apply: bucket sem criptografia, Security Group aberto, log desligado. <b>tflint</b> pega erros e más práticas da linguagem.</dd>
+    <dt>Privilégio mínimo no pipeline</dt><dd>A role usada pelo pipeline de PIX só mexe nos recursos do PIX. Plan em PR pode usar uma role só de leitura.</dd>
+    <dt>Proteção contra destruição</dt><dd><code>lifecycle { prevent_destroy = true }</code> em recursos críticos, como o banco de produção, faz o plan falhar se alguém tentar destruí-lo.</dd>
+  </dl>
+</div></section>
+
+<section class="sec tint" id="exemplos"><div class="in">
+  <h2>Exemplos práticos</h2>
+  <p class="kicker">Cenário: o serviço de PIX precisa de uma fila de eventos com DLQ e de um bucket para comprovantes, criados por Terraform e aplicados pelo pipeline.</p>
+
+  <div class="example">
+    <h3>Exemplo 1: fila SQS com DLQ e bucket de comprovantes em Terraform</h3>
+    <ol class="steps">
+      <li><h4>Configure Terraform, provider e backend</h4><p>Versões fixadas, state no S3 com trava nativa e tags padrão em todo recurso (ajudam em custo e auditoria).</p>
+        <div class="code"><div class="code-h"><span>versions.tf</span><button type="button">Copiar</button></div><pre><code class="language-plaintext">terraform {
+  required_version = "&gt;= 1.11"
+
+  required_providers {
+    aws = {
+      source  = "hashicorp/aws"
+      version = "~&gt; 6.0"
+    }
+  }
+
+  backend "s3" {
+    bucket       = "banco-tfstate-prod"
+    key          = "pix/mensageria/terraform.tfstate"
+    region       = "sa-east-1"
+    encrypt      = true
+    use_lockfile = true # trava nativa no S3, sem DynamoDB
+  }
+}
+
+provider "aws" {
+  region = var.regiao
+
+  default_tags {
+    tags = {
+      sistema        = "pix"
+      ambiente       = var.ambiente
+      gerenciado_por = "terraform"
+    }
+  }
+}</code></pre></div>
+      </li>
+      <li><h4>Declare as variáveis com validação</h4>
+        <div class="code"><div class="code-h"><span>variables.tf</span><button type="button">Copiar</button></div><pre><code class="language-plaintext">variable "regiao" {
+  type    = string
+  default = "sa-east-1"
+}
+
+variable "ambiente" {
+  type        = string
+  description = "dev, hml ou prod"
+
+  validation {
+    condition     = contains(["dev", "hml", "prod"], var.ambiente)
+    error_message = "Use dev, hml ou prod."
+  }
+}</code></pre></div>
+      </li>
+      <li><h4>Crie a DLQ e a fila principal</h4><p>Depois de 5 tentativas sem sucesso, a mensagem vai para a DLQ em vez de travar a fila. A referência <code>aws_sqs_queue.pix_dlq.arn</code> faz o Terraform criar a DLQ primeiro, sozinho.</p>
+        <div class="code"><div class="code-h"><span>filas.tf</span><button type="button">Copiar</button></div><pre><code class="language-plaintext">resource "aws_sqs_queue" "pix_dlq" {
+  name                      = "pix-confirmados-dlq-${var.ambiente}"
+  message_retention_seconds = 1209600 # 14 dias, o máximo do SQS
+  sqs_managed_sse_enabled   = true    # criptografia em repouso
+}
+
+resource "aws_sqs_queue" "pix" {
+  name                       = "pix-confirmados-${var.ambiente}"
+  visibility_timeout_seconds = 60 # maior que o tempo de processamento
+  receive_wait_time_seconds  = 20 # long polling: menos chamadas vazias
+  sqs_managed_sse_enabled    = true
+
+  redrive_policy = jsonencode({
+    deadLetterTargetArn = aws_sqs_queue.pix_dlq.arn
+    maxReceiveCount     = 5
+  })
+}</code></pre></div>
+      </li>
+      <li><h4>Crie o bucket de comprovantes com as proteções</h4><p>No provider AWS atual, cada aspecto do bucket é um recurso separado: bloqueio público, versionamento, criptografia com chave do KMS e ciclo de vida para arquivar após 90 dias.</p>
+        <div class="code"><div class="code-h"><span>bucket.tf</span><button type="button">Copiar</button></div><pre><code class="language-plaintext">resource "aws_kms_key" "comprovantes" {
+  description         = "Chave dos comprovantes PIX (${var.ambiente})"
+  enable_key_rotation = true
+}
+
+resource "aws_s3_bucket" "comprovantes" {
+  bucket = "banco-pix-comprovantes-${var.ambiente}"
+}
+
+resource "aws_s3_bucket_public_access_block" "comprovantes" {
+  bucket                  = aws_s3_bucket.comprovantes.id
+  block_public_acls       = true
+  block_public_policy     = true
+  ignore_public_acls      = true
+  restrict_public_buckets = true
+}
+
+resource "aws_s3_bucket_versioning" "comprovantes" {
+  bucket = aws_s3_bucket.comprovantes.id
+  versioning_configuration {
+    status = "Enabled"
+  }
+}
+
+resource "aws_s3_bucket_server_side_encryption_configuration" "comprovantes" {
+  bucket = aws_s3_bucket.comprovantes.id
+  rule {
+    apply_server_side_encryption_by_default {
+      sse_algorithm     = "aws:kms"
+      kms_master_key_id = aws_kms_key.comprovantes.arn
+    }
+  }
+}
+
+resource "aws_s3_bucket_lifecycle_configuration" "comprovantes" {
+  bucket = aws_s3_bucket.comprovantes.id
+  rule {
+    id     = "arquivar-apos-90-dias"
+    status = "Enabled"
+    filter {}
+    transition {
+      days          = 90
+      storage_class = "GLACIER_IR"
+    }
+  }
+}</code></pre></div>
+      </li>
+      <li><h4>Exponha o que a aplicação precisa</h4>
+        <div class="code"><div class="code-h"><span>outputs.tf</span><button type="button">Copiar</button></div><pre><code class="language-plaintext">output "fila_pix_url" {
+  value = aws_sqs_queue.pix.url
+}
+
+output "bucket_comprovantes" {
+  value = aws_s3_bucket.comprovantes.bucket
+}</code></pre></div>
+      </li>
+      <li><h4>Rode o ciclo</h4><p>Localmente, só em dev e para estudar; em homologação e produção, quem roda é o pipeline (Exemplo 4).</p>
+        <div class="code"><div class="code-h"><span>Terminal</span><button type="button">Copiar</button></div><pre><code class="language-bash">terraform init
+terraform fmt -check
+terraform validate
+terraform plan -var="ambiente=dev" -out=plano.tfplan
+terraform apply plano.tfplan
+terraform output fila_pix_url</code></pre></div>
+      </li>
+    </ol>
+  </div>
+
+  <div class="example">
+    <h3>Exemplo 2: ler um plan e adotar um recurso criado à mão</h3>
+    <ol class="steps">
+      <li><h4>Leia os símbolos antes de aprovar</h4><p>Alguém aumentou o visibility timeout e, sem querer, renomeou a DLQ. O plan mostra:</p>
+        <div class="code"><div class="code-h"><span>Saída do terraform plan</span><button type="button">Copiar</button></div><pre><code class="language-plaintext">  # aws_sqs_queue.pix will be updated in-place
+  ~ resource "aws_sqs_queue" "pix" {
+        id                         = "https://sqs.sa-east-1.amazonaws.com/111122223333/pix-confirmados-dev"
+      ~ visibility_timeout_seconds = 30 -&gt; 60
+        # (12 unchanged attributes hidden)
+    }
+
+  # aws_sqs_queue.pix_dlq must be replaced
+-/+ resource "aws_sqs_queue" "pix_dlq" {
+      ~ name = "pix-dlq-dev" -&gt; "pix-confirmados-dlq-dev" # forces replacement
+        # (8 unchanged attributes hidden)
+    }
+
+Plan: 1 to add, 1 to change, 1 to destroy.</code></pre></div>
+        <p>O <code>~</code> é tranquilo. O <code>-/+</code> com "forces replacement" significa apagar a DLQ atual, com as mensagens que estão nela, e criar outra. Na revisão, a pergunta certa é: "isso era intencional?"</p>
+      </li>
+      <li><h4>Renomeou só no código? Use moved</h4><p>Se você só mudou o <b>endereço</b> do recurso no código (de <code>aws_sqs_queue.dlq</code> para <code>aws_sqs_queue.pix_dlq</code>), o bloco <code>moved</code> avisa o Terraform para renomear no state em vez de destruir e recriar.</p>
+        <div class="code"><div class="code-h"><span>moved.tf</span><button type="button">Copiar</button></div><pre><code class="language-plaintext">moved {
+  from = aws_sqs_queue.dlq
+  to   = aws_sqs_queue.pix_dlq
+}</code></pre></div>
+      </li>
+      <li><h4>Adote uma fila criada no console com import</h4><p>Escreva só o bloco <code>import</code> e peça ao Terraform para gerar o código do recurso. Revise o arquivo gerado, ajuste e só então aplique.</p>
+        <div class="code"><div class="code-h"><span>import.tf</span><button type="button">Copiar</button></div><pre><code class="language-plaintext">import {
+  to = aws_sqs_queue.legado
+  id = "https://sqs.sa-east-1.amazonaws.com/111122223333/pix-legado"
+}</code></pre></div>
+        <div class="code"><div class="code-h"><span>Terminal</span><button type="button">Copiar</button></div><pre><code class="language-bash">terraform plan -generate-config-out=gerado.tf</code></pre></div>
+      </li>
+    </ol>
+  </div>
+
+  <div class="example">
+    <h3>Exemplo 3: a mesma fila em AWS CDK com Java</h3>
+    <p>Para um time Java que trabalha só na AWS, o CDK permite escrever infraestrutura com as mesmas ferramentas do dia a dia: IDE, tipos, testes.</p>
+    <ol class="steps">
+      <li><h4>Defina a stack</h4>
+        <div class="code"><div class="code-h"><span>Java</span><button type="button">Copiar</button></div><pre><code class="language-java">import software.amazon.awscdk.Duration;
+import software.amazon.awscdk.Stack;
+import software.amazon.awscdk.StackProps;
+import software.amazon.awscdk.services.sqs.DeadLetterQueue;
+import software.amazon.awscdk.services.sqs.Queue;
+import software.constructs.Construct;
+
+public class MensageriaPixStack extends Stack {
+
+    public MensageriaPixStack(Construct scope, String id, StackProps props) {
+        super(scope, id, props);
+
+        // L2 construct: padrões seguros e API mais legível que o L1 (CfnQueue)
+        Queue dlq = Queue.Builder.create(this, "PixDlq")
+                .retentionPeriod(Duration.days(14))
+                .build();
+
+        Queue.Builder.create(this, "PixConfirmados")
+                .visibilityTimeout(Duration.seconds(60))
+                .deadLetterQueue(DeadLetterQueue.builder()
+                        .queue(dlq)
+                        .maxReceiveCount(5)
+                        .build())
+                .build();
+    }
+}</code></pre></div>
+      </li>
+      <li><h4>Gere, compare e implante</h4><p><code>cdk synth</code> gera o template do CloudFormation; <code>cdk diff</code> é a prévia, o equivalente ao plan; <code>cdk deploy</code> cria ou atualiza a stack pelo CloudFormation.</p>
+        <div class="code"><div class="code-h"><span>Terminal</span><button type="button">Copiar</button></div><pre><code class="language-bash">cdk synth
+cdk diff
+cdk deploy MensageriaPixStack</code></pre></div>
+      </li>
+    </ol>
+  </div>
+
+  <div class="example">
+    <h3>Exemplo 4: plan no PR e apply no merge com GitHub Actions</h3>
+    <p>O pipeline assume uma role na AWS via OIDC, sem access key guardada no GitHub. O apply só roda na branch principal e, em produção, pode exigir aprovação manual configurando um environment protegido no GitHub.</p>
+    <ol class="steps">
+      <li><h4>Escreva o workflow</h4>
+        <div class="code"><div class="code-h"><span>.github/workflows/infra-pix.yml</span><button type="button">Copiar</button></div><pre><code class="language-yaml">name: infra-pix
+
+on:
+  pull_request:
+    paths: ["infra/**"]
+  push:
+    branches: [main]
+    paths: ["infra/**"]
+
+permissions:
+  id-token: write   # necessário para OIDC
+  contents: read
+
+jobs:
+  terraform:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: infra/envs/prod
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::111122223333:role/github-terraform-pix
+          aws-region: sa-east-1
+
+      - run: terraform init -input=false
+      - run: terraform fmt -check -recursive
+      - run: terraform validate
+      - name: Scan de segurança
+        run: pip install checkov &amp;&amp; checkov -d .
+      - run: terraform plan -input=false -out=plano.tfplan
+
+      - name: Apply (só após merge na main)
+        if: github.ref == 'refs/heads/main' &amp;&amp; github.event_name == 'push'
+        run: terraform apply -input=false plano.tfplan</code></pre></div>
+      </li>
+      <li><h4>Saiba executar e ler</h4><p>No dia a dia de backend, você abre o PR, olha a etapa de plan nos logs (ou o comentário com o plan, se o time configurou), corrige o que o Checkov apontar e acompanha o apply após o merge. Se o apply falhar no meio, os recursos já criados continuam no state: leia o erro, corrija e rode de novo; o Terraform continua de onde parou.</p></li>
+    </ol>
+  </div>
+</div></section>
+
+<section class="sec" id="armadilhas"><div class="in">
+  <h2>Armadilhas que derrubam produção</h2>
+  <div class="split">
+    <div>
+      <div class="box warn"><span class="tag">Aprovar plan sem ler</span><p>Um <code>-/+</code> num banco ou numa fila com mensagens é perda de dados. Leia o resumo ("1 to destroy") e procure "forces replacement" antes de aprovar. Use <code>prevent_destroy</code> no que não pode morrer.</p></div>
+      <div class="box warn"><span class="tag">Mudança manual "rapidinha" no console</span><p>Gera drift. No próximo apply, o Terraform desfaz a sua correção de incidente sem ninguém perceber. Se precisou mexer à mão numa emergência, leve a mudança para o código logo depois.</p></div>
+      <div class="box warn"><span class="tag">State local ou sem trava</span><p>State no notebook some com o notebook. Dois applies simultâneos sem trava corrompem o state. Use backend remoto com versionamento e <code>use_lockfile</code>.</p></div>
+    </div>
+    <div>
+      <div class="box warn"><span class="tag">Segredo no .tf ou no tfvars commitado</span><p>Vai para o histórico do Git e para o state. Gere segredos no Secrets Manager e use argumentos write-only ou referências.</p></div>
+      <div class="box warn"><span class="tag">Provider sem versão fixada</span><p>Um <code>terraform init</code> num dia qualquer baixa uma versão nova com mudanças incompatíveis. Fixe com <code>~&gt;</code> e versione o arquivo <code>.terraform.lock.hcl</code>.</p></div>
+      <div class="box warn"><span class="tag">Um state para tudo</span><p>Um erro num módulo de rede bloqueia o deploy da fila do PIX. Separe states por componente e ambiente para limitar o raio de explosão.</p></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec" id="checklist"><div class="in">
+  <h2>O que dominar antes da entrevista</h2>
+  <ul class="check">
+    <li>Explicar o que é IaC e os problemas que resolve (rastreabilidade, revisão, reprodutibilidade).</li>
+    <li>Diferenciar declarativo e imperativo, e explicar idempotência.</li>
+    <li>Saber o que fazem init, plan, apply e destroy.</li>
+    <li>Ler um plan e reconhecer <code>+</code>, <code>~</code>, <code>-</code>, <code>-/+</code> e "forces replacement".</li>
+    <li>Explicar o state, por que ele é remoto e por que precisa de trava.</li>
+    <li>Configurar backend S3 com <code>use_lockfile</code> e saber que a trava via DynamoDB está obsoleta.</li>
+    <li>Saber que o state pode conter segredos e como protegê-lo.</li>
+    <li>Explicar drift e como detectá-lo.</li>
+    <li>Usar variable, output, data source e módulo.</li>
+    <li>Comparar Terraform, CloudFormation, CDK e Pulumi.</li>
+    <li>Contar a história BSL, OpenTofu e IBM em duas frases.</li>
+    <li>Descrever um pipeline de IaC com plan no PR, scanner, aprovação e apply no merge.</li>
+  </ul>
+</div></section>
+
+<section class="sec tint" id="perguntas"><div class="in">
+  <h2>Perguntas para saber responder</h2>
+  <p class="kicker">Tente responder em voz alta antes de abrir. Marque "Sei responder" quando conseguir explicar sem olhar.</p>
+  <div class="qbar">
+    <div class="qmeter"><div class="track"><div class="fill"></div></div><p>0 de 16</p></div>
+    <button class="btn pri" id="q-random" type="button">Sortear uma pergunta</button>
+    <button class="btn" id="q-all" type="button">Abrir todas as respostas</button>
+    <button class="btn" id="q-reset" type="button">Zerar</button>
+  </div>
+  <div class="qlist">
+    <div class="q" id="q-07-1">
+      <details><summary><span class="lvl">Júnior</span><span>O que é Infraestrutura como Código e que problemas ela resolve?</span></summary>
+        <div class="a"><p>É descrever a infraestrutura (redes, filas, bancos, permissões) em arquivos de código versionados, aplicados por uma ferramenta em vez de cliques no console. Resolve rastreabilidade (o Git mostra quem mudou o quê e quando), revisão (mudança passa por pull request), reprodutibilidade (o mesmo código cria dev, produção e o ambiente de contingência) e reduz erro humano. Num banco, isso também atende auditoria e compliance.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-07-2">
+      <details><summary><span class="lvl">Júnior</span><span>Qual a diferença entre IaC declarativa e imperativa?</span></summary>
+        <div class="a"><p>Na declarativa, você descreve o estado final desejado e a ferramenta calcula o que criar, alterar ou remover; Terraform e CloudFormation são assim. Na imperativa, você escreve a sequência de passos, como um script com AWS CLI. A declarativa é idempotente por natureza (rodar de novo sem mudanças não faz nada) e oferece prévia da mudança; a imperativa depende de o script ter sido escrito para lidar com o que já existe.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-07-3">
+      <details><summary><span class="lvl">Júnior</span><span>O que fazem terraform init, plan e apply?</span></summary>
+        <div class="a"><p><code>init</code> prepara a pasta: baixa providers e módulos e configura o backend do state. <code>plan</code> lê o código, o state e o que existe na nuvem, e mostra o que precisa mudar, sem mudar nada. <code>apply</code> executa as mudanças e atualiza o state. A prática segura é salvar o plan com <code>-out</code> e aplicar exatamente aquele arquivo, para que o aplicado seja o que foi revisado.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-07-4">
+      <details><summary><span class="lvl">Júnior</span><span>O que é o state do Terraform e por que ele existe?</span></summary>
+        <div class="a"><p>É um arquivo que liga cada recurso do código ao objeto real na nuvem (por exemplo, o endereço <code>aws_sqs_queue.pix</code> à URL da fila) e guarda seus atributos. Sem ele, o Terraform não saberia o que já criou e tentaria criar tudo de novo, nem conseguiria detectar o que precisa ser alterado ou removido. Em equipe, fica num backend remoto compartilhado e travado durante o uso.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-07-5">
+      <details><summary><span class="lvl">Júnior</span><span>O que é drift e como você detecta?</span></summary>
+        <div class="a"><p>Drift é a diferença entre o que o código descreve e o que existe de fato, normalmente causada por alguém alterando um recurso à mão no console. Ele aparece no <code>terraform plan</code>, que mostra a intenção de desfazer a mudança manual. Para detectar sem esperar o próximo deploy, muitos times rodam um plan agendado (por exemplo, diário) que alerta se houver diferença; o CloudFormation tem detecção de drift nativa.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-07-6">
+      <details><summary><span class="lvl">Júnior</span><span>Qual a diferença entre resource, data source, variable, output e module?</span></summary>
+        <div class="a"><p><code>resource</code> é algo que o Terraform cria e gerencia. <code>data</code> é algo que ele só lê, como a VPC criada por outro time. <code>variable</code> é uma entrada configurável, como o ambiente. <code>output</code> expõe um valor no final, como a URL da fila, para pessoas ou outros módulos. <code>module</code> é um pacote reutilizável de recursos com suas próprias variáveis e outputs, usado para padronizar, por exemplo, "fila com DLQ".</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-07-7">
+      <details><summary><span class="lvl p">Pleno</span><span>Por que o state deve ser remoto e travado? Como você configura isso na AWS hoje?</span></summary>
+        <div class="a"><p>Remoto para que toda a equipe e o pipeline usem o mesmo state, com backup; travado para impedir dois applies simultâneos, que podem corromper o state ou causar mudanças conflitantes. Na AWS, uso o backend S3 com versionamento e criptografia no bucket e <code>use_lockfile = true</code>, a trava nativa no S3 que surgiu no Terraform 1.10 e ficou estável na 1.11. A trava antiga via DynamoDB está obsoleta e só vale manter durante uma migração.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-07-8">
+      <details><summary><span class="lvl p">Pleno</span><span>O state pode conter segredos? Como você protege?</span></summary>
+        <div class="a"><p>Sim. Marcar um valor como <code>sensitive</code> só o esconde da saída do terminal; ele continua gravado no state e no plan. Protejo o bucket do state com criptografia, versionamento, bloqueio público e acesso restrito ao pipeline e a poucas pessoas. Evito que segredos entrem no state: gero senhas no Secrets Manager, uso argumentos write-only (Terraform 1.11+) e valores efêmeros quando disponíveis. Se a empresa usa OpenTofu, ele oferece criptografia do state.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-07-9">
+      <details><summary><span class="lvl p">Pleno</span><span>Como você organiza dev, homologação e produção no Terraform?</span></summary>
+        <div class="a"><p>Prefiro configurações separadas por ambiente (por exemplo, <code>envs/dev</code>, <code>envs/hml</code>, <code>envs/prod</code>) consumindo os mesmos módulos versionados, cada uma com seu backend, seu state e, de preferência, sua conta AWS e suas credenciais. Workspaces da CLI compartilham o mesmo backend, e a própria documentação diz que não são isolamento adequado quando os ambientes exigem credenciais e controles de acesso diferentes. Também separo states por componente para limitar o raio de explosão.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-07-10">
+      <details><summary><span class="lvl p">Pleno</span><span>O plan mostra "forces replacement" no banco de produção. O que você faz?</span></summary>
+        <div class="a"><p>Não aplico. Primeiro entendo qual atributo está forçando a recriação e se a mudança era intencional. Se foi só renomeação no código, uso um bloco <code>moved</code>. Se o atributo realmente exige recriação, avalio alternativas: fazer a mudança de outra forma, planejar migração com backup e janela, ou usar <code>create_before_destroy</code> quando faz sentido. Recursos críticos devem ter <code>prevent_destroy = true</code>, que faz o plan falhar nesses casos.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-07-11">
+      <details><summary><span class="lvl p">Pleno</span><span>Existe uma fila criada à mão em produção. Como trazê-la para o Terraform sem recriá-la?</span></summary>
+        <div class="a"><p>Uso um bloco <code>import</code> com o endereço desejado e o ID real (no SQS, a URL da fila). Posso rodar <code>terraform plan -generate-config-out=gerado.tf</code> para o Terraform escrever o bloco <code>resource</code> inicial, que eu reviso e ajusto. Rodo o plan até que ele mostre apenas o import, sem mudanças inesperadas, e então aplico. A partir daí, qualquer mudança nessa fila passa pelo código.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-07-12">
+      <details><summary><span class="lvl p">Pleno</span><span>Terraform, CloudFormation ou CDK: como você escolheria?</span></summary>
+        <div class="a"><p>Terraform (ou OpenTofu) quando há várias nuvens ou muitas integrações além da AWS, como Kubernetes, GitHub e ferramentas de observabilidade, e quando o time quer controlar o backend do state. CloudFormation quando é só AWS e o time prefere a ferramenta nativa, com state gerenciado e rollback automático. CDK quando é só AWS e o time quer escrever infraestrutura numa linguagem como Java, com abstrações prontas; ele gera CloudFormation por baixo. Na prática, sigo o padrão que a empresa já adotou.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-07-13">
+      <details><summary><span class="lvl p">Pleno</span><span>O que mudou com a licença BSL do Terraform e o que é o OpenTofu?</span></summary>
+        <div class="a"><p>Em agosto de 2023, a HashiCorp trocou a licença do Terraform de MPL 2.0 (open source) para Business Source License, que restringe o uso em produtos concorrentes, embora o uso interno nas empresas continue permitido. A comunidade criou o OpenTofu, um fork da última versão MPL mantido pela Linux Foundation, compatível com a mesma linguagem e os mesmos providers. Em fevereiro de 2025, a IBM concluiu a compra da HashiCorp. Para o dia a dia, os conceitos são os mesmos nas duas ferramentas.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-07-14">
+      <details><summary><span class="lvl p">Pleno</span><span>Como você colocaria IaC num pipeline seguro?</span></summary>
+        <div class="a"><p>Mudanças só por pull request. No PR, o pipeline roda fmt, validate, tflint e um scanner como Checkov ou Trivy, e publica o plan para revisão. Após aprovação e merge, o pipeline aplica o plano salvo; em produção, com aprovação extra num ambiente protegido. Credenciais via OIDC, sem access key guardada, e uma role com privilégio mínimo para aquele componente. Por fim, um plan agendado detecta drift, e policy as code barra configurações proibidas.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-07-15">
+      <details><summary><span class="lvl p">Pleno</span><span>Você renomeou um recurso no código e o plan quer destruir e recriar. Como evitar?</span></summary>
+        <div class="a"><p>O Terraform identifica recursos pelo endereço no código; ao mudar o nome, ele entende que o antigo sumiu e um novo apareceu. O bloco <code>moved</code>, com <code>from</code> e <code>to</code>, diz que é o mesmo objeto com endereço novo, e o Terraform só renomeia no state. Depois de aplicado em todos os ambientes, o bloco pode ser mantido por um tempo como histórico ou removido. Antes do <code>moved</code>, isso era feito com <code>terraform state mv</code>, que é manual e arriscado.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+    <div class="q" id="q-07-16">
+      <details><summary><span class="lvl p">Pleno</span><span>O que é infraestrutura imutável e como ela aparece no deploy de um serviço Java?</span></summary>
+        <div class="a"><p>É não alterar servidores em execução: para mudar algo, cria-se uma versão nova e substitui-se a antiga. No deploy de um serviço Spring Boot em contêiner, o pipeline gera uma imagem nova com tag única, registra uma nova task definition e o ECS troca as tasks antigas pelas novas. Ninguém entra no contêiner para corrigir um arquivo. Isso torna os ambientes previsíveis, elimina drift de configuração e simplifica o rollback, que vira apontar para a versão anterior.</p></div>
+      </details>
+      <label class="got"><input type="checkbox"> Sei responder</label>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec" id="fontes"><div class="in">
+  <h2>Fontes para aprofundar</h2>
+  <ol class="src">
+    <li><a href="https://developer.hashicorp.com/terraform/language/backend/s3">Terraform backend S3</a> <span>HashiCorp, <code>use_lockfile</code> e obsolescência da trava via DynamoDB</span></li>
+    <li><a href="https://developer.hashicorp.com/terraform/language/v1.11.x/upgrade-guides">Upgrading to Terraform v1.11</a> <span>HashiCorp, trava nativa no S3 estável</span></li>
+    <li><a href="https://developer.hashicorp.com/terraform/language/manage-sensitive-data">Manage sensitive data</a> <span>HashiCorp, segredos no state, valores efêmeros e write-only</span></li>
+    <li><a href="https://developer.hashicorp.com/terraform/cli/workspaces">Terraform CLI workspaces</a> <span>HashiCorp, quando workspaces não servem para isolar ambientes</span></li>
+    <li><a href="https://developer.hashicorp.com/terraform/language/modules/develop/refactoring">Refactoring com moved</a> <span>HashiCorp, renomear sem recriar</span></li>
+    <li><a href="https://developer.hashicorp.com/terraform/language/import">Import</a> <span>HashiCorp, adotar recursos existentes e gerar configuração</span></li>
+    <li><a href="https://www.hashicorp.com/blog/terraform-aws-provider-6-0-now-generally-available">Terraform AWS provider 6.0</a> <span>HashiCorp Blog</span></li>
+    <li><a href="https://opentofu.org/manifesto">The OpenTofu Manifesto</a> <span>OpenTofu, histórico da mudança de licença</span></li>
+    <li><a href="https://newsroom.ibm.com/2025-02-27-ibm-completes-acquisition-of-hashicorp,-creates-comprehensive,-end-to-end-hybrid-cloud-platform">IBM conclui a aquisição da HashiCorp</a> <span>IBM Newsroom</span></li>
+    <li><a href="https://docs.aws.amazon.com/cdk/v2/guide/constructs.html">AWS CDK: constructs</a> <span>AWS, níveis L1, L2 e L3</span></li>
+    <li><a href="https://www.pulumi.com/docs/iac/languages-sdks/">Pulumi: linguagens e SDKs</a> <span>Pulumi</span></li>
+    <li><a href="https://github.com/aquasecurity/tfsec">tfsec agora faz parte do Trivy</a> <span>Aqua Security, scanner de IaC</span></li>
+  </ol>
+</div></section>
+</main>
+
+<nav class="pager" data-current="07"></nav>
+<footer class="foot">Trilha Backend Java · material de estudo. Confira versões e detalhes nas fontes oficiais.</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="trilha.js"></script>
+</body>
+</html>
